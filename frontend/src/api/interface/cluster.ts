@@ -107,6 +107,7 @@ export namespace Cluster {
         status: string;
         isBound: boolean;
         version: string;
+        terminalHostId: number;
     }
 
     export interface NodeSnapshot {

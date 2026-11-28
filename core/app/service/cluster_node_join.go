@@ -271,6 +271,10 @@ func (u *ClusterNodeService) runJoin(ctx context.Context, host computeTerminalHo
 	if err != nil {
 		return err
 	}
+	if err := clusterNodeRepo.Update(node.ID, map[string]interface{}{"terminal_host_id": host.ID}); err != nil {
+		return err
+	}
+	node.TerminalHostID = host.ID
 	joinUpdate(host.ID, func(s *clusterJoinState) { s.NodeID, s.NodeName, s.EntryURL = node.ID, node.Name, entryURL })
 	logf("已登记为集群节点 %s (%s)", node.Name, entryURL)
 

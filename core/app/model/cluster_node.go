@@ -44,6 +44,8 @@ type ClusterNode struct {
 	// nil = unknown (never read, or the node is too old to support it).
 	LoginLocked      *bool `json:"loginLocked"`
 	LoginUnlockUntil int64 `json:"loginUnlockUntil"`
+	// Terminal → Hosts entry this node was joined from (0 = added by hand).
+	TerminalHostID uint `json:"terminalHostId"`
 }
 
 func (ClusterNode) TableName() string { return "cluster_nodes" }

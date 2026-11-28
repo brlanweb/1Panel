@@ -11,7 +11,12 @@
                 <el-button type="primary" plain :disabled="selects.length === 0" @click="onBatchDelete(null)">
                     {{ $t('commons.button.delete') }}
                 </el-button>
-                <el-button type="primary" plain :disabled="selects.length !== 1" @click="onJoinCluster(selects[0])">
+                <el-button
+                    type="primary"
+                    plain
+                    :disabled="selects.length !== 1 || isJoined(selects[0])"
+                    @click="onJoinCluster(selects[0])"
+                >
                     {{ $t('cluster.joinCluster') }}
                 </el-button>
             </template>
@@ -90,7 +95,7 @@
         <OpDialog ref="opRef" @search="search" />
         <OperateDialog @search="search" ref="dialogRef" />
         <GroupDialog @search="search" ref="dialogGroupRef" />
-        <JoinDialog ref="joinRef" />
+        <JoinDialog ref="joinRef" @search="search" />
     </div>
 </template>
 
@@ -101,6 +106,7 @@ import OperateDialog from '@/views/terminal/host/operate/index.vue';
 import JoinDialog from '@/views/terminal/host/join/index.vue';
 import { deleteHost, editHostGroup, searchHosts } from '@/api/modules/terminal';
 import { getAgentGroupList } from '@/api/modules/group';
+import { listClusterNodeOptions } from '@/api/modules/cluster';
 import { toRef, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { Host } from '@/api/interface/host';
@@ -174,6 +180,39 @@ const onBatchDelete = async (row: Host.Host | null) => {
     });
 };
 
+// Hosts already managed as cluster nodes: joined from this host, or a
+// node (added by hand / joined earlier) whose panel address is this host.
+const joinedHostIDs = ref<Set<number>>(new Set());
+const joinedAddrs = ref<Set<string>>(new Set());
+const loadJoined = async () => {
+    try {
+        const res = await listClusterNodeOptions();
+        const ids = new Set<number>();
+        const addrs = new Set<string>();
+        for (const node of res.data || []) {
+            if (node.terminalHostId) {
+                ids.add(node.terminalHostId);
+            }
+            try {
+                addrs.add(new URL(node.addr).hostname.replace(/^\[|\]$/g, '').toLowerCase());
+            } catch {}
+        }
+        joinedHostIDs.value = ids;
+        joinedAddrs.value = addrs;
+    } catch {}
+};
+const isJoined = (row: Host.Host) => {
+    return (
+        !!row &&
+        (joinedHostIDs.value.has(row.id) ||
+            joinedAddrs.value.has(
+                String(row.addr || '')
+                    .trim()
+                    .toLowerCase(),
+            ))
+    );
+};
+
 const joinRef = ref();
 const onJoinCluster = (row: Host.Host) => {
     joinRef.value!.acceptParams(row);
@@ -193,6 +232,7 @@ const updateGroup = async (row: any) => {
 const buttons = [
     {
         label: i18n.global.t('cluster.joinCluster'),
+        show: (row: Host.Host) => !isJoined(row),
         click: (row: Host.Host) => {
             onJoinCluster(row);
         },
@@ -219,6 +259,7 @@ const search = async () => {
         info: info.value,
     };
     loadGroups();
+    loadJoined();
     loading.value = true;
     await searchHosts(params)
         .then((res) => {

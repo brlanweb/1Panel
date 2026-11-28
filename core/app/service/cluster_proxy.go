@@ -79,6 +79,8 @@ func (u *ClusterNodeService) ListOptions() ([]dto.ClusterNodeOption, error) {
 			Addr:    strings.TrimRight(node.EntryURL, "/"),
 			Status:  status,
 			IsBound: true,
+
+			TerminalHostID: node.TerminalHostID,
 		})
 	}
 	return options, nil

@@ -106,5 +106,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.ComputeProfileWizard,
 		migrations.ComputeUsageDaily,
 		migrations.AddClusterNodeTerminalHost,
+		migrations.AddMemoMenu,
 	}
 }

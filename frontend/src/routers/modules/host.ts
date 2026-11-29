@@ -116,6 +116,15 @@ const hostRouter = {
             },
         },
         {
+            path: '/hosts/memo',
+            name: 'Memo',
+            component: () => import('@/views/host/memo/index.vue'),
+            meta: {
+                icon: 'p-xiangqing',
+                title: 'home.memo',
+            },
+        },
+        {
             path: '/hosts/process/process',
             name: 'Process',
             component: () => import('@/views/host/process/process/index.vue'),

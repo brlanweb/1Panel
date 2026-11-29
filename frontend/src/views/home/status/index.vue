@@ -375,6 +375,7 @@ const baseInfo = ref<Dashboard.BaseInfo>({
     kernelVersion: '',
     virtualizationSystem: '',
     ipV4Addr: '',
+    publicIPAddr: '',
     httpProxy: '',
 
     cpuCores: 0,

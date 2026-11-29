@@ -372,7 +372,11 @@
                                             <template #label>
                                                 <span class="system-label">{{ $t('home.ip') }}</span>
                                             </template>
-                                            {{ showSensitiveInfo ? baseInfo.ipV4Addr : '****' }}
+                                            <template v-if="showSensitiveInfo">
+                                                <div>{{ $t('home.internalIP') }}: {{ baseInfo.ipV4Addr || '-' }}</div>
+                                                <div>{{ $t('home.publicIP') }}: {{ baseInfo.publicIPAddr || '-' }}</div>
+                                            </template>
+                                            <span v-else>****</span>
                                         </el-descriptions-item>
                                         <el-descriptions-item
                                             v-if="baseInfo.httpProxy && baseInfo.httpProxy !== 'noProxy'"
@@ -857,6 +861,7 @@ const baseInfo = ref<Dashboard.BaseInfo>({
     kernelVersion: '',
     virtualizationSystem: '',
     ipV4Addr: '',
+    publicIPAddr: '',
     httpProxy: '',
 
     cpuCores: 0,
@@ -1199,7 +1204,13 @@ const handleCopy = () => {
         '\n' +
         i18n.global.t('home.ip') +
         ': ' +
-        baseInfo.value.ipV4Addr +
+        i18n.global.t('home.internalIP') +
+        ' ' +
+        (baseInfo.value.ipV4Addr || '-') +
+        ' / ' +
+        i18n.global.t('home.publicIP') +
+        ' ' +
+        (baseInfo.value.publicIPAddr || '-') +
         '\n' +
         i18n.global.t('home.uptime') +
         ': ' +

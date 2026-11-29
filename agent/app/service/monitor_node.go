@@ -180,6 +180,26 @@ func (p *publicIPResolver) get() string {
 	return p.value
 }
 
+// getWithWait behaves like get, but when no value has been resolved yet
+// (first call after startup) it waits up to timeout for the background
+// lookup so the dashboard can show the public IP on its first load.
+func (p *publicIPResolver) getWithWait(timeout time.Duration) string {
+	if ip := p.get(); ip != "" {
+		return ip
+	}
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		time.Sleep(200 * time.Millisecond)
+		p.mu.Lock()
+		ip, running := p.value, p.running
+		p.mu.Unlock()
+		if ip != "" || !running {
+			return ip
+		}
+	}
+	return ""
+}
+
 func (p *publicIPResolver) refresh() {
 	ip := lookupPublicIP()
 	p.mu.Lock()

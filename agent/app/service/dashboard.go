@@ -165,6 +165,7 @@ func (u *DashboardService) LoadBaseInfo(ioOption string, netOption string) (*dto
 		KernelVersion:        hostInfo.KernelVersion,
 		VirtualizationSystem: string(ss),
 		IpV4Addr:             loadOutboundIP(),
+		PublicIPAddr:         publicIPCache.getWithWait(3 * time.Second),
 		SystemProxy:          "noProxy",
 	}
 

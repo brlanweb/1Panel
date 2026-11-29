@@ -499,6 +499,8 @@ const message = {
         network: '流量',
         io: '磁碟 IO',
         ip: '主機位址',
+        internalIP: '內網',
+        publicIP: '外網',
         proxy: '系統代理',
         baseInfo: '基本資訊',
         totalSend: '總發送',

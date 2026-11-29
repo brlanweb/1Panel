@@ -830,6 +830,8 @@ const message = {
         network: '流量',
         io: '磁盘 IO',
         ip: '主机地址',
+        internalIP: '内网',
+        publicIP: '外网',
         proxy: '系统代理',
         baseInfo: '基本信息',
         totalSend: '总发送',

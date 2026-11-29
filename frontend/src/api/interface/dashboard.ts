@@ -63,6 +63,7 @@ export namespace Dashboard {
         kernelVersion: string;
         virtualizationSystem: string;
         ipV4Addr: string;
+        publicIPAddr: string;
         httpProxy: string;
 
         cpuCores: number;

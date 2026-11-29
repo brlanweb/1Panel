@@ -19,6 +19,7 @@ type DashboardBase struct {
 	KernelVersion        string `json:"kernelVersion"`
 	VirtualizationSystem string `json:"virtualizationSystem"`
 	IpV4Addr             string `json:"ipV4Addr"`
+	PublicIPAddr         string `json:"publicIPAddr"`
 	SystemProxy          string `json:"systemProxy"`
 
 	CPUCores        int     `json:"cpuCores"`

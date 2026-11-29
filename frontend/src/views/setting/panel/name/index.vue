@@ -19,6 +19,7 @@ import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { updateSetting } from '@/api/modules/setting';
 import { applyDocumentTitle } from '@/utils/xpack';
+import { isRemotePanelNode } from '@/utils/node';
 import { FormInstance } from 'element-plus';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 const { themeConfig } = useGlobalStore();
@@ -62,8 +63,10 @@ const onSavePanelName = async (formEl: FormInstance | undefined) => {
         if (!valid) return;
         await updateSetting({ key: 'PanelName', value: form.panelName })
             .then(async () => {
-                themeConfig.value = { ...themeConfig.value, panelName: form.panelName };
-                applyDocumentTitle(form.panelName);
+                if (!isRemotePanelNode()) {
+                    themeConfig.value = { ...themeConfig.value, panelName: form.panelName };
+                    applyDocumentTitle(form.panelName);
+                }
                 MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
                 loading.value = false;
                 drawerVisible.value = false;

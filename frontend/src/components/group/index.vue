@@ -153,7 +153,7 @@ const removeGroup = (index: number) => {
     const group = data.value[index];
 
     if (group.id > 0) {
-        deleteGroup(group.id).then(() => {
+        deleteGroup(group.id, type.value).then(() => {
             data.value.splice(index, 1);
             MsgSuccess(i18n.global.t('commons.msg.deleteSuccess'));
         });

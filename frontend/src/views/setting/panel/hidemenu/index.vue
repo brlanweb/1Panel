@@ -79,6 +79,7 @@ import { reactive, ref } from 'vue';
 import { AllowDropType, ElMessageBox, RenderContentContext } from 'element-plus';
 import i18n from '@/lang';
 import { defaultMenu, updateMenu, updateSetting } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import { MsgSuccess } from '@/utils/message';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { ArrowRight } from '@element-plus/icons-vue';
@@ -202,7 +203,7 @@ const onSaveSetting = async (key: string, val: string) => {
             key,
             value: val,
         });
-        if (key === 'MenuAccordion') {
+        if (key === 'MenuAccordion' && !isRemotePanelNode()) {
             menuAccordion.value = val === 'Enable';
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));

@@ -341,7 +341,7 @@ import {
     updateUserInfo,
 } from '@/api/modules/auth';
 import { Setting } from '@/api/interface/setting';
-import { getSettingBaseInfo, getSettingInfo, updateSetting } from '@/api/modules/setting';
+import { getLocalSettingBaseInfo, getLocalSettingInfo, updateLocalSetting } from '@/api/modules/setting';
 import i18n from '@/lang';
 import router from '@/routers';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -476,7 +476,7 @@ const syncCurrentUser = (currentUser: Login.AuthInfo) => {
 };
 
 const loadComplexitySetting = async () => {
-    const res = await getSettingBaseInfo();
+    const res = await getLocalSettingBaseInfo();
     complexityVerification.value = res.data.complexityVerification === 'Enable';
 };
 
@@ -557,7 +557,7 @@ const handlePasskeyDialogClose = () => {
 
 const loadPasskeySettingInfo = async () => {
     try {
-        return await getSettingInfo();
+        return await getLocalSettingInfo();
     } catch (error) {
         return null;
     }
@@ -647,7 +647,7 @@ const removePasskey = async (id: string) => {
 
 const onSavePasskeyTrustedProxies = async () => {
     savePasskeyProxyLoading.value = true;
-    await updateSetting({ key: 'PasskeyTrustedProxies', value: passkeyTrustedProxies.value })
+    await updateLocalSetting({ key: 'PasskeyTrustedProxies', value: passkeyTrustedProxies.value })
         .then(() => {
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
         })

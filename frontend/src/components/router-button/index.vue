@@ -57,7 +57,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { hasPermissionMetaAccess, hasRouteAccess } from '@/utils/rbac';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { getSettingBaseInfo } from '@/api/modules/setting';
+import { getLocalSettingBaseInfo } from '@/api/modules/setting';
 import { listNodes } from '@/utils/node';
 
 defineOptions({ name: 'RouterButton' });
@@ -148,7 +148,7 @@ async function checkCurrentNodeVersion() {
     }
 
     try {
-        const [settingRes, nodes] = await Promise.all([getSettingBaseInfo(), listNodes('all')]);
+        const [settingRes, nodes] = await Promise.all([getLocalSettingBaseInfo(), listNodes('all')]);
         if (currentNode.value !== checkedNode) {
             return;
         }

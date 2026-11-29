@@ -44,6 +44,7 @@ import { reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { updateSetting } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import { FormInstance } from 'element-plus';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 const { docWithRegion, isIntl } = useGlobalStore();
@@ -97,16 +98,18 @@ const onSaveEdition = async () => {
 
     loading.value = true;
     try {
+        // On a remote panel node the browser UI keeps following the master.
+        const applyToUI = !isRemotePanelNode();
         if (editionChanged) {
             await updateSetting({ key: 'Edition', value: form.edition });
-            isIntl.value = form.edition === 'intl';
+            if (applyToUI) isIntl.value = form.edition === 'intl';
         }
         if (docSourceChanged) {
             await updateSetting({ key: 'DocSource', value: form.docSource });
-            docWithRegion.value = form.docSource === 'withByRegion';
+            if (applyToUI) docWithRegion.value = form.docSource === 'withByRegion';
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        if (editionChanged) {
+        if (editionChanged && applyToUI) {
             location.reload();
             return;
         }

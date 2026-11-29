@@ -21,6 +21,7 @@ import { updatePort } from '@/api/modules/setting';
 import { ElMessageBox, FormInstance } from 'element-plus';
 import { Rules } from '@/global/form-rules';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { isRemotePanelNode } from '@/utils/node';
 const { entrance, isLogin } = useGlobalStore();
 
 interface DialogProps {
@@ -57,6 +58,12 @@ const onSavePort = async (formEl: FormInstance | undefined) => {
                 .then(() => {
                     loading.value = false;
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+                    // A remote panel node restarts on its own; the master
+                    // session and URL stay valid.
+                    if (isRemotePanelNode()) {
+                        handleClose();
+                        return;
+                    }
                     isLogin.value = false;
                     let href = window.location.href;
                     let ip = href.split('//')[1].split(':')[0];

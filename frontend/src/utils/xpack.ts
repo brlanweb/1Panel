@@ -1,5 +1,5 @@
 import { applyPanelCacheSettings } from '@/utils/panel-cache';
-import { getSettingBaseInfo } from '@/api/modules/setting';
+import { getLocalSettingBaseInfo } from '@/api/modules/setting';
 import { useTheme } from '@/global/use-theme';
 import {
     searchXpackSetting,
@@ -85,7 +85,7 @@ export async function getXpackSetting() {
 
 const loadDataFromDB = async () => {
     const globalStore = GlobalStore();
-    const res = await getSettingBaseInfo();
+    const res = await getLocalSettingBaseInfo();
     applyDocumentTitle(res.data.panelName);
     globalStore.entrance = res.data.securityEntrance;
     globalStore.openMenuTabs = res.data.menuTabs === 'Enable';

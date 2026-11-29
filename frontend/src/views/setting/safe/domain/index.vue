@@ -19,6 +19,7 @@ import { reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { updateSetting } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import { ElMessageBox, FormInstance } from 'element-plus';
 
 const emit = defineEmits<{ (e: 'search'): void }>();
@@ -72,7 +73,7 @@ const onSavePort = async (formEl: FormInstance | undefined) => {
                 .then(() => {
                     loading.value = false;
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-                    if (form.bindDomain) {
+                    if (form.bindDomain && !isRemotePanelNode()) {
                         let href = window.location.href;
                         let ipLocal = href.split('//')[1].split(':')[0];
                         href = href.replaceAll(ipLocal, form.bindDomain);

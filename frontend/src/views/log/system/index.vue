@@ -14,7 +14,7 @@
                         {{ $t('commons.button.watch') }}
                     </el-checkbox>
                 </el-button>
-                <el-radio-group v-if="currentNode === 'local'" class="ml-2" @change="search()" v-model="itemType">
+                <el-radio-group v-if="hasCoreLog" class="ml-2" @change="search()" v-model="itemType">
                     <el-radio-button :label="$t('logs.agent')" value="Agent" />
                     <el-radio-button :label="$t('logs.core')" value="Core" />
                 </el-radio-group>
@@ -37,10 +37,16 @@
 <script setup lang="ts">
 import LogFile from '@/components/log/file/index.vue';
 import LogRouter from '@/views/log/router/index.vue';
-import { nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onActivated, onMounted, reactive, ref } from 'vue';
 import { getSystemFiles } from '@/api/modules/log';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { isRemotePanelNode } from '@/utils/node';
 const { currentNode } = useGlobalStore();
+
+// The master and every registered panel node run their own core service
+// (1Panel-Core.log); commercial agent-only nodes do not.
+const hasCoreLog = computed(() => currentNode.value === 'local' || isRemotePanelNode());
+let loadedNode = '';
 
 const loading = ref();
 const isWatch = ref();
@@ -62,6 +68,10 @@ const changeTail = () => {
 };
 
 const loadFiles = async () => {
+    loadedNode = currentNode.value;
+    if (!hasCoreLog.value) {
+        itemType.value = 'Agent';
+    }
     const res = await getSystemFiles();
     fileList.value = res.data || [];
     if (fileList.value) {
@@ -80,5 +90,12 @@ const search = () => {
 
 onMounted(() => {
     loadFiles();
+});
+
+// Cached tab revisited after switching node: reload that node's files.
+onActivated(() => {
+    if (loadedNode && loadedNode !== currentNode.value) {
+        loadFiles();
+    }
 });
 </script>

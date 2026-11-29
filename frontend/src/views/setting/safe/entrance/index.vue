@@ -28,6 +28,7 @@ import { reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { updateSetting } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { getRandomStr } from '@/utils/id';
 import { FormInstance } from 'element-plus';
@@ -84,8 +85,11 @@ const submitEntrance = async (formEl: FormInstance | undefined) => {
         await updateSetting(param)
             .then(() => {
                 clearDashboardCacheByPrefix(['safeStatus']);
-                showEntranceWarn.value = show.value;
-                entrance.value = form.securityEntrance;
+                // The node's entrance is not the master's login entrance.
+                if (!isRemotePanelNode()) {
+                    showEntranceWarn.value = show.value;
+                    entrance.value = form.securityEntrance;
+                }
                 loading.value = false;
                 drawerVisible.value = false;
                 MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));

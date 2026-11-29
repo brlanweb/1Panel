@@ -222,6 +222,7 @@ import { getXpackSetting, updateXpackSettingByKey } from '@/utils/xpack';
 import { setPrimaryColor } from '@/utils/theme';
 import { codeEditorThemeStorageKey } from '@/utils/code-editor-theme';
 import i18n from '@/lang';
+import { isRemotePanelNode } from '@/utils/node';
 
 const {
     docWithRegion,
@@ -314,18 +315,23 @@ const search = async () => {
     form.systemIP = agentRes.data.systemIP;
 
     const res = await getSettingInfo();
+    // On a remote panel node these values describe that node; the browser
+    // UI (menu, cache, docs, theme) keeps following the master.
+    const applyToUI = !isRemotePanelNode();
     form.theme = res.data.theme;
     form.menuTabs = res.data.menuTabs;
     form.menuAccordion = res.data.menuAccordion || 'Disable';
-    menuAccordion.value = form.menuAccordion === 'Enable';
-    applyPanelCacheSettings(res.data.panelCache);
     form.panelName = res.data.panelName;
     form.language = res.data.language;
     form.sessionTimeout = Number(res.data.sessionTimeout || 0);
     form.docSource = res.data.docSource || 'withByRegion';
     form.edition = res.data.edition;
-    docWithRegion.value = form.docSource === 'withByRegion';
-    isIntl.value = form.edition === 'intl';
+    if (applyToUI) {
+        menuAccordion.value = form.menuAccordion === 'Enable';
+        applyPanelCacheSettings(res.data.panelCache);
+        docWithRegion.value = form.docSource === 'withByRegion';
+        isIntl.value = form.edition === 'intl';
+    }
 
     form.proxyUrl = res.data.proxyUrl;
     form.proxyType = res.data.proxyType;
@@ -362,7 +368,7 @@ const search = async () => {
             }
         }
         form.proxyDocker = proxyDockerRes?.data?.proxyDocker || '';
-    } else {
+    } else if (applyToUI) {
         themeConfig.value.theme = form.theme;
     }
 };
@@ -483,7 +489,7 @@ const onSave = async (key: string, val: any) => {
     };
     try {
         await updateSetting(param);
-        switch (key) {
+        switch (isRemotePanelNode() ? '' : key) {
             case 'Theme':
                 handleThemeChange(val);
                 break;

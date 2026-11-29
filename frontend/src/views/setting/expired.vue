@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue';
-import { getSettingBaseInfo } from '@/api/modules/setting';
+import { getLocalSettingBaseInfo } from '@/api/modules/setting';
 import { handleExpired } from '@/api/modules/auth';
 import { ElForm } from 'element-plus';
 import i18n from '@/lang';
@@ -95,7 +95,7 @@ const submitChangePassword = async (formEl: FormInstance | undefined) => {
     });
 };
 const search = async () => {
-    const res = await getSettingBaseInfo();
+    const res = await getLocalSettingBaseInfo();
     let settingForm = res.data;
     isComplexity.value = settingForm?.complexityVerification === 'Enable';
 };

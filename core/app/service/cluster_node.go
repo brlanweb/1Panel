@@ -50,6 +50,8 @@ type IClusterNodeService interface {
 	// returns false when the name is not a registered cluster node.
 	// isAdmin reports whether the master session belongs to a super admin.
 	ProxyRequest(w http.ResponseWriter, r *http.Request, nodeName string, isAdmin bool) bool
+	// ResolveClusterNode looks a registered panel node up by name.
+	ResolveClusterNode(name string) (model.ClusterNode, error)
 }
 
 func NewIClusterNodeService() IClusterNodeService {

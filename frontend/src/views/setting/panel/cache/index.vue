@@ -51,6 +51,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { updateSetting } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { applyPanelCacheSettings, defaultPanelCache } from '@/utils/panel-cache';
 import { MsgSuccess } from '@/utils/message';
@@ -71,7 +72,9 @@ const save = async () => {
     try {
         const value = JSON.stringify(form);
         await updateSetting({ key: 'PanelCache', value });
-        applyPanelCacheSettings(value);
+        if (!isRemotePanelNode()) {
+            applyPanelCacheSettings(value);
+        }
         visible.value = false;
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
     } finally {

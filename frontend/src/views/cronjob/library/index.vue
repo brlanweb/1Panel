@@ -156,7 +156,12 @@ import { useGlobalStore } from '@/composables/useGlobalStore';
 import { getGroupList } from '@/api/modules/group';
 import CodemirrorDrawer from '@/components/codemirror-pro/drawer.vue';
 import { MsgSuccess } from '@/utils/message';
-import { getSettingBaseInfo, updateSetting } from '@/api/modules/setting';
+// The script library is master data (/core/script stays on the master), so
+// its sync switch is the master's setting even while a node is selected.
+import {
+    getLocalSettingBaseInfo as getSettingBaseInfo,
+    updateLocalSetting as updateSetting,
+} from '@/api/modules/setting';
 
 const { isAdminOrNodeAdmin, isMobile, isOffline } = useGlobalStore();
 

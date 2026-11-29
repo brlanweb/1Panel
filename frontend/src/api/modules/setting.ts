@@ -82,11 +82,23 @@ export const updateCommonDescription = (param: Setting.CommonDescription) => {
 };
 
 // core
+// /core/settings/*, /core/logs/*, /core/backups/* follow node switching (the
+// master forwards them to the selected node). Use the *Local variants for the
+// master panel's own UI shell (sidebar version, menu, entrance, login user).
 export const getSettingInfo = () => {
     return http.post<Setting.SettingInfo>(`/core/settings/search`);
 };
+export const getLocalSettingInfo = () => {
+    return http.postLocalNode<Setting.SettingInfo>(`/core/settings/search`);
+};
 export const getSettingBaseInfo = () => {
     return http.post<Setting.SettingBaseInfo>(`/core/settings/search/base`);
+};
+export const getLocalSettingBaseInfo = () => {
+    return http.postLocalNode<Setting.SettingBaseInfo>(`/core/settings/search/base`);
+};
+export const updateLocalSetting = (param: Setting.SettingUpdate) => {
+    return http.postLocalNode(`/core/settings/update`, param);
 };
 export const getTerminalInfo = () => {
     return http.post<Setting.TerminalInfo>(`/core/settings/terminal/search`);

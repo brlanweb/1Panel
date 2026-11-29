@@ -179,6 +179,7 @@ import EntranceSetting from '@/views/setting/safe/entrance/index.vue';
 import DomainSetting from '@/views/setting/safe/domain/index.vue';
 import AllowIPsSetting from '@/views/setting/safe/allowips/index.vue';
 import { updateSetting, getSettingInfo, getSystemAvailable, updateSSL, loadSSLInfo } from '@/api/modules/setting';
+import { isRemotePanelNode } from '@/utils/node';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { Setting } from '@/api/interface/setting';
@@ -304,6 +305,12 @@ const handleSSL = async () => {
             await updateSSL({ ssl: 'Disable', domain: '', sslType: form.sslType, key: '', cert: '', sslID: 0 });
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             lastSSL.value = 'Disable';
+            // A remote panel node restarts on its own; the master session
+            // and URL stay valid.
+            if (isRemotePanelNode()) {
+                search();
+                return;
+            }
             let href = window.location.href;
             isLogin.value = false;
             let address = href.split('://')[1];

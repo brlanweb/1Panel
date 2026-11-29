@@ -381,7 +381,15 @@ func (u *ClusterNodeService) ProxyRequest(w http.ResponseWriter, r *http.Request
 		// Normalize remote auth failures into 502 envelopes so a remote
 		// 401 never becomes a master login redirect. Streaming bodies
 		// (SSE, downloads, websockets) pass through untouched.
-		ModifyResponse: normalizeProxiedAuthFailure,
+		ModifyResponse: func(resp *http.Response) error {
+			// The browser talks to the master's origin: a cookie set by the
+			// remote panel (e.g. its panel_public_key from a proxied
+			// /api/v2/core/* request) would overwrite the master's own
+			// cookie of the same name. Proxied requests are authenticated
+			// with the API key, so the remote never needs to set cookies.
+			resp.Header.Del("Set-Cookie")
+			return normalizeProxiedAuthFailure(resp)
+		},
 		// Flush streaming responses (SSE logs, downloads) immediately.
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {

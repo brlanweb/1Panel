@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
-import { getSettingBaseInfo } from '@/api/modules/setting';
+import { getLocalSettingBaseInfo } from '@/api/modules/setting';
 import { menuList } from '@/routers/router';
 import { GlobalStore, MenuStore } from '@/store';
 import { applyPanelCacheSettings } from '@/utils/panel-cache';
@@ -10,7 +10,7 @@ export async function loadMenuList() {
     const requestId = ++menuStore.menuRequestId;
     let hideMenu: string | undefined;
     try {
-        const { data } = await getSettingBaseInfo();
+        const { data } = await getLocalSettingBaseInfo();
         if (requestId !== menuStore.menuRequestId) {
             return;
         }

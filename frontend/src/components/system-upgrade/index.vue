@@ -34,10 +34,10 @@ import Upgrade from '@/components/system-upgrade/upgrade/index.vue';
 import Releases from '@/components/system-upgrade/releases/index.vue';
 import i18n from '@/lang';
 import { MsgError, MsgSuccess } from '@/utils/message';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 
-const { isOffline, isEE, isAdmin, hasNewVersion } = useGlobalStore();
+const { isOffline, isEE, isAdmin, hasNewVersion, currentNode } = useGlobalStore();
 const upgradeRef = ref();
 const releasesRef = ref();
 
@@ -47,9 +47,18 @@ const upgradeInfo = ref();
 const upgradeVersion = ref();
 
 const search = async () => {
+    const node = currentNode.value;
     const res = await getSettingBaseInfo();
+    if (node !== currentNode.value) return;
     version.value = res.data.systemVersion;
 };
+
+// The footer lives in the layout and is never remounted: re-read the
+// version (and with it the update entry) of the node switched to.
+watch(currentNode, () => {
+    version.value = '';
+    search();
+});
 
 const getVersionLog = () => {
     if (isOffline.value) {

@@ -15,5 +15,6 @@ export namespace Group {
         id: number;
         name: string;
         isDefault: boolean;
+        type?: string;
     }
 }

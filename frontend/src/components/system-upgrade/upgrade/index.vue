@@ -74,6 +74,7 @@ import { computeSize } from '@/utils/size';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { ElMessageBox } from 'element-plus';
+import { isRemotePanelNode } from '@/utils/node';
 
 const { isLoading, isOnRestart, isIntl } = useGlobalStore();
 
@@ -191,6 +192,15 @@ const stopPoll = () => {
 };
 const switchToRestart = () => {
     stopPoll();
+    if (isRemotePanelNode()) {
+        // Only the remote panel node restarts: the master UI and session
+        // stay usable, so no global restart overlay / login redirect.
+        // Re-read the node's version once it is likely back.
+        drawerVisible.value = false;
+        MsgSuccess(i18n.global.t('cluster.upgradeRestarting'));
+        setTimeout(() => emit('search'), 90 * 1000);
+        return;
+    }
     isLoading.value = true;
     isOnRestart.value = true;
     drawerVisible.value = false;

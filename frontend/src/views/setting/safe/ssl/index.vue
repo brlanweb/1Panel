@@ -129,6 +129,7 @@ import { Rules } from '@/global/form-rules';
 import { ElMessageBox, FormInstance } from 'element-plus';
 import { Setting } from '@/api/interface/setting';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { isRemotePanelNode } from '@/utils/node';
 const { entrance, isLogin } = useGlobalStore();
 
 const loading = ref();
@@ -250,6 +251,12 @@ const onSaveSSL = async (formEl: FormInstance | undefined) => {
             param.domain = window.location.hostname;
             await updateSSL(param).then(() => {
                 MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+                // A remote panel node restarts on its own; the master
+                // session and URL stay valid.
+                if (isRemotePanelNode()) {
+                    handleClose();
+                    return;
+                }
                 let href = window.location.href;
                 isLogin.value = false;
                 let address = href.split('://')[1];

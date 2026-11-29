@@ -78,6 +78,11 @@ func Proxy(policies ...agentProxyPolicy) gin.HandlerFunc {
 			mcpapi.SetForwardedHeaders(c.Request.Header, c.Request)
 		}
 		reqPath := c.Request.URL.Path
+		if (isNodeScopedCoreAPI(reqPath) || isExplicitNodeCoreAPI(c, reqPath)) && !mcpapi.HasIdentity(c.Request) {
+			if proxyNodeScopedCoreAPI(c) {
+				return
+			}
+		}
 		if !middleware.ShouldProxyToAgent(reqPath) {
 			c.Next()
 			return
@@ -186,6 +191,108 @@ func Proxy(policies ...agentProxyPolicy) gin.HandlerFunc {
 		xpack.MultiNodeProvider.Proxy(c, currentNode)
 		c.Abort()
 	}
+}
+
+// nodeScopedCorePrefixes are core (/api/v2/core/*) APIs that describe the
+// panel itself rather than the cluster: its own operation / login logs,
+// panel settings and upgrade, public backup accounts and the core runtime
+// diagnostics. A panel that does not aggregate the cluster must show the
+// switched-to server here, so these follow node switching exactly like the
+// agent APIs do.
+//
+// Everything else under /api/v2/core stays on the master by construction:
+// login / session / current user / API keys (auth), cluster management,
+// resource sync, compute, MCP, groups, commands and the script library
+// (cluster functions that already show or operate every node), and the
+// terminal settings (terminal hosts live on the master).
+var nodeScopedCorePrefixes = []string{
+	"/api/v2/core/logs",
+	"/api/v2/core/settings",
+	"/api/v2/core/backups",
+	"/api/v2/core/hosts/diagnostics",
+}
+
+// masterOnlyCoreSettingPrefixes are node-scoped prefixes that must keep
+// answering from the master even while a node is selected: the terminal
+// settings (terminal hosts live on the master) and the internal SSL reload.
+var masterOnlyCoreSettingPrefixes = []string{
+	"/api/v2/core/settings/terminal",
+	"/api/v2/core/settings/ssl/reload",
+}
+
+// hasPathPrefix reports whether p equals prefix or is below it.
+func hasPathPrefix(p, prefix string) bool {
+	return p == prefix || strings.HasPrefix(p, prefix+"/")
+}
+
+func isNodeScopedCoreAPI(reqPath string) bool {
+	normalizedPath := path.Clean(reqPath)
+	for _, prefix := range masterOnlyCoreSettingPrefixes {
+		if hasPathPrefix(normalizedPath, prefix) {
+			return false
+		}
+	}
+	for _, prefix := range nodeScopedCorePrefixes {
+		if hasPathPrefix(normalizedPath, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// explicitNodeCorePrefixes hold both master-side and node-side data and
+// follow node switching only when the caller names the node explicitly
+// with ?operateNode=: core groups serve the master's command / script /
+// cluster-node groups, but cronjob groups belong to the panel whose agent
+// runs the cronjobs.
+var explicitNodeCorePrefixes = []string{
+	"/api/v2/core/groups",
+}
+
+func isExplicitNodeCoreAPI(c *gin.Context, reqPath string) bool {
+	node := c.Query("operateNode")
+	if node == "" || node == "undefined" {
+		return false
+	}
+	normalizedPath := path.Clean(reqPath)
+	for _, prefix := range explicitNodeCorePrefixes {
+		if hasPathPrefix(normalizedPath, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// proxyNodeScopedCoreAPI forwards a node-scoped core request to the selected
+// registered panel node. It returns false (leaving the request to the local
+// core handlers) when no remote node is selected or the name is not a
+// registered cluster node.
+func proxyNodeScopedCoreAPI(c *gin.Context) bool {
+	nodeItem := c.Query("operateNode")
+	if nodeItem == "" || nodeItem == "undefined" {
+		nodeItem = c.Request.Header.Get("CurrentNode")
+	}
+	currentNode, err := url.QueryUnescape(nodeItem)
+	if err != nil || currentNode == "" || currentNode == "local" {
+		return false
+	}
+	if _, err := service.NewIClusterNodeService().ResolveClusterNode(currentNode); err != nil {
+		return false
+	}
+	if !c.GetBool("API_AUTH") && !checkSession(c, true) {
+		data, _ := res.ErrorMsg.ReadFile("html/401.html")
+		c.Data(401, "text/html; charset=utf-8", data)
+		c.Abort()
+		return true
+	}
+	if userName := middleware.LoadOperationUser(c); userName != "" {
+		c.Request.Header.Set("X-Panel-User", url.QueryEscape(userName))
+	}
+	if service.NewIClusterNodeService().ProxyRequest(c.Writer, c.Request, currentNode, isClusterProxyAdmin(c)) {
+		c.Abort()
+		return true
+	}
+	return false
 }
 
 func isTerminalRevalidationEndpoint(reqPath string) bool {

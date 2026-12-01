@@ -99,66 +99,6 @@
                             {{ row.version || '—' }}
                         </template>
                     </el-table-column>
-                    <el-table-column :label="$t('cluster.cpu')" prop="cpuUsedPercent" width="90px" align="center">
-                        <template #default="{ row }">
-                            <span v-if="row.status === 'online'">{{ (row.cpuUsedPercent || 0).toFixed(1) }}%</span>
-                            <span v-else>—</span>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('cluster.memory')" prop="memUsedPercent" width="90px" align="center">
-                        <template #default="{ row }">
-                            <span v-if="row.status === 'online'">{{ (row.memUsedPercent || 0).toFixed(1) }}%</span>
-                            <span v-else>—</span>
-                        </template>
-                    </el-table-column>
-                    <el-table-column
-                        :label="$t('clusterResource.temperature')"
-                        prop="cpuTemperature"
-                        width="90px"
-                        align="center"
-                    >
-                        <template #default="{ row }">
-                            <span v-if="row.status === 'online' && row.cpuTemperature">
-                                {{ row.cpuTemperature.toFixed(0) }}°C
-                            </span>
-                            <span v-else>—</span>
-                        </template>
-                    </el-table-column>
-                    <el-table-column
-                        v-if="hasGpu"
-                        :label="$t('clusterResource.gpu')"
-                        prop="gpuUtilMax"
-                        min-width="130px"
-                        align="center"
-                    >
-                        <template #default="{ row }">
-                            <template v-if="row.status === 'online' && row.gpuCount > 0">
-                                <div>{{ (row.gpuUtilMax || 0).toFixed(0) }}%</div>
-                                <div class="node-sub">
-                                    {{ row.gpuCount }} {{ $t('clusterResource.gpuCards') }}
-                                    <span v-if="row.gpuTempMax">· {{ row.gpuTempMax.toFixed(0) }}°C</span>
-                                </div>
-                            </template>
-                            <span v-else>—</span>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('cluster.appCount')" prop="appCount" width="80px" align="center" />
-                    <el-table-column
-                        :label="$t('cluster.websiteCount')"
-                        prop="websiteCount"
-                        width="80px"
-                        align="center"
-                    />
-                    <el-table-column :label="$t('cluster.loginLock')" prop="loginLocked" width="150px" align="center">
-                        <template #default="{ row }">
-                            <el-tag :type="loginLockTag(row)" size="small">{{ loginLockLabel(row) }}</el-tag>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('cluster.lastCheck')" prop="lastCheckAt" width="170px">
-                        <template #default="{ row }">
-                            {{ row.lastCheckAt ? dateFormatSimple(row.lastCheckAt) : '—' }}
-                        </template>
-                    </el-table-column>
                     <el-table-column :label="$t('cluster.group')" prop="groupId" width="120px">
                         <template #default="{ row }">
                             {{ groupName(row.groupId) }}
@@ -180,7 +120,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import Operate from './components/operate.vue';
 import {
@@ -196,7 +136,6 @@ import { getGroupList } from '@/api/modules/group';
 import { Group } from '@/api/interface/group';
 import { Cluster } from '@/api/interface/cluster';
 import { MsgError, MsgSuccess, MsgWarning } from '@/utils/message';
-import { dateFormatSimple } from '@/utils/date';
 import { usePageState } from '@/composables/usePageState';
 
 const loading = ref(false);
@@ -207,8 +146,6 @@ const data = ref<Cluster.NodeInfo[]>([]);
 const selects = ref([]);
 const columns = ref([]);
 const groups = ref<Group.GroupInfo[]>([]);
-// Temperature / GPU values come from the cluster resource monitor sample.
-const hasGpu = computed(() => data.value.some((row) => row.gpuCount > 0));
 const overview = reactive<Cluster.NodeOverview>({
     total: 0,
     online: 0,
@@ -327,25 +264,6 @@ const openEdit = (row: Cluster.NodeInfo) => {
     operateRef.value.acceptParams({ row });
 };
 
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-
-const loginLockLabel = (row: Cluster.NodeInfo) => {
-    if (row.loginLocked === null || row.loginLocked === undefined) {
-        return row.version ? i18n.global.t('cluster.loginUnknown') : i18n.global.t('cluster.loginUnsupported');
-    }
-    if (row.loginLocked) return i18n.global.t('cluster.loginLocked');
-    if (row.loginUnlockUntil > nowSeconds()) {
-        return i18n.global.t('cluster.loginOpenUntil', [dateFormatSimple(new Date(row.loginUnlockUntil * 1000))]);
-    }
-    return i18n.global.t('cluster.loginOpen');
-};
-
-const loginLockTag = (row: Cluster.NodeInfo) => {
-    if (row.loginLocked === null || row.loginLocked === undefined) return 'info';
-    if (row.loginLocked) return 'success';
-    return row.loginUnlockUntil > nowSeconds() ? 'warning' : 'danger';
-};
-
 const applyLoginLock = async (row: Cluster.NodeInfo, locked: boolean, unlockMinutes: number) => {
     const msg = locked
         ? i18n.global.t('cluster.lockLoginHelper')
@@ -457,9 +375,5 @@ onMounted(async () => {
 <style scoped>
 .mb-4 {
     margin-bottom: 16px;
-}
-.node-sub {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
 }
 </style>

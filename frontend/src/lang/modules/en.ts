@@ -521,6 +521,8 @@ const message = {
         entryUrlHelper:
             'Only add trusted nodes; self-signed certificates are accepted. Nodes added here are panel nodes (panel URL + API Key); after switching at the bottom, the whole site operates that panel. They are different from nodes that require SSH installation.',
         switchAdminOnly: 'Only master admins can switch nodes',
+        nodeSettingScope:
+            'You are editing the panel settings of node "{0}". Changes apply to that node only; switch back to the master to edit its settings.',
         switchTestFailed: 'Node connection test failed, cannot switch',
         joinCluster: 'Join cluster',
         joinHelper:
@@ -9029,7 +9031,8 @@ const message = {
             layout: 'Layout',
             layoutSingle: 'Single-host replicas',
             layoutMulti: 'Multi-host group (tensor parallel)',
-            layoutHelper_single: 'Each replica runs on one host; a host may hold several replicas. Checked hosts limit placement, none = any host',
+            layoutHelper_single:
+                'Each replica runs on one host; a host may hold several replicas. Checked hosts limit placement, none = any host',
             layoutHelper_multi: 'Several hosts serve one replica together (same fabric domain); pick the head',
             hosts: 'Hosts',
             hostsHelper_single: 'None checked = any free host; busy hosts still take stacked single-host replicas',
@@ -9044,15 +9047,18 @@ const message = {
             stateCordoned: 'Cordoned',
             stateNoAccel: 'No accelerator',
             stateUsed: 'Running: {0}',
-            noFabric: 'The hosts do not share a fabric domain: multi-host inference would run over the management network',
+            noFabric:
+                'The hosts do not share a fabric domain: multi-host inference would run over the management network',
             memHelper: 'Memory per replica, required for several replicas per host',
             perHost: 'Max replicas per host',
             perHostHelper: 'Above 1, a host runs several replicas, memory is split automatically',
             perHostFit: '{0} fits about {1} by its free memory',
             portHelper: 'Replicas on one host use consecutive ports from here',
             runtimeAuto: 'Auto ({0})',
-            runtimeHelper: 'Auto: NPU → vllm-ascend; multi-host → vllm-ray-multinode; one panel host → vllm-panel; SSH host → vllm-single',
-            argsHelper: 'With several replicas per host --gpu-memory-utilization is added (memory per replica / total) unless set here',
+            runtimeHelper:
+                'Auto: NPU → vllm-ascend; multi-host → vllm-ray-multinode; one panel host → vllm-panel; SSH host → vllm-single',
+            argsHelper:
+                'With several replicas per host --gpu-memory-utilization is added (memory per replica / total) unless set here',
             flow: 'Deploy: check the model on every host → copy it where missing (fabric first, rsync) → start → health check → real chat test; only then the replica joins the pool',
             needModel: 'Pick a model and set the served name',
             needHosts: 'A multi-host group needs at least 2 hosts',
@@ -9423,7 +9429,8 @@ const message = {
         },
         access: {
             logRetention: 'Call log retention',
-            logRetentionHelper: 'Call logs are kept in memory only (never written to the database), dropped after this window and cleared on restart.',
+            logRetentionHelper:
+                'Call logs are kept in memory only (never written to the database), dropped after this window and cleared on restart.',
             router: 'Model router (OpenAI compatible)',
             running: 'Running',
             unsaved: 'Unsaved',

@@ -500,6 +500,7 @@ const message = {
         entryUrlHelper:
             '仅添加受信任的节点；自签名证书可正常使用。此处添加的是面板型节点（面板地址 + API Key），底部切换后全站操作该面板；与需要 SSH 装机的节点类型不同。',
         switchAdminOnly: '只有主节点管理员才能切换节点',
+        nodeSettingScope: '当前正在编辑节点「{0}」的面板设置，修改只作用于该节点，切回主节点后编辑主节点设置',
         switchTestFailed: '节点连接测试失败，无法切换',
         joinCluster: '加入集群',
         joinHelper:
@@ -8414,7 +8415,8 @@ const message = {
             layout: '部署方式',
             layoutSingle: '单机副本',
             layoutMulti: '多机组（张量并行）',
-            layoutHelper_single: '每个副本占一台主机，同一台主机可放多个副本；勾选的主机就是副本可放置的范围，不勾选表示任意主机',
+            layoutHelper_single:
+                '每个副本占一台主机，同一台主机可放多个副本；勾选的主机就是副本可放置的范围，不勾选表示任意主机',
             layoutHelper_multi: '几台主机共同跑一个副本，需同一光互联域；选择一台作为主节点',
             hosts: '主机',
             hostsHelper_single: '不勾选表示任意空闲主机；已有实例的主机在「单机多副本」时仍可放置',
@@ -8436,7 +8438,8 @@ const message = {
             perHostFit: '{0} 按当前可用显存约可放 {1} 个',
             portHelper: '同一主机的多个副本从此端口起依次递增',
             runtimeAuto: '自动（{0}）',
-            runtimeHelper: '自动：NPU → vllm-ascend；多机 → vllm-ray-multinode；单台面板节点 → vllm-panel；SSH 主机 → vllm-single',
+            runtimeHelper:
+                '自动：NPU → vllm-ascend；多机 → vllm-ray-multinode；单台面板节点 → vllm-panel；SSH 主机 → vllm-single',
             argsHelper: '单机多副本时会自动追加 --gpu-memory-utilization（按每副本显存/总显存），已填写则以填写为准',
             flow: '部署流程：检查各主机模型 → 缺失则从已有主机同步（光互联优先，rsync） → 启动 → 健康检查 → 发送真实对话测试，通过后才加入算力池接收流量',
             needModel: '请选择模型并填写对外模型名',

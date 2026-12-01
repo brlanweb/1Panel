@@ -2,6 +2,7 @@
     <div>
         <LayoutContent v-loading="loading" :title="$t('setting.safe')" :divider="true">
             <template #main>
+                <NodeScopeTip />
                 <el-form
                     :model="form"
                     v-loading="loading"
@@ -168,7 +169,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive } from 'vue';
+import { useNodeScopedReload } from '@/composables/useNodeScopedReload';
+import NodeScopeTip from '@/views/setting/components/node-scope-tip.vue';
 import { ElForm, ElMessageBox } from 'element-plus';
 import PortSetting from '@/views/setting/safe/port/index.vue';
 import BindSetting from '@/views/setting/safe/bind/index.vue';
@@ -335,7 +338,8 @@ const loadInfo = async () => {
     });
 };
 
-onMounted(() => {
+// Safe settings follow node switching: reload when the node changes.
+useNodeScopedReload(() => {
     search();
     getSystemAvailable();
 });

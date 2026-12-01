@@ -2,6 +2,7 @@
     <div v-loading="loading">
         <LayoutContent :title="$t('setting.panel')" :divider="true">
             <template #main>
+                <NodeScopeTip />
                 <el-form :model="form" :label-position="isMobile ? 'top' : 'left'" label-width="150px">
                     <el-row>
                         <el-col :span="1"><br /></el-col>
@@ -201,7 +202,9 @@
 
 <script lang="ts" setup>
 import { applyPanelCacheSettings } from '@/utils/panel-cache';
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive } from 'vue';
+import { useNodeScopedReload } from '@/composables/useNodeScopedReload';
+import NodeScopeTip from '@/views/setting/components/node-scope-tip.vue';
 import { ElForm, ElMessageBox } from 'element-plus';
 import { getSettingInfo, updateSetting, getSystemAvailable, getAgentSettingInfo } from '@/api/modules/setting';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -514,7 +517,9 @@ const onSave = async (key: string, val: any) => {
     return true;
 };
 
-onMounted(() => {
+// Panel settings follow node switching: reload whenever the selected node
+// changes (or the cached page is re-activated on another node).
+useNodeScopedReload(() => {
     search();
     getSystemAvailable();
 });

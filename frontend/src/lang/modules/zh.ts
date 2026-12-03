@@ -8679,6 +8679,9 @@ const message = {
             upstreamModel: '引擎实际模型名',
             upstreamModelHelper:
                 '引擎自己的 --served-model-name 与上面的服务模型名不同时填写，例如华为昇腾上的 DeepSeek-V4-Flash-0731-w8a8。服务模型名决定加入哪个算力池；转发时网关会把请求里的 model 改成这里的名字。留空表示相同。',
+            pool: '所属算力池',
+            poolHelper:
+                '选择后，对外模型名自动使用该算力池的模型名；请求转发到本实例时，model 会改成下面的“引擎实际模型名”。不选则按对外模型名匹配。',
             workers: '同组的其他主机',
             workersHelper: '多机推理（例如两机 TP）时选择 worker 主机，便于调度器知道这些主机已被占用。',
             apiKey: '上游 API Key',

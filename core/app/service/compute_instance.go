@@ -322,7 +322,9 @@ func (u *ComputeService) Adopt(req dto.ComputeAdoptReq) error {
 	if err != nil {
 		return buserr.New("ErrRecordNotFound")
 	}
-	served := req.ServedName
+	served := strings.TrimSpace(req.ServedName)
+	upstream := strings.TrimSpace(req.UpstreamModel)
+	discovered := ""
 	if slow := computeState.hostSlow(host.ID); slow != nil {
 		for _, p := range slow.Procs {
 			if p.Port != req.Port {
@@ -334,10 +336,22 @@ func (u *ComputeService) Adopt(req dto.ComputeAdoptReq) error {
 			if p.Worker {
 				return buserr.New("ErrComputeAdoptWorker")
 			}
-			if served == "" {
-				served = p.ServedName
-			}
+			discovered = p.ServedName
 		}
+	}
+	if req.PoolID > 0 {
+		pool, err := repo.ComputePolicyRepo.Get(repo.WithByID(req.PoolID))
+		if err != nil {
+			return buserr.New("ErrRecordNotFound")
+		}
+		// The pool decides the name callers use; the engine keeps its own.
+		served = pool.ServedName
+		if upstream == "" {
+			upstream = discovered
+		}
+	}
+	if served == "" {
+		served = discovered
 	}
 	if served == "" {
 		return buserr.WithDetail("ErrInvalidParams", "servedName", nil)
@@ -346,7 +360,7 @@ func (u *ComputeService) Adopt(req dto.ComputeAdoptReq) error {
 	if name == "" {
 		name = fmt.Sprintf("%s-%d", host.Name, req.Port)
 	}
-	return u.SaveInstance(dto.ComputeInstanceReq{Name: name, ServedName: served, HeadHostID: host.ID,
+	return u.SaveInstance(dto.ComputeInstanceReq{Name: name, ServedName: served, UpstreamModel: upstream, HeadHostID: host.ID,
 		HostIDs: req.WorkerHostIDs, Port: req.Port, APIKey: req.APIKey})
 }
 

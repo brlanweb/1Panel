@@ -11,8 +11,14 @@
             <el-form-item :label="$t('compute.inst.name')" required>
                 <el-input v-model="form.name" />
             </el-form-item>
+            <el-form-item :label="$t('compute.inst.pool')">
+                <el-select v-model="poolId" clearable filterable class="w-full" @change="onPoolChange">
+                    <el-option v-for="p in pools" :key="p.id" :label="`${p.name} (${p.servedName})`" :value="p.id" />
+                </el-select>
+                <span class="input-help">{{ $t('compute.inst.poolHelper') }}</span>
+            </el-form-item>
             <el-form-item :label="$t('compute.servedName')" required>
-                <el-input v-model="form.servedName" />
+                <el-input v-model="form.servedName" :disabled="!!poolId" />
                 <span class="input-help">{{ $t('compute.inst.servedHelper') }}</span>
             </el-form-item>
             <el-form-item :label="$t('compute.inst.upstreamModel')">
@@ -76,7 +82,7 @@
 <script lang="ts" setup>
 import { reactive, ref } from 'vue';
 import { Compute } from '@/api/interface/compute';
-import { listComputeHosts, saveComputeInstance } from '@/api/modules/compute';
+import { listComputeHosts, listComputePools, saveComputeInstance } from '@/api/modules/compute';
 import { MsgSuccess } from '@/utils/message';
 import { t } from '../helper';
 
@@ -84,6 +90,18 @@ const emit = defineEmits(['saved']);
 const visible = ref(false);
 const loading = ref(false);
 const hosts = ref<Compute.Host[]>([]);
+const pools = ref<Compute.Pool[]>([]);
+const poolId = ref<number>();
+// The pool of an instance is the one serving its served name; picking a
+// pool only fills the served name, the engine model stays as it is.
+const onPoolChange = (id?: number) => {
+    const pool = pools.value.find((p) => p.id === id);
+    if (!pool) return;
+    if (!form.upstreamModel && form.servedName && form.servedName !== pool.servedName) {
+        form.upstreamModel = form.servedName;
+    }
+    form.servedName = pool.servedName;
+};
 const empty = () => ({
     id: 0,
     name: '',
@@ -114,9 +132,12 @@ const open = async (row?: Compute.Instance, servedName = '') => {
             containerName: row.containerName,
         });
     }
+    poolId.value = undefined;
     visible.value = true;
-    const res = await listComputeHosts();
-    hosts.value = res.data || [];
+    const [hostRes, poolRes] = await Promise.all([listComputeHosts(), listComputePools()]);
+    hosts.value = hostRes.data || [];
+    pools.value = poolRes.data || [];
+    poolId.value = pools.value.find((p) => p.servedName === form.servedName)?.id;
 };
 
 const onSubmit = async () => {

@@ -9305,6 +9305,9 @@ const message = {
             upstreamModel: 'Engine model name',
             upstreamModelHelper:
                 "Fill in when the engine's own --served-model-name differs from the served name above, e.g. DeepSeek-V4-Flash-0731-w8a8 on Ascend. The served name decides the pool; the router rewrites the request model to this name. Empty means the same.",
+            pool: 'Compute pool',
+            poolHelper:
+                'When selected, the served name follows the pool model; requests forwarded to this instance have their model rewritten to the engine model name below. Leave empty to match by served name.',
             workers: 'Other hosts in the group',
             workersHelper:
                 'For multi-host inference (e.g. 2-host TP), select the worker hosts so the scheduler knows they are occupied.',

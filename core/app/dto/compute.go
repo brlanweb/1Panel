@@ -274,7 +274,12 @@ type ComputeAdoptReq struct {
 	Port       int    `json:"port" validate:"required"`
 	Name       string `json:"name"`
 	ServedName string `json:"servedName"`
-	APIKey     string `json:"apiKey"`
+	// PoolID puts the instance into a compute pool: the served name becomes
+	// the model of the pool and UpstreamModel (default: the model the
+	// process serves) is what the router forwards to.
+	PoolID        uint   `json:"poolId"`
+	UpstreamModel string `json:"upstreamModel"`
+	APIKey        string `json:"apiKey"`
 	// Extra hosts of a multi-host group (workers); head is HostID.
 	WorkerHostIDs []uint `json:"workerHostIds"`
 }

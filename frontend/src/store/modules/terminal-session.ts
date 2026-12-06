@@ -3,12 +3,19 @@ import { defineStore } from 'pinia';
 import { newUUID } from '@/utils/id';
 import { searchTerminalSessions } from '@/api/modules/terminal';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { getOperateNodeOverride } from '@/utils/operate-node';
 import i18n from '@/lang';
 
 export interface TerminalSessionEntry {
     key: string;
     title: string;
     wsID: number;
+    // Panel node this session belongs to: 'local' for the master, otherwise a
+    // registered cluster node name. It is the authoritative node identity for
+    // the whole lifecycle (create, open, manual/expired reconnect, restore):
+    // args must never be parsed for it, because the Terminal component always
+    // overwrites operateNode with the node passed to acceptParams.
+    nodeName: string;
     endpoint: string;
     args: string;
     sessionId: string;
@@ -43,24 +50,21 @@ const createTerminalSessionState = (persistent: boolean) => {
     }) => {
         const key = newUUID();
         const q = `title=${encodeURIComponent(init.title)}`;
-        let title = init.title;
-        let args = init.args || '';
-        if (init.wsID === 0) {
-            // Docked terminal sessions in this store are master-local by
-            // design: they persist in the bottom terminal dock of the
-            // master panel. A transient terminal for another node is
-            // opened directly from the cluster overview drawer (which
-            // passes node to the Terminal component), not through here.
-            const node = 'local';
-            if (!args.includes('operateNode=')) args = [args, `operateNode=${node}`].filter(Boolean).join('&');
-            if (node !== 'local' && !init.nodeName) title = `${title} (${decodeURIComponent(node)})`;
-        }
         entries.value.push({
             key,
-            title,
+            title: init.title,
             wsID: init.wsID,
+            // Unspecified means the master: the connection menu only omits
+            // nodeName for master-local connections (SSH hosts are tested and
+            // opened against the master through postLocalNode).
+            nodeName: init.nodeName || 'local',
             endpoint: init.wsID === 0 ? localEndpoint : sshEndpoint,
-            args: [persistent ? 'terminalPersistent=true' : '', init.wsID === 0 ? '' : `id=${init.wsID}`, args, q]
+            args: [
+                persistent ? 'terminalPersistent=true' : '',
+                init.wsID === 0 ? '' : `id=${init.wsID}`,
+                init.args || '',
+                q,
+            ]
                 .filter(Boolean)
                 .join('&'),
             sessionId: '',
@@ -78,6 +82,7 @@ const createTerminalSessionState = (persistent: boolean) => {
         inst?.acceptParams({
             endpoint: e.endpoint,
             args: e.args,
+            node: e.nodeName,
             initCmd: init.initCmd || '',
             error: init.error || '',
         });
@@ -90,29 +95,39 @@ const createTerminalSessionState = (persistent: boolean) => {
         e.refresh++;
         await nextTick();
         const inst = await instanceOf(key);
-        inst?.acceptParams({ endpoint: e.endpoint, args: e.args, initCmd, sessionId: e.sessionId, error });
+        inst?.acceptParams({
+            endpoint: e.endpoint,
+            args: e.args,
+            node: e.nodeName,
+            initCmd,
+            sessionId: e.sessionId,
+            error,
+        });
     };
 
     const restore = async () => {
         if (!persistent) return;
         const { currentNode } = useGlobalStore();
-        const node = currentNode.value || 'local';
-        const results = await Promise.allSettled([
-            searchTerminalSessions(false),
-            ...(node === 'local' ? [] : [searchTerminalSessions(true)]),
-        ]);
+        // TerminalSession carries no node, so the node has to come from the
+        // query that returned it. Query explicitly instead of relying on the
+        // ambient header (operate-node override first, then currentNode).
+        const effectiveNode = getOperateNodeOverride() || currentNode.value || 'local';
+        const nodes = effectiveNode === 'local' ? [effectiveNode] : [effectiveNode, 'local'];
+        const results = await Promise.allSettled(nodes.map((node) => searchTerminalSessions(node)));
         results.forEach((r, i) => {
             if (r.status !== 'fulfilled') return;
-            const fromLocalNode = i === 1 || node === 'local';
+            const nodeName = nodes[i];
             for (const s of r.value.data || []) {
                 if (s.kind !== 'local' && s.kind !== 'ssh') continue;
                 if (!s.persistent) continue;
                 if (s.attached || entries.value.some((e) => e.sessionId === s.id)) continue;
-                if (s.hostId > 0 && !fromLocalNode) continue;
+                // SSH hosts of this store live on the master panel, a host id
+                // from another node cannot be reopened with testByID.
+                if (s.hostId > 0 && nodeName !== 'local') continue;
                 const key = add({
                     title: s.title || i18n.global.t('terminal.localhost'),
                     wsID: s.hostId,
-                    args: s.hostId === 0 && i === 1 ? 'operateNode=local' : '',
+                    nodeName,
                 });
                 find(key)!.sessionId = s.id;
             }

@@ -137,6 +137,7 @@ import { getCommandTree } from '@/api/modules/command';
 import { getAgentSettingInfo } from '@/api/modules/setting';
 import AiSetting from '@/views/terminal/setting/ai/index.vue';
 import { TerminalSessionStore } from '@/store';
+import type { TerminalSessionEntry } from '@/store/modules/terminal-session';
 import ConnectionMenu from '@/components/terminal/connection-menu/index.vue';
 import type { TerminalConnectionOptions } from '@/components/terminal/connection-menu/types';
 
@@ -301,9 +302,10 @@ const openConnection = async (options: TerminalConnectionOptions) => {
     terminalValue.value = await store.open({ ...options, initCmd: cmd });
 };
 
-const onReconnect = async (item: any) => {
-    const nodeName = new URLSearchParams(item.args).get('operateNode') || undefined;
-    const res = item.wsID === 0 ? await testLocalConn(nodeName) : await testByID(item.wsID);
+const onReconnect = async (item: TerminalSessionEntry) => {
+    // The entry owns the node identity: args no longer carries operateNode and
+    // the Terminal component overwrites it with the node passed to acceptParams.
+    const res = item.wsID === 0 ? await testLocalConn(item.nodeName) : await testByID(item.wsID);
     const cmd = initCmd.value;
     initCmd.value = '';
     await store.reconnect(item.key, res.data ? '' : connectionError, cmd);

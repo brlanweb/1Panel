@@ -64,8 +64,12 @@ export const testLocalConn = (nodeName?: string) => {
     );
 };
 
-export const searchTerminalSessions = (localNode: boolean) => {
-    return localNode
-        ? http.postLocalNode<TerminalSession[]>(`/hosts/terminal/sessions/search`)
-        : http.post<TerminalSession[]>(`/hosts/terminal/sessions/search`);
+// nodeName: explicit panel node to query ('local' for the master). Omit it to
+// query the ambient node (operate-node override first, then currentNode).
+export const searchTerminalSessions = (nodeName?: string) => {
+    return nodeName === undefined
+        ? http.post<TerminalSession[]>(`/hosts/terminal/sessions/search`)
+        : http.post<TerminalSession[]>(`/hosts/terminal/sessions/search`, undefined, undefined, {
+              CurrentNode: nodeName,
+          });
 };

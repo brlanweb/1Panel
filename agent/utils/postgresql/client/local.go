@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -36,6 +37,9 @@ func (r *Local) Create(info CreateInfo) error {
 			return buserr.New("ErrDatabaseIsExist")
 		}
 		return err
+	}
+	if info.Username == "" {
+		return nil
 	}
 	var err error
 	if info.ExistingUser {
@@ -130,7 +134,7 @@ func (r *Local) Backup(info BackupInfo) error {
 
 	cmdMgr := cmd.NewCommandMgr()
 	if _, err := cmdMgr.RunPipeToFile(path.Join(info.TargetDir, info.FileName),
-		cmd.PipeCommand{Name: "docker", Args: []string{"exec", "-i", "-e", "PGPASSWORD=" + r.Password, r.ContainerName, "pg_dump", "-F", "c", "-U", r.Username, "-d", info.Name}},
+		cmd.PipeCommand{Name: "docker", Args: []string{"exec", "-i", "-e", "PGPASSWORD=" + r.Password, r.ContainerName, "pg_dump", "-F", "c", "-U", r.Username, "-d", databaseConnectionString(info.Name)}},
 		cmd.PipeCommand{Name: "gzip", Args: []string{"-cf"}},
 	); err != nil {
 		return fmt.Errorf("handle backup database failed, err: %v", err)
@@ -143,8 +147,11 @@ func (r *Local) Recover(info RecoverInfo) error {
 	defer fi.Close()
 
 	cmd := exec.Command("docker", "exec", "-i", "-e", "PGPASSWORD="+r.Password, r.ContainerName,
-		"pg_restore", "-F", "c", "-c", "--if-exists", "--no-owner", "-U", r.Username, "-d", info.Name,
+		"pg_restore", "-F", "c", "-c", "--if-exists", "-U", r.Username, "-d", databaseConnectionString(info.Name),
 	)
+	if !info.RestorePermissions {
+		cmd.Args = append(cmd.Args, "--no-owner")
+	}
 	if strings.HasSuffix(info.SourceFile, ".gz") {
 		gzipFile, err := os.Open(info.SourceFile)
 		if err != nil {
@@ -234,11 +241,16 @@ func (r *Local) ExecSQLForRows(command string, timeout uint) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "docker", itemCommand...)
-	stdout, err := cmd.CombinedOutput()
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	stdout, err := cmd.Output()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, buserr.New("ErrExecTimeOut")
 	}
-	if err != nil || strings.HasPrefix(string(stdout), "ERROR ") {
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if strings.HasPrefix(string(stdout), "ERROR ") {
 		return nil, errors.New(string(stdout))
 	}
 	return strings.Split(string(stdout), "\n"), nil

@@ -268,6 +268,8 @@ const message = {
             restoreSuccess: 'Geri yükleme başarılı',
         },
         login: {
+            imageLoadError: 'Görüntü yüklenemedi',
+            imageLoadErrorHint: 'Olası nedenler: ağ sorunu, eksik görüntü veya desteklenmeyen biçim.',
             username: 'Kullanıcı adı',
             password: 'Şifre',
             passkey: 'Passkey ile giriş',
@@ -351,6 +353,7 @@ const message = {
             authBasicPassword: 'Harf, rakam ve yaygın özel karakterler destekler, uzunluk 1-72',
             length128Err: 'Uzunluk 128 karakteri geçemez',
             maxLength: 'Uzunluk {0} karakteri geçemez',
+            maxBytes: 'Uzunluk {0} baytı aşamaz',
             alias: 'İngilizce, rakamlar, - ve _ destekler, uzunluk 1-128, ve -_ ile başlayamaz veya bitiremez.',
             vmName: 'İngilizce harfler, sayılar, ".", "-" ve "_" desteklenir; uzunluk 1-64 olmalı ve bir harf veya sayıyla başlamalıdır.',
             vmNetwork:
@@ -470,6 +473,7 @@ const message = {
         ssh: 'SSH Ayarları',
         firewall: 'Güvenlik Duvarı',
         ssl: 'Sertifika | Sertifikalar',
+        dnsRecord: 'DNS Yönetimi',
         database: 'Veritabanı | Veritabanları',
         aiTools: 'AI',
         mcp: 'MCP Yönetimi',
@@ -889,7 +893,6 @@ const message = {
                 'Kullanıcı adı: harf, rakam, nokta, alt çizgi veya tire. Parola: en az 12 karakter; başta/sonda boşluk veya satır sonu içeremez.',
             octopAuthHelper:
                 'Parola: harf ve rakam içeren en az 8 karakter; yaygın parolalardan kaçının. Reddedilirse kurulum yönergeleri için uygulama günlüklerini kontrol edin.',
-            initialCredentials: 'İlk giriş bilgileri; uygulamada değiştirildiyse güncel parolayı kullanın.',
             nativeAgentAccessUnavailable:
                 'Mevcut kurulumda uyumlu HTTPS erişim adresi veya bağlantı noktası yok. Uygulama ayarlarını kontrol edin.',
             agent: 'Ajan',
@@ -1316,6 +1319,12 @@ const message = {
                 'Form değiştirildi. Compose yeniden oluşturulursa elle yapılan düzenlemeler silinir. Devam edilsin mi?',
             deploymentNameHelper:
                 'Uygulama örneğinin adı, kurulum dizininde kullanılır ve oluşturulduktan sonra değiştirilemez. Görünen adı değiştirmek için takma ad belirleyin.',
+            shmSize: 'Paylaşılan bellek boyutu',
+            shmSizeHelper:
+                'vLLM işçi süreçlerinin veri paylaştığı /dev/shm alanının boyut sınırını belirler. Docker varsayılanını kullanmak için boş bırakın.',
+            shmSizeUnavailable: 'Geçerli IPC modunda paylaşılan bellek boyutu ayrı olarak ayarlanamaz.',
+            shmSizeInvalid: 'Geçerli bir pozitif boyut girin.',
+            hostSharedMemory: 'Ana makinenin paylaşılan belleği kullanılır',
             deploymentAlias: 'Örnek takma adı',
             deploymentAliasHelper:
                 'Listede gösterilecek isteğe bağlı takma ad. Boş bırakılırsa örnek adı kullanılır. Takma adı değiştirmek hizmeti yeniden başlatmaz.',
@@ -1379,11 +1388,12 @@ const message = {
             standardImage: 'Standart imaj',
             customImage: 'Özelleştirilmiş imaj',
             vllmVersionHelper: {
+                qwen4: 'Qwen4 modellerini çalıştırmak için resmi vLLM topluluk imajı.',
                 qwen38: 'İki NVIDIA GB10 cihazı için Qwen3.8-Flash-Next-NVFP4 modeline göre optimize edilmiş özel sürüm.',
-                ascend: 'Ascend A2 serisi cihazlar için resmi Ascend standart sürümü.',
-                ascendA3: 'Ascend A3 serisi cihazlar için resmi Ascend A3 sürümü.',
-                ascendA5: '950DT cihazları için resmi Ascend A5 sürümü.',
-                ascend310P: 'Atlas 300I DUO ve Atlas 200I Pro cihazları için resmi Ascend 310P sürümü.',
+                ascend: '910B (A2) için resmî Ascend imajı.',
+                ascendA3: '910C (A3) için resmî Ascend imajı.',
+                ascendA5: '950DT (A5) için resmî Ascend imajı.',
+                ascend310P: '310P (Atlas 300I Duo / Atlas 200I Pro) için resmî Ascend imajı.',
                 default:
                     'Yeni sürücüler ve yeni GPU mimarileri için CUDA 13.0 içeren resmî vLLM topluluk standart sürümü.',
                 rtxPro5000:
@@ -2437,9 +2447,11 @@ const message = {
         requireIdle: 'Başlamadan önce hizmetin boşta olduğunu denetle',
         requireIdleHelp:
             'Isınma ve yük testi öncesinde /metrics bir kez denetlenir. Hizmet meşgulse veya boşta olduğu doğrulanamazsa durur. Test sırasında başka trafiği engellemez.',
-        trustRemoteCode: 'Uzak koda güven',
+        trustRemoteCode: 'Belirteçleyicinin kendi kodunu çalıştırmasına izin ver',
         trustRemoteCodeHelp:
-            'Model deposundaki özel belirteçleyici kodunun test konteynerinde çalışmasına izin verir. Yalnızca gerektiğinde ve kaynağa güvendiğinizde etkinleştirin.',
+            'Bazı belirteçleyicilerin yüklenirken kendi kodlarını çalıştırması gerekir. Yalnızca kaynağa güveniyorsanız etkinleştirin.',
+        trustRemoteCodeConfirm:
+            'Belirteçleyicinin kendi kodunu çalıştırmasına izin verilmedi. Seçili belirteçleyicinin bu koda ihtiyacı varsa test başlatılırken hata oluşur. Devam edilsin mi?',
         tokenizerModes: {
             auto: 'Otomatik (önerilen)',
             slow: 'Yavaş belirteçleyici',
@@ -2510,7 +2522,8 @@ const message = {
         checkFailed: 'Kontrol başarısız',
         imageMissing: 'Gerekli imaj bulunamadı. İmaj yönetiminde {image} imajını indirin.',
         imageReady: 'Benchmark imajı test oluşturmaya hazır.',
-        imageHelp: 'Benchmark imajı yük testi istemcisini çalıştırır ve seçilen model hizmetine istek gönderir.',
+        imageHelp:
+            'Sistem bu imajdan ayrı bir konteyner oluşturur ve seçilen model hizmetine test istekleri göndererek performans testlerini çalıştırır.',
         mainNodeHelp: 'Testler ana düğümde çalışır. İmajı ve tokenizer dosyalarını bu düğümde hazırlayın.',
         goImages: 'İmaj yönetimine git',
         goModels: 'Model indirmelerine git',
@@ -3204,11 +3217,16 @@ const message = {
         exportOptionsFailed: 'Şu metrikler için aygıt listesi yüklenemedi: {0}. Sayfayı yenileyip tekrar deneyin.',
         selectMetrics: 'Dışa aktarmak için en az bir metrik seçin',
         selectTimeRange: 'Dışa aktarılacak zaman aralığını seçin',
+        exportProgress: '{0} tarihine kadar olan veriler alındı',
+        exportCancelled: 'Dışa aktarma iptal edildi',
+        exportFailed:
+            '{0} sonrasındaki veriler birkaç denemeye rağmen alınamadı, dışa aktarma durduruldu. Ağı kontrol edin veya zaman aralığını daraltıp tekrar deneyin.',
     },
     terminal: {
         passwordless: 'Parolasız',
         bootstrapAuth: 'İlk kimlik doğrulama (isteğe bağlı)',
-        passwordlessSetupHelper: 'Bağlantı testi parolasız erişimi yapılandırır ve doğrular.',
+        passwordlessSetupHelper:
+            'Bağlantı testi SSH kimlik doğrulamasını denetler. Kaydetme sırasında parolasız erişim için mevcut SSH anahtarı kullanılır veya yeni bir anahtar oluşturulur.',
 
         showTerminalButton: 'Terminal kısayolu',
         showTerminalButtonHelper:
@@ -4733,12 +4751,15 @@ const message = {
         noAppHelper:
             'Uygulama tespit edilmedi, lütfen uygulama mağazası senkronizasyon günlüğünü görüntülemek için görev merkezine gidin',
         isEdirWarn: 'docker-compose.yml dosyasında değişiklikler algılandı. Lütfen farkları inceleyin.',
+        currentTemplateUnavailable:
+            'Yüklü sürümün şablonu artık mevcut olmadığı için geçerli yapılandırmanın değiştirilip değiştirilmediği belirlenemiyor. Yükseltmeden önce geçerli yapılandırmayı hedef sürümle karşılaştırın.',
     },
     website: {
         batchPHP: 'PHP sürümünü değiştir',
-        batchPHPHelper: 'Yalnızca PHP siteleri değiştirilir. Diğer siteler atlanır. Yerel PHP ortamları desteklenmez.',
-        batchPHPCount: 'Seçilen siteler: {0}; PHP siteleri: {1}; diğerleri: {2}.',
-        notPHP: 'PHP sitesi değil',
+        batchPHPHelper:
+            'Yalnızca statik siteler ve PHP siteleri değiştirilir. Diğer siteler atlanır. Yerel PHP ortamları desteklenmez.',
+        batchPHPCount: 'Seçilen siteler: {0}; statik veya PHP siteleri: {1}; diğerleri: {2}.',
+        notPHP: 'Statik site veya PHP sitesi değil',
         localPHP: 'Yerel PHP ortamları desteklenmez',
         samePHP: 'Hedef PHP ortamı zaten kullanılıyor',
         batchPHPResult: 'Sonuçlar',
@@ -4803,6 +4824,24 @@ const message = {
         deploySSLHelper: 'Sertifikayı dağıtmaya emin misiniz? ',
         ssl: 'Sertifika | Sertifikalar',
         dnsAccountManage: 'DNS sağlayıcılarını yönet',
+        dnsRecordManage: 'DNS Yönetimi',
+        dnsRecordAccount: 'DNS sağlayıcısı',
+        dnsRecordZone: 'Alan adı',
+        dnsRecordHost: 'Ana bilgisayar',
+        dnsRecordValue: 'Değer',
+        dnsRecordTTL: 'TTL (saniye)',
+        dnsRecordPriority: 'Öncelik',
+        dnsRecordProxied: 'Proxy',
+        dnsRecordRemark: 'Not',
+        dnsRecordCreate: 'Kayıt ekle',
+        dnsRecordNoAccount:
+            'Desteklenen bir DNS sağlayıcısı bulunamadı. Önce bir Cloudflare, AliYun, AWS Route53 veya TencentCloud sağlayıcısı ekleyin.',
+        dnsRecordHostHelper: 'Kök alan adı için @ kullanın',
+        dnsRecordUseIP: 'IP kullan',
+        dnsRecordUseIPMismatch: 'Sistem adresi "{0}" bu kayıt türü için geçerli bir IP değil.',
+        dnsRecordUseIPEmpty: 'Sunucu IP adresi ayarlanmamış. Önce Panel Ayarları bölümünden ayarlayın.',
+        dnsRecordValueHelper: 'Route 53 için birden fazla değeri ayrı satırlara yazın',
+        dnsRecordCfTTLHelper: '0 veya 1 otomatik anlamına gelir',
         renewSSL: 'Yenile',
         renewHelper: 'Sertifikayı yenilemeye emin misiniz? ',
         renewSuccess: 'Sertifika yenileme',
@@ -4872,6 +4911,10 @@ const message = {
         privateKey: 'Anahtar (KEY)',
         certificate: 'Sertifika (PEM formatı)',
         HTTPConfig: 'HTTP Seçenekleri',
+        HTTPSRedirectPort: 'HTTPS yönlendirme bağlantı noktası',
+        HTTPSRedirectPortCustom: 'Özel',
+        HTTPSRedirectPortManualHelper:
+            'Bu yönlendirme kuralı manuel olarak düzenlendi veya yönetilmiyor; bu nedenle değiştirilemez.',
         HTTPSOnly: 'HTTP isteklerini engelle',
         HTTPToHTTPS: 'HTTPS’ye yönlendir',
         HTTPAlso: 'Doğrudan HTTP isteklerine izin ver',
@@ -5073,6 +5116,9 @@ const message = {
         failTimeoutHelper:
             'Sunucu sağlık kontrolleri için zaman penceresi uzunluğu. Bu süre içinde biriken hata sayısı eşiğe ulaştığında, sunucu geçici olarak kaldırılacak ve aynı süre sonunda yeniden denenir. Varsayılan 10 saniye',
         staticChangePHPHelper: 'Şu anda statik bir web sitesi, PHP web sitesine geçiş yapabilirsiniz',
+        createDefaultIndex: 'Varsayılan {0} dosyasını oluştur',
+        createDefaultIndexHelper:
+            'Yalnızca dosya web sitesi kök dizininde mevcut değilse varsayılan sayfa ayarlarındaki içerikle oluşturulur',
         proxyCache: 'Ters Vekil Önbelleği',
         cacheLimit: 'Önbellek Alanı Sınırı',
         shareCache: 'Önbellek Sayısı Bellek Boyutu',
@@ -5205,6 +5251,8 @@ const message = {
         status: 'Geçerli Durum',
         configResource: 'Yapılandırma',
         saveAndReload: 'Kaydet ve yeniden yükle',
+        batchClearProxyCacheWarn:
+            'Seçilen {0} web sitesinin ters vekil önbelleği temizlensin mi? Daha önce önbelleğe alınmış içerik için bir sonraki istek kaynak sunucuya gönderilir.',
         clearProxyCache: 'Ters vekil önbelleğini temizle',
         clearProxyCacheWarn: 'Bu işlem önbellek dizinindeki tüm dosyaları silecektir. Devam etmek istiyor musunuz?',
         create: 'Yeni bir modül ekle',
@@ -5240,14 +5288,24 @@ const message = {
             'Derlemeden önce çalıştırılacak betikler, genellikle modül kaynak kodunu indirmek, bağımlılıkları kurmak vb. için',
         buildHelper:
             'Dinamik modüller derlemeden sonra yapılandırmadan yüklenir; statik modüller yine OpenResty’yi yeniden derler.',
-        defaultHttps: 'HTTPS Anti-sızdırma',
+        defaultHttps: 'HTTPS',
+        defaultHttpsStatus: 'Anti-sızdırma durumu',
         defaultHttpsHelper1: 'Bu özelliği etkinleştirerek HTTPS sızdırma sorunlarını çözebilirsiniz.',
         sslRejectHandshake: 'Varsayılan SSL el sıkışmasını reddet',
         sslRejectHandshakeHelper:
             'Etkinleştirilmesi sertifika sızıntısını önleyebilir, varsayılan bir web sitesi ayarlamak bu ayarı geçersiz kılar',
+        httpsRedirectCustomPort: 'Özel bağlantı noktasına yönlendir',
+        httpsRedirectCustomPortHelper:
+            'Etkinleştirildiğinde, HTTP’den HTTPS’e yönlendirmeler özel HTTPS bağlantı noktasını kullanır.',
     },
     ssl: {
-        caUploadHelp: 'Upload the downloaded ZIP containing ca.crt and ca.key (up to 10 MB).',
+        syncDir: 'Eşitleme dizini',
+        syncDirHelp: 'Hedef düğümlerdeki dizinin mutlak yolunu girin. Tüm hedef düğümlerde aynı dizin kullanılır.',
+        syncDirSingleCert:
+            'Dosyaların üzerine yazılmasını önlemek için dizin belirtirken yalnızca bir sertifika seçin.',
+        syncDirAbsolute: 'Eşitleme dizini mutlak bir yol olmalıdır.',
+
+        caUploadHelp: 'ca.crt ve ca.key içeren, indirdiğiniz ZIP dosyasını yükleyin (en fazla 10 MB).',
         deleteConfirm:
             'Aşağıdaki sertifikalar silinecek. ACME sertifikaları otomatik olarak iptal edilecek. Devam edilsin mi?',
         deleteAndRevoke: 'Sil ve iptal et',
@@ -5625,7 +5683,7 @@ const message = {
         runScript: 'Çalıştırma betiği',
         runScriptHelper: 'Kaynak dizindeki package.json dosyasından ayrıştırılan başlatma komutları listesi.',
         open: 'Aç',
-        operatorHelper: 'Seçilen çalışma ortamında {0} işlemi gerçekleştirilecek. Devam etmek istiyor musunuz?',
+        operatorHelper: '{0} üzerinde {1} işlemi gerçekleştirilecek, devam etmek istiyor musunuz?',
         taobao: 'Taobao',
         tencent: 'Tencent',
         imageSource: 'Görüntü kaynağı',
@@ -5771,6 +5829,83 @@ const message = {
         diskType: 'Disk Türü',
         serial: 'Seri Numarası',
         noFail: 'Bağlama hatası sistem başlangıcını etkilemez',
+    },
+    networkManage: {
+        routeDetails: 'Rota ayrıntıları',
+        manageIP: 'İlgili IP’yi yönet',
+        connectedRoute: 'IP üzerinden oluşturuldu',
+        connectedRouteHint:
+            'Sistem bu doğrudan bağlı rotayı arayüz IP adresinden otomatik oluşturur. Rota ayrı olarak düzenlenmez. Arayüz ayrıntılarında ilgili IP adresini düzenleyin veya silin.',
+        virtualBridgeReadOnly: 'Sanal arayüz · Salt okunur',
+        virtualBridgeReadOnlyHint: 'Bu sanal arayüz salt okunurdur ve erişilebilirlik denetimlerine dahil edilmez.',
+        loopbackReadOnly: 'Geri döngü arayüzü yapılandırması salt okunurdur.',
+        persistentSourceMissing:
+            '{0} arayüzü için desteklenen kalıcı sistem yapılandırması bulunamadı. Salt okunurdur.',
+        addressReadOnlyReason:
+            'Bu adres dinamiktir, genel kapsamlı değildir veya desteklenen kalıcı yapılandırması yoktur. Salt okunurdur.',
+        routeReadOnlyReason:
+            'Bu rota dinamiktir, çekirdek tarafından oluşturulmuştur veya desteklenen kalıcı yapılandırması yoktur. Salt okunurdur.',
+        persistenceBackend: 'Kalıcı yapılandırma',
+        editIP: 'IP düzenle',
+        editRoute: 'Rotayı düzenle',
+        operationRisk: 'Ağ değişiklikleri bağlantıları kesebilir. Sunucuya erişmek için alternatif bir yol hazırlayın.',
+        confirmInterface: 'Onaylamak için {0} arayüz adını girin.',
+        sourceAddress: 'Kaynak adresi',
+        linkConnected: 'Bağlantı kuruldu',
+        linkDisconnected: 'Bağlantı kesildi',
+        topologySearch: 'Arayüz, IP, ağ geçidi veya hedef ara',
+        topologyHint:
+            'Solda arayüz IP’lerini yönetin. Rota kartları hedef, ağ geçidi ve metriği gösterir. Ayrıntılar için karta tıklayın; çizgiler bağlantının doğrulandığını göstermez.',
+        direct: 'Doğrudan',
+        defaultDestination: 'Varsayılan rota',
+        unknownInterface: 'Belirtilmemiş arayüz',
+        noRoutes: 'Eşleşen rota yok',
+        readOnly: 'Salt okunur',
+        readOnlyRouteHint:
+            'Birden fazla sonraki atlaması olan veya tek bir arabirimi bulunmayan rotalar salt okunurdur.',
+        title: 'Ağ yönetimi',
+        interfaces: 'Ağ arayüzleri',
+        routes: 'Rotalar',
+        addIP: 'IP ekle',
+        ipCount: 'IP sayısı',
+        interfaceID: 'Arayüz kimliği',
+        adminState: 'Yönetim durumu',
+        linkState: 'Bağlantı durumu',
+        mac: 'MAC adresi',
+        flags: 'Bayraklar',
+        address: 'Adres',
+        scope: 'Kapsam',
+        interface: 'Arayüz',
+        configStatus: 'Yapılandırma durumu',
+        managedApplied: 'Kayıtlı · Etkin',
+        managedPending: 'Kayıtlı · Etkin değil',
+        addressWarning:
+            'Bu arayüze atanmış IP adresini kullanın. Genel IP adresi NAT ile eşleniyorsa özel IP adresini girin.',
+        addressRisk:
+            'Kullanımda olan bir IP adresi veya yanlış bir önek uzunluğu panele ya da SSH üzerinden sunucuya erişimi kesintiye uğratabilir.',
+        addressWithPrefix: 'IP adresi / önek uzunluğu',
+        interfaceSelectHint:
+            'Yalnızca kalıcı yapılandırması düzenlenebilen arayüzler listelenir. Geri döngü arayüzleri, salt okunur sanal köprüler ve değiştirilemeyen diğer arayüzler listelenmez.',
+        gatewayHint: 'Doğrudan bağlı alt ağlar için ağ geçidini boş bırakabilirsiniz.',
+        metricHint: 'Aynı hedef alt ağ için genellikle daha düşük metrikli rotalar önceliklidir.',
+        defaultRouteWarning:
+            'Varsayılan rota panelin, SSH bağlantılarının ve diğer hizmetlerin çıkış yolunu değiştirebilir. Bulut konsolu gibi alternatif bir erişim yolu hazırlayın.',
+        interfaceMissing: 'Arayüz bulunamadı',
+        changeWarning:
+            'Ağ ayarlarını değiştirmek panel bağlantısını kesebilir veya hizmetleri durdurabilir. Devam etmeden önce bu sunucuya başka bir yolla erişebildiğinizden emin olun.',
+        cidrHint:
+            '192.0.2.10/24 gösterimindeki /24, 255.255.255.0 alt ağ maskesine karşılık gelir. IPv6 örneği: 2001:db8::10/64.',
+        addRoute: 'Rota ekle',
+        checkRoutes: 'Rota erişilebilirliğini denetle',
+        destination: 'Hedef',
+        metric: 'Metrik',
+        routeTable: 'Tablo',
+        reachability: 'Erişilebilirlik',
+        reachable: 'Erişilebilir',
+        unreachable: 'Erişilemiyor',
+        unchecked: 'Denetlenmedi',
+        check: 'Denetle',
+        destinationHint: 'IPv4/IPv6 adresi veya CIDR ağı desteklenir. Varsayılan rota: default, 0.0.0.0/0 veya ::/0.',
     },
     xpack: {
         ldap: {
@@ -7908,6 +8043,13 @@ const message = {
             appUpgradeHelper: 'Yükseltilmesi gereken {0} uygulama var',
             dashboardSetting: 'Genel Bakış Ayarları',
             keepOneDashboardComponent: 'En az bir genel bakış bölümü bırakın',
+            currentNode: 'Geçerli düğüm',
+            quickSwitch: 'Hızlı geçiş',
+            allNodes: 'Tüm düğümler',
+            nodeSearchPlaceholder: 'Düğüm adı veya adresi ara',
+            currentNodeNotInResults: 'Geçerli düğüm bu sayfanın sonuçlarında bulunmuyor',
+            upgradableApps: 'Yükseltilebilir uygulamalar',
+            quickSwitchMore: 'Eşleşen tüm düğümleri görüntüle',
         },
         customApp: {
             name: 'Özel Uygulama Deposu',
@@ -8239,6 +8381,31 @@ const message = {
             menu: 'Kaynak Senkronizasyonu',
             file: 'Dosya Aktarımı',
             fileSyncConfirm: '{0} düğümündeki {1} dosya/klasörü {2} düğümündeki {3} dizinine aktarmak istiyor musunuz?',
+            fileBatchDesc: 'Herhangi bir düğümden dosya veya klasör seçerek birden fazla hedef düğüme dağıtın.',
+            fileSourceTitle: 'Kaynak dosyaları seç',
+            fileSourceNode: 'Kaynak düğüm',
+            fileTargetDirectory: 'Hedef dizin',
+            fileBatchPath: 'Hedef dizinleri toplu ayarla',
+            fileApplyPath: 'Seçili düğümlere uygula',
+            fileSelectedCount: '{0} öğe seçildi',
+            fileSelectedTargets: '{0} düğüm seçildi',
+            fileSelectionHint: 'Klasörler özgün adlarıyla tümüyle kopyalanır ve iç dizin yapısı korunur.',
+            fileRules:
+                'Mevcut dosya aktarım kuralları uygulanır: aynı adlı dosyalar güncellenebilir, hedef dizindeki diğer dosyalar korunur.',
+            fileBatchSummary: '{0} öğeyi {1} hedef düğüme dağıt',
+            fileTaskHint: 'Onaydan sonra bir dağıtım görevi oluşturulur. Görev yönetiminden görüntüleyebilirsiniz.',
+            fileBatchConfirm:
+                'Aşağıdaki hedef düğümleri ve kayıt yollarını kontrol edin. Aynı adlı dosyaların üzerine yazılabilir.',
+            fileTargetHint:
+                'Her düğüm için ayrı bir dizin ayarlanabilir. Çevrimdışı, denetimi başarısız veya rsync kurulu olmayan düğümler seçilemez.',
+            fileChecking: 'Denetleniyor',
+            fileCheckFailed: 'Denetim başarısız',
+            fileRsyncMissing: 'rsync kurulu değil',
+            filePathRequired: '/ ile başlayan bir mutlak hedef dizin yolu girin.',
+            fileConflictHint:
+                'Bu kaynakların hedef adları aynı. Her ad için yalnızca bir kaynak bırakın. Seçimin kaldırılması tüm hedef düğümlere uygulanır.',
+            fileDeselect: 'Seçimi kaldır',
+            fileSourceChanged: 'Kaynak düğüm değiştirildi. Dosyaları yeniden seçin.',
 
             image: 'İmaj Aktarımı',
             imageBatchDesc: 'Önce kaynak düğümü ve kaynak imajları seçin, ardından iletim için hedef düğümleri seçin.',
@@ -8578,7 +8745,61 @@ const message = {
             unhealthyDeleteError:
                 'Yükleme düğümü durumu anormal, lütfen düğüm listesini kontrol edin ve tekrar deneyin!',
             noAvailableMasterVersion: 'Bu düğümde kullanılabilir bir birincil sunucu şablonu yok.',
-            appStoreOnly: "Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin.",
+            backups: 'Küme yedekleri',
+            importBackup: 'Yedeği içe aktar',
+            allClusters: 'Tüm kümeler',
+            archivePassphrase: 'Yedek parolası',
+            clusterUpgradeTarget: 'Hedef sürüm',
+            clusterUpgradeTargetHelp: 'Seçilebilir sürümler tüm küme üyeleriyle uyumludur.',
+            clusterUpgradeOrder: 'Yükseltme sırası',
+            clusterUpgradeOrderHelp:
+                'Önce {0} üyeleri birer birer, ardından {1} yükseltilir. Hedef sürümü kullanan üyeler atlanır.',
+            clusterUpgradeAtTarget: 'Hedef sürümde',
+            legacyCluster: 'Eski küme',
+            legacyClusterHelp:
+                'Rutin bakım işlemleri kullanılabilir. Üye ekleme, parola yönetimi, yedekleme ve yükseltme için yeni bir küme gerekir.',
+            noBackupEligibleClusters: 'Yeni yedek oluşturmak için uygun küme yok.',
+            clusterUpgradeStoppedReplica: 'Yükseltmeden önce {0} başlatın ve çoğaltmanın normale dönmesini bekleyin.',
+            noClusterUpgrade: 'Uyumlu bir yükseltme sürümü yok.',
+            clusterUpgradeLoadFailed: 'Küme yükseltme planları yüklenemedi.',
+            clusterUpgradeStart: 'Yükseltmeyi başlat',
+            clusterUpgradeConfirm: '“{0}” kümesini {1} sürümüne yükseltmek istiyor musunuz?',
+            clusterUpgradeWindow: 'Yükseltme sırasında veritabanı bağlantıları kısa süreliğine kesilebilir.',
+            clusterUpgradeBackup: 'Yükseltmeden önce {0} için yedek al',
+            clusterUpgradeBackupHelp:
+                'Yedek durdurmadan önce oluşturulur ve doğrulanır. Küme yedekleri bölümünde görüntülenebilir.',
+            clusterUpgradePullImageHelp:
+                'Durdurmadan önce her düğümde hedef imajı çekin. Seçenek kapalıysa her düğümde kullanılabilir bir yerel hedef imajı bulunmalıdır.',
+            clusterUpgradeDeleteImage: 'Yükseltme başarılı olduktan sonra eski imajları sil',
+            clusterUpgradeDeleteImageHelp: 'Konteynerlerin başvurduğu veya hedef sürümle paylaşılan imajlar korunur.',
+            restoreToNew: 'Yeni kümeye geri yükle',
+            restoreTarget: 'Geri yükleme hedefi',
+            restoreToOriginal: 'Özgün kümeye geri yükle',
+            upgradeRecoveryRequired: 'Kurtarma gerekli',
+            restoreUpgradeBackup: 'Yükseltme öncesi yedeği geri yükle',
+            upgradeRecoveryBackupUnavailable:
+                'Bu yükseltmenin yedeği bulunamadı. Mevcut küme yedeklerini kontrol edin.',
+            upgradeRecoveryOriginalUnavailable:
+                'Yükseltme, özgün kümenin verilerini değiştirmiş olabilir. Yedeği yeni bir küme olarak geri yükleyin.',
+            restoreOriginalUnavailable: 'Bu yedek için geri yüklenebilecek bir özgün küme yok.',
+            restoreOriginalWarning:
+                'Veritabanı bağlantıları kesilir. Özgün küme yedekteki duruma döner ve replikalar yeniden eşitlenir.',
+            restoreOriginalConfirm: 'Üzerine yazmayı onaylamak için {0} küme adını girin.',
+            restoreCredentials:
+                'Yedek oluşturulduğu sırada geçerli olan yönetici ve replikasyon kimlik bilgilerini girin. Replikasyon kimlik bilgilerini değiştirmek için yeni bir replikasyon kullanıcısı ve parolası girin.',
+            restoreCredentialAtBackup: 'Yedekleme sırasındaki {0}',
+            restoreSetNewAdminPassword: 'Yeni yönetici parolası belirle',
+            restoreNewAdminPassword: 'Yeni yönetici parolası',
+            restoreReplaceReplicationCredentials: 'Replikasyon kimlik bilgilerini değiştir',
+            restoreNewReplicationUser: 'Yeni replikasyon kullanıcısı',
+            restoreNewReplicationPassword: 'Yeni replikasyon parolası',
+            restoreRetryCredentials: 'Kimlik bilgilerini güncellemeyi yeniden dene',
+            restoreRetryCredentialsHelp:
+                'Veriler geri yüklendi. Geri yükleme sırasında güncellemeyi seçtiğiniz kimlik bilgilerini yeniden girin.',
+            archiveImportHint:
+                'Uygulama yüksek kullanılabilirliği ile oluşturulan .tar.gz küme yedeğini seçin. Şifrelenmişse orijinal parolayı girin.',
+            backupDataSize: 'Veri Boyutu',
+            appStoreOnly: 'Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin.',
             noMatchingReplicaVersion: 'Bu düğümde birincil sunucuyla aynı sürümde bir replika şablonu yok.',
             installNode: 'Dağıtım sunucusu',
             master: 'Birincil veritabanı',
@@ -8587,6 +8808,18 @@ const message = {
             redisReplica: 'Kopya',
             replicaStatus: 'Çoğaltma ayrıntıları',
             replicaStatusError: 'Çoğaltma durumu okunamadı',
+            replicaSource: 'Çoğaltma kaynağı',
+            replicaDiagnostics: 'Tanılama ayrıntıları',
+            replicationReasons: {
+                instanceNotRunning: 'Örnek çalışmıyor',
+                replicaNotConfigured: 'Bu örnek için çoğaltma yapılandırılmamış',
+                replicationThreadStopped: 'Alıcı veya uygulayıcı iş parçacığı durmuş',
+                replicationThreadConnecting: 'Çoğaltma kaynağına bağlanılıyor',
+                unexpectedRole: 'Örnek şu anda birincil olarak çalışıyor',
+                walReceiverAbsent: 'Çalışan WAL alıcı işlemi yok',
+                fullSyncInProgress: 'Tam eşitleme devam ediyor',
+                primaryLinkDown: 'Çoğaltma kaynağıyla bağlantı kesildi',
+            },
             masterHostError: 'Birincil adres 127.0.0.1 olamaz',
             emptyTitle: 'Yapılandırılmış {0} kümesi yok',
             emptyDescription:
@@ -8603,6 +8836,18 @@ const message = {
             roleParameters: '{0} parametreleri',
             parametersFailed: 'Örnek parametreleri okunamadı',
             instanceParameters: 'Örnek parametreleri',
+            passwordManagement: 'Parola yönetimi',
+            passwordRotate: 'Yönetici parolasını değiştir',
+            passwordRepair: 'Kimlik bilgilerini onar',
+            passwordRepairRequired: 'Son parola değişikliği doğrulanamadı. Önce kimlik bilgilerini onarın.',
+            passwordOperationHelp:
+                'Sistem, küme üyelerinin veritabanı kimlik bilgilerini ve çoğaltma durumunu doğrular.',
+            passwordContainerRecreate:
+                'Güncellenen başlatma ayarları uygulanırken küme üyelerinin kapsayıcıları yeniden oluşturulabilir ve veritabanı bağlantıları kısa süreliğine kesilebilir.',
+            passwordAffectedMembers: 'Etkilenen üyeler',
+            passwordCurrent: '{0} için geçerli parola',
+            passwordCheckFailed: 'Kümenin parola değişikliğini destekleyip desteklemediği doğrulanamadı',
+            passwordTaskSubmitted: 'Parola değiştirme görevi gönderildi',
             replicationParameters: 'Veri çoğaltma ayarları',
             replicationUserHelp:
                 'Replika veritabanı, birincil veritabanına bağlanmak ve verileri eşitlemek için bu hesabı kullanır.',
@@ -8619,6 +8864,8 @@ const message = {
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',
             removeMemberRecordNotice: 'Bu işlem üye kaydını kaldırır.',
+            primaryRemovalBlocked:
+                'Önce bu kümedeki {0} rolüne sahip tüm örnekleri kaldırın. Bir örnek artık mevcut değilse kaydını kaldırın.',
             taskAwaitingConfirmation: 'Sunucu onayı bekleniyor',
             taskConfirmationNotice:
                 '{0} sunucusunun görevi onaylaması bekleniyor. Görev kaydedildiğinde ilgili sunucunun Görev Merkezi veya karttaki günlükler üzerinden görüntülenebilir.',
@@ -8630,7 +8877,10 @@ const message = {
             primaryMissing: 'Birincil örneğin kaydı bulunamadı.',
             replicaSourceAddress: '{0} adresi',
             replicaSourcePort: '{0} bağlantı noktası',
-            replicaSourceAddressHelp: 'Seçilen sunucudan erişilebilen bir IP adresi veya alan adı girin.',
+            replicaSourceAddressHelp:
+                'Seçilen dağıtım sunucusundan erişilebilen bir IP adresi veya ana makine adı ile eşlenen bağlantı noktasını girin.',
+            replicaSourceContainerHelp:
+                'Birincil kapsayıcı adıyla iç bağlantı noktasını, IP adresi veya ana makine adıyla eşlenen bağlantı noktasını kullanın.',
             replicationState: {
                 pending: 'Kontrol bekliyor',
                 waitingForInstance: 'Örneğin hazır olması bekleniyor',

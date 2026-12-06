@@ -264,6 +264,8 @@ const message = {
             errImport: 'File content is abnormal:',
         },
         login: {
+            imageLoadError: 'Image failed to load',
+            imageLoadErrorHint: 'Possible causes: a network issue, a missing image, or an unsupported format.',
             username: 'Username',
             password: 'Password',
             passkey: 'Passkey Login',
@@ -354,6 +356,7 @@ const message = {
             authBasicPassword: 'Supports letters, numbers, and common special characters, length 1-72',
             length128Err: 'Length cannot exceed 128 characters',
             maxLength: 'Length cannot exceed {0} characters',
+            maxBytes: 'Length cannot exceed {0} bytes',
             alias: 'Supports English, numbers, - and _, length 1-128, and cannot start or end with -_.',
             vmName: 'Supports English letters, numbers, ".", "-", and "_"; length: 1-64; must start with a letter or number.',
             vmNetwork:
@@ -474,6 +477,7 @@ const message = {
         firewall: 'Firewall',
         filter: 'Filter',
         ssl: 'Certificate | Certificates',
+        dnsRecord: 'Manage DNS',
         database: 'Database | Databases',
         aiTools: 'AI',
         mcp: 'MCP Management',
@@ -1260,7 +1264,6 @@ const message = {
                 'Username: letters, numbers, dot, underscore or hyphen. Password: at least 12 characters, without leading/trailing spaces or line breaks.',
             octopAuthHelper:
                 'Password: at least 8 characters with letters and digits; avoid common passwords. If rejected during initialization, check the application logs for setup instructions.',
-            initialCredentials: "Initial credentials; use the application's current password if changed.",
             nativeAgentAccessUnavailable:
                 'The existing installation has no compatible HTTPS access address or port. Check its application settings.',
             agent: 'Agent',
@@ -1681,6 +1684,12 @@ const message = {
                 'The form has changed. Regenerating Compose will overwrite manual edits. Continue?',
             deploymentNameHelper:
                 'Application instance name, used for the installation directory and fixed after creation. Set an alias to change the display name.',
+            shmSize: 'Shared memory size',
+            shmSizeHelper:
+                'Sets the size limit for /dev/shm, where vLLM workers share data. Leave blank to use the Docker default.',
+            shmSizeUnavailable: 'The current IPC mode does not support a separate shared memory size.',
+            shmSizeInvalid: 'Enter a valid positive size.',
+            hostSharedMemory: 'Uses host shared memory',
             deploymentAlias: 'Instance alias',
             deploymentAliasHelper:
                 'Optional display alias. Leave empty to use the instance name. Changing the alias does not restart the service.',
@@ -1745,11 +1754,12 @@ const message = {
             standardImage: 'Standard image',
             customImage: 'Custom image',
             vllmVersionHelper: {
+                qwen4: 'Official vLLM community image for running Qwen4 models.',
                 qwen38: 'Custom version for two NVIDIA GB10 devices, optimized for Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'Official Ascend standard version for Ascend A2 series devices.',
-                ascendA3: 'Official Ascend A3 version for Ascend A3 series devices.',
-                ascendA5: 'Official Ascend A5 version for 950DT devices.',
-                ascend310P: 'Official Ascend 310P version for Atlas 300I DUO and Atlas 200I Pro devices.',
+                ascend: 'Official Ascend image for 910B (A2).',
+                ascendA3: 'Official Ascend image for 910C (A3).',
+                ascendA5: 'Official Ascend image for 950DT (A5).',
+                ascend310P: 'Official Ascend image for 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default:
                     'Official vLLM community standard version with CUDA 13.0, for newer drivers and newer GPU architectures.',
                 rtxPro5000:
@@ -2797,9 +2807,11 @@ const message = {
         requireIdle: 'Check service idle before starting',
         requireIdleHelp:
             'Checks /metrics once before warmup and load testing. Stops if the service is busy or its idle state cannot be verified. This does not prevent other traffic during the test.',
-        trustRemoteCode: 'Trust remote code',
+        trustRemoteCode: 'Allow the tokenizer to run its own code',
         trustRemoteCodeHelp:
-            'Allows custom tokenizer code from the model repository to run inside the benchmark container. Enable only when required and the source is trusted.',
+            'Some tokenizers need to run their own code to load. Enable this only if you trust the source.',
+        trustRemoteCodeConfirm:
+            'Running code bundled with the tokenizer is disabled. If the selected tokenizer needs this code, the benchmark will fail at startup. Continue?',
         tokenizerModes: { auto: 'Auto (recommended)', slow: 'Slow tokenizer', mistral: 'Mistral tokenizer' },
         quickDescription: 'Verify connectivity and measurement with a single request.',
         regularDescription: 'Short, medium and long workloads for routine performance testing.',
@@ -2864,7 +2876,8 @@ const message = {
         checkFailed: 'Check failed',
         imageMissing: 'The required image was not found. Pull {image} in image management.',
         imageReady: 'The Benchmark image is ready for creating tests.',
-        imageHelp: 'The Benchmark image runs the load test client and sends requests to the selected model service.',
+        imageHelp:
+            'The system uses this image to create a separate container that runs benchmarks by sending test requests to the selected model service.',
         mainNodeHelp: 'Benchmarks run on the main node. Prepare the image and tokenizer on that node.',
         goImages: 'Go to image management',
         goModels: 'Go to model downloads',
@@ -3545,12 +3558,16 @@ const message = {
         exportOptionsFailed: 'Failed to load the device list for: {0}. Refresh the page and retry.',
         selectMetrics: 'Select at least one metric to export.',
         selectTimeRange: 'Select the time range to export.',
+        exportProgress: 'Fetched data up to {0}',
+        exportCancelled: 'Export cancelled',
+        exportFailed:
+            'Fetching data after {0} kept failing after several retries, so the export stopped. Check the network or narrow the time range and try again.',
     },
     terminal: {
         passwordless: 'Passwordless',
         bootstrapAuth: 'Initial authentication (optional)',
         passwordlessSetupHelper:
-            'Reuse an existing SSH key or generate one automatically. Testing the connection sets up passwordless access.',
+            'Testing verifies SSH authentication. Saving reuses or generates an SSH key to set up passwordless access.',
 
         showTerminalButton: 'Terminal Shortcut',
         showTerminalButtonHelper:
@@ -5051,13 +5068,15 @@ const message = {
         installAllowPort: 'Open external port access by default when installing apps',
         noAppHelper: 'No application detected, go to the task center to view the app store sync log',
         isEdirWarn: 'Changes to docker-compose.yml were detected. Please review the diff.',
+        currentTemplateUnavailable:
+            'The template for the installed version is no longer available, so changes to the current configuration cannot be identified. Compare the current configuration with the target version before upgrading.',
     },
     website: {
         batchPHP: 'Switch PHP version',
         batchPHPHelper:
-            'Only PHP websites will be changed. Other websites are skipped. Local PHP environments are not supported.',
-        batchPHPCount: 'Selected: {0}; PHP websites: {1}; others: {2}.',
-        notPHP: 'Not a PHP website',
+            'Only static and PHP websites will be changed. Other websites are skipped. Local PHP environments are not supported.',
+        batchPHPCount: 'Selected: {0}; static or PHP websites: {1}; others: {2}.',
+        notPHP: 'Not a static or PHP website',
         localPHP: 'Local PHP is not supported',
         samePHP: 'Already using the target PHP environment',
         batchPHPResult: 'Results',
@@ -5121,6 +5140,24 @@ const message = {
         deploySSLHelper: 'Are you sure to deploy the certificate? ',
         ssl: 'Certificate | Certificates',
         dnsAccountManage: 'Manage DNS providers',
+        dnsRecordManage: 'Manage DNS',
+        dnsRecordAccount: 'DNS provider',
+        dnsRecordZone: 'Domain',
+        dnsRecordHost: 'Host',
+        dnsRecordValue: 'Value',
+        dnsRecordTTL: 'TTL (seconds)',
+        dnsRecordPriority: 'Priority',
+        dnsRecordProxied: 'Proxied',
+        dnsRecordRemark: 'Remark',
+        dnsRecordCreate: 'Add record',
+        dnsRecordNoAccount:
+            'No supported DNS provider found. Add a Cloudflare, AliYun, AWS Route53 or TencentCloud provider first.',
+        dnsRecordHostHelper: 'Use @ for the root domain',
+        dnsRecordUseIP: 'Use IP',
+        dnsRecordUseIPMismatch: 'System address "{0}" is not a valid IP for this record type.',
+        dnsRecordUseIPEmpty: 'Server IP is not set. Set it in Panel Settings first.',
+        dnsRecordValueHelper: 'For Route 53, put multiple values on separate lines',
+        dnsRecordCfTTLHelper: '0 or 1 means automatic',
         renewSSL: 'Renew',
         renewHelper: 'Are you sure to renew the certificate? ',
         renewSuccess: 'Renew certificate',
@@ -5189,6 +5226,10 @@ const message = {
         privateKey: 'Key (KEY)',
         certificate: 'Certificate (PEM format)',
         HTTPConfig: 'HTTP Options',
+        HTTPSRedirectPort: 'HTTPS redirect port',
+        HTTPSRedirectPortCustom: 'Custom',
+        HTTPSRedirectPortManualHelper:
+            'The redirect rule was manually edited or is otherwise unmanaged, so it cannot be modified.',
         HTTPSOnly: 'Block HTTP requests',
         HTTPToHTTPS: 'Redirect to HTTPS',
         HTTPAlso: 'Allow direct HTTP requests',
@@ -5387,6 +5428,9 @@ const message = {
         failTimeoutHelper:
             'The time window length for server health checks. When the cumulative number of failures reaches the threshold within this period, the server will be temporarily removed and retried after the same duration. Default 10 seconds',
         staticChangePHPHelper: 'Currently a static website, you can switch to a PHP website',
+        createDefaultIndex: 'Create default {0} file',
+        createDefaultIndexHelper:
+            'Only created when the file does not exist in the website root directory, using the default page settings',
         proxyCache: 'Reverse Proxy Cache',
         cacheLimit: 'Cache Space Limit',
         shareCache: 'Cache Count Memory Size',
@@ -5515,6 +5559,8 @@ const message = {
         status: 'Current Status',
         configResource: 'Configuration',
         saveAndReload: 'Save and reload',
+        batchClearProxyCacheWarn:
+            'Clear the reverse proxy caches of {0} selected websites? The next request for previously cached content will reach the origin server.',
         clearProxyCache: 'Clean reverse proxy cache',
         clearProxyCacheWarn: 'This action will delete all files in the cache directory. Continue?',
         create: 'Add a new module',
@@ -5550,13 +5596,21 @@ const message = {
             'Scripts to execute before compilation, usually for downloading module source code, installing dependencies, etc.',
         buildHelper:
             'Dynamic modules are loaded from configuration after building; static modules still rebuild OpenResty.',
-        defaultHttps: 'HTTPS Anti-tampering',
+        defaultHttps: 'HTTPS',
+        defaultHttpsStatus: 'Anti-tampering status',
         defaultHttpsHelper1: 'Enabling this can resolve HTTPS tampering issues.',
         sslRejectHandshake: 'Reject default SSL handshake',
         sslRejectHandshakeHelper:
             'Enabling this can avoid certificate leakage, setting a default website will invalidate this setting',
+        httpsRedirectCustomPort: 'Use custom port redirect',
+        httpsRedirectCustomPortHelper: 'When enabled, HTTP-to-HTTPS redirects use the configured custom HTTPS port.',
     },
     ssl: {
+        syncDir: 'Sync directory',
+        syncDirHelp: 'Absolute directory on target nodes; the same directory is used on every target.',
+        syncDirSingleCert: 'Select only one certificate when specifying a directory to avoid overwriting files.',
+        syncDirAbsolute: 'The sync directory must be an absolute path.',
+
         caUploadHelp: 'Upload the downloaded ZIP containing ca.crt and ca.key (up to 10 MB).',
         deleteConfirm:
             'The following certificates will be deleted. ACME certificates will be automatically revoked. Continue?',
@@ -5926,7 +5980,7 @@ const message = {
         runScript: 'Run script',
         runScriptHelper: 'The startup command list is parsed from the package.json file in the source directory.',
         open: 'Open',
-        operatorHelper: 'The {0} operation will be performed on the selected operating environment. Continue? ',
+        operatorHelper: 'Operation {1} will be performed on {0}, continue? ',
         taobao: 'Taobao',
         tencent: 'Tencent',
         imageSource: 'Image source',
@@ -6070,6 +6124,81 @@ const message = {
         diskType: 'Disk Type',
         serial: 'Serial Number',
         noFail: 'Mount failure does not affect system startup',
+    },
+    networkManage: {
+        routeDetails: 'Route details',
+        manageIP: 'Manage associated IP',
+        connectedRoute: 'Generated from IP',
+        connectedRouteHint:
+            'The system generates this connected route from the interface IP. It is not edited separately. Edit or remove the corresponding IP in the interface details.',
+        virtualBridgeReadOnly: 'Virtual interface · Read-only',
+        virtualBridgeReadOnlyHint: 'This virtual interface is read-only and excluded from reachability checks.',
+        loopbackReadOnly: 'Loopback interface configuration is read-only.',
+        persistentSourceMissing:
+            'No supported persistent system configuration was found for interface {0}. It is read-only.',
+        addressReadOnlyReason:
+            'This address is dynamic, non-global, or has no supported persistent configuration. It is read-only.',
+        routeReadOnlyReason:
+            'This route is dynamic, kernel-generated, or has no supported persistent configuration. It is read-only.',
+        persistenceBackend: 'Persistence backend',
+        editIP: 'Edit IP',
+        editRoute: 'Edit route',
+        operationRisk: 'Network changes may interrupt connections. Prepare an alternative way to access the server.',
+        confirmInterface: 'Enter the interface name {0} to confirm.',
+        sourceAddress: 'Source address',
+        linkConnected: 'Link connected',
+        linkDisconnected: 'Link disconnected',
+        topologySearch: 'Search interface, IP, gateway or destination',
+        topologyHint:
+            'Manage interface IPs on the left. Route cards show the destination, gateway and metric. Click a card for details; lines do not indicate verified connectivity.',
+        direct: 'Direct',
+        defaultDestination: 'Default route',
+        unknownInterface: 'Unspecified interface',
+        noRoutes: 'No matching routes',
+        readOnly: 'Read only',
+        readOnlyRouteHint: 'Routes with multiple next hops or without a single interface are read only.',
+        title: 'Network Management',
+        interfaces: 'Interfaces',
+        routes: 'Routes',
+        addIP: 'Add IP',
+        ipCount: 'IP count',
+        interfaceID: 'Interface ID',
+        adminState: 'Administrative state',
+        linkState: 'Link state',
+        mac: 'MAC address',
+        flags: 'Flags',
+        address: 'Address',
+        scope: 'Scope',
+        interface: 'Interface',
+        configStatus: 'Configuration status',
+        managedApplied: 'Saved · Active',
+        managedPending: 'Saved · Inactive',
+        addressWarning:
+            'Use the IP assigned to this interface. For a public IP mapped through NAT, enter the private IP.',
+        addressRisk: 'An IP already in use or an incorrect prefix length can interrupt access to the panel or SSH.',
+        addressWithPrefix: 'IP address / prefix length',
+        interfaceSelectHint:
+            'Only interfaces with editable persistent configuration are listed. Loopback interfaces, read-only virtual bridges, and other interfaces that cannot be modified are excluded.',
+        gatewayHint: 'Leave the gateway empty for directly connected subnets.',
+        metricHint: 'For the same destination subnet, routes with a lower metric usually take priority.',
+        defaultRouteWarning:
+            'A default route can change the outbound path for the panel, SSH and other services. Make sure you have alternate access, such as the cloud console.',
+        interfaceMissing: 'Interface missing',
+        changeWarning:
+            'Changing network settings may disconnect the panel or interrupt services. Confirm that you have another way to access this server before continuing.',
+        cidrHint:
+            'In 192.0.2.10/24, /24 corresponds to the subnet mask 255.255.255.0. For IPv6, an example is 2001:db8::10/64.',
+        addRoute: 'Add route',
+        checkRoutes: 'Check route reachability',
+        destination: 'Destination',
+        metric: 'Metric',
+        routeTable: 'Table',
+        reachability: 'Reachability',
+        reachable: 'Reachable',
+        unreachable: 'Unreachable',
+        unchecked: 'Unchecked',
+        check: 'Check',
+        destinationHint: 'Supports IPv4/IPv6 addresses or CIDR networks. Default route: default, 0.0.0.0/0 or ::/0.',
     },
     xpack: {
         ldap: {
@@ -8172,6 +8301,13 @@ const message = {
             appUpgradeHelper: 'There are {0} apps that need to be upgraded',
             dashboardSetting: 'Overview Settings',
             keepOneDashboardComponent: 'Keep at least one overview section',
+            currentNode: 'Current Node',
+            quickSwitch: 'Quick Switch',
+            allNodes: 'All Nodes',
+            nodeSearchPlaceholder: 'Search node name or address',
+            currentNodeNotInResults: 'The current node is not on this page',
+            upgradableApps: 'Upgradable Apps',
+            quickSwitchMore: 'View all matching nodes',
         },
         customApp: {
             name: 'Custom App Repository',
@@ -8572,6 +8708,32 @@ const message = {
             menu: 'Resource Sync',
             file: 'File Exchange',
             fileSyncConfirm: 'Do you want to transfer file/folder {1} from node {0} to directory {3} on node {2}?',
+            fileBatchDesc: 'Select files or folders from any node and distribute them to multiple target nodes.',
+            fileSourceTitle: 'Select source files',
+            fileSourceNode: 'Source node',
+            fileTargetDirectory: 'Target directory',
+            fileBatchPath: 'Set target directories in bulk',
+            fileApplyPath: 'Apply to selected nodes',
+            fileSelectedCount: '{0} item(s) selected',
+            fileSelectedTargets: '{0} node(s) selected',
+            fileSelectionHint: 'Folders are copied with their original names and internal directory structure.',
+            fileRules:
+                'Existing file transfer rules apply: files with the same name may be updated; other files in the target directory are kept.',
+            fileBatchSummary: 'Distribute {0} item(s) to {1} target node(s)',
+            fileTaskHint:
+                'A distribution task will be created after confirmation and can be viewed in task management.',
+            fileBatchConfirm:
+                'Check the target nodes and destination paths below. Files with the same name may be overwritten.',
+            fileTargetHint:
+                'Set a directory for each node. Offline nodes, nodes that failed the check, and nodes without rsync cannot be selected.',
+            fileChecking: 'Checking',
+            fileCheckFailed: 'Check failed',
+            fileRsyncMissing: 'rsync is not installed',
+            filePathRequired: 'Enter an absolute target directory path starting with /.',
+            fileConflictHint:
+                'These sources share destination names. Deselect items until only one source remains per name. Deselection applies to all target nodes.',
+            fileDeselect: 'Deselect',
+            fileSourceChanged: 'The source node has changed. Select the files again.',
             image: 'Image Exchange',
             imageBatchDesc: 'Select a source node and image first, then batch-transfer to multiple target nodes.',
             imageBatchConfirmPrefix: 'About to transfer {0} images to {1} nodes, for a total of {2} tasks.',
@@ -8907,6 +9069,60 @@ const message = {
             addCluster: 'Add Cluster',
             unhealthyDeleteError: 'The installation node status is abnormal, please check the node list and try again!',
             noAvailableMasterVersion: 'No primary template is available on this node.',
+            backups: 'Cluster backups',
+            importBackup: 'Import backup',
+            allClusters: 'All clusters',
+            archivePassphrase: 'Backup passphrase',
+            clusterUpgradeTarget: 'Target version',
+            clusterUpgradeTargetHelp: 'Each available version is compatible with all cluster members.',
+            clusterUpgradeOrder: 'Upgrade order',
+            clusterUpgradeOrderHelp:
+                'Upgrade the {0} members one at a time, then the {1}. Members already on the target version are skipped.',
+            clusterUpgradeAtTarget: 'At target version',
+            legacyCluster: 'Legacy cluster',
+            legacyClusterHelp:
+                'Routine maintenance remains available. Adding members, managing passwords, creating backups, and upgrading require a new cluster.',
+            noBackupEligibleClusters: 'No clusters are eligible for a new backup.',
+            clusterUpgradeStoppedReplica: 'Start the {0} and wait for replication to be healthy before upgrading.',
+            noClusterUpgrade: 'No compatible upgrade versions are available.',
+            clusterUpgradeLoadFailed: 'Could not load cluster upgrade plans.',
+            clusterUpgradeStart: 'Start upgrade',
+            clusterUpgradeConfirm: 'Upgrade the “{0}” cluster to {1}?',
+            clusterUpgradeWindow: 'Database connections may be briefly interrupted during the upgrade.',
+            clusterUpgradeBackup: 'Back up the {0} before upgrading',
+            clusterUpgradeBackupHelp: 'The backup is created and verified before shutdown. Find it in Cluster Backups.',
+            clusterUpgradePullImageHelp:
+                'Pull the target image on each node before shutdown. If unchecked, each node needs a usable local target image.',
+            clusterUpgradeDeleteImage: 'Delete old images after a successful upgrade',
+            clusterUpgradeDeleteImageHelp:
+                'Images referenced by containers or shared with the target version are kept.',
+            restoreToNew: 'Restore to a new cluster',
+            restoreTarget: 'Restore destination',
+            restoreToOriginal: 'Restore to the original cluster',
+            upgradeRecoveryRequired: 'Recovery required',
+            restoreUpgradeBackup: 'Restore pre-upgrade backup',
+            upgradeRecoveryBackupUnavailable:
+                'The backup for this upgrade could not be found. Check the existing cluster backups.',
+            upgradeRecoveryOriginalUnavailable:
+                'The upgrade may have changed the original cluster data. Restore the backup as a new cluster.',
+            restoreOriginalUnavailable: 'There is no eligible original cluster for this backup.',
+            restoreOriginalWarning:
+                'Database connections will be interrupted. The original cluster will return to the state captured in this backup, and replicas will resynchronize.',
+            restoreOriginalConfirm: 'Enter the cluster name {0} to confirm the overwrite.',
+            restoreCredentials:
+                'Enter the administrator and replication credentials that were valid at backup time. To replace the replication credentials, enter a new replication user and password.',
+            restoreCredentialAtBackup: '{0} at backup time',
+            restoreSetNewAdminPassword: 'Set a new administrator password',
+            restoreNewAdminPassword: 'New administrator password',
+            restoreReplaceReplicationCredentials: 'Replace replication credentials',
+            restoreNewReplicationUser: 'New replication user',
+            restoreNewReplicationPassword: 'New replication password',
+            restoreRetryCredentials: 'Retry credential update',
+            restoreRetryCredentialsHelp:
+                'The data has been restored. Re-enter the credentials you chose to update during restore.',
+            archiveImportHint:
+                'Select a .tar.gz backup created by Application HA. For encrypted backups, enter the original password.',
+            backupDataSize: 'Data Size',
             appStoreOnly: 'Install and upgrade this application in Application High Availability.',
             noMatchingReplicaVersion: 'No replica template on this node matches the primary version.',
             installNode: 'Deployment server',
@@ -8916,6 +9132,18 @@ const message = {
             redisReplica: 'Replica',
             replicaStatus: 'Replication details',
             replicaStatusError: 'Could not read replication status',
+            replicaSource: 'Replication source',
+            replicaDiagnostics: 'Diagnostic details',
+            replicationReasons: {
+                instanceNotRunning: 'The instance is not running',
+                replicaNotConfigured: 'Replication is not configured for this instance',
+                replicationThreadStopped: 'The receiver or applier thread has stopped',
+                replicationThreadConnecting: 'Connecting to the replication source',
+                unexpectedRole: 'The instance is currently running as the primary',
+                walReceiverAbsent: 'No WAL receiver process is running',
+                fullSyncInProgress: 'A full synchronization is in progress',
+                primaryLinkDown: 'The connection to the replication source is down',
+            },
             masterHostError: 'The primary address cannot be 127.0.0.1',
             emptyTitle: 'No {0} clusters configured',
             emptyDescription:
@@ -8932,6 +9160,18 @@ const message = {
             roleParameters: '{0} parameters',
             parametersFailed: 'Could not read instance parameters',
             instanceParameters: 'Instance parameters',
+            passwordManagement: 'Password management',
+            passwordRotate: 'Change administrator password',
+            passwordRepair: 'Repair credentials',
+            passwordRepairRequired: 'The last password change could not be confirmed. Repair the credentials first.',
+            passwordOperationHelp:
+                'The system will verify the database credentials and replication status of the cluster members.',
+            passwordContainerRecreate:
+                'Applying updated startup settings may recreate member containers and briefly interrupt database connections.',
+            passwordAffectedMembers: 'Affected members',
+            passwordCurrent: 'Current password for the {0}',
+            passwordCheckFailed: 'Could not verify whether the cluster supports password changes',
+            passwordTaskSubmitted: 'Password change task submitted',
             replicationParameters: 'Data replication settings',
             replicationUserHelp:
                 'The replica database uses this account to connect to the primary database and synchronize data.',
@@ -8948,6 +9188,8 @@ const message = {
             removeRecord: 'Remove Record',
             removeClusterRecordNotice: 'This will remove the cluster record.',
             removeMemberRecordNotice: 'This will remove the member record.',
+            primaryRemovalBlocked:
+                'Uninstall every {0} in this cluster first. If an instance no longer exists, remove its record.',
             taskAwaitingConfirmation: 'Awaiting server confirmation',
             taskConfirmationNotice:
                 'Waiting for {0} to confirm the task. Once registered, it will appear in that server’s Task Center and under Logs on the card.',
@@ -8959,7 +9201,10 @@ const message = {
             primaryMissing: 'The primary record is unavailable.',
             replicaSourceAddress: '{0} address',
             replicaSourcePort: '{0} port',
-            replicaSourceAddressHelp: 'Enter an IP address or hostname reachable from the selected server.',
+            replicaSourceAddressHelp:
+                'Enter an IP address or hostname that the selected deployment server can reach, along with the corresponding mapped port.',
+            replicaSourceContainerHelp:
+                'Use the internal port with the primary container name, or the mapped port with an IP address or hostname.',
             replicationState: {
                 pending: 'Awaiting check',
                 waitingForInstance: 'Waiting for instance to be ready',

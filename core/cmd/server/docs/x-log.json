@@ -2842,6 +2842,48 @@
 		"formatZH": "修改默认监控网卡 [key]-[value]",
 		"formatEN": "update default monitor [key]-[value]"
 	},
+	"/hosts/network/address": {
+		"bodyKeys": [
+			"interface",
+			"address"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "添加网卡 [interface] 地址 [address]",
+		"formatEN": "add address [address] to interface [interface]"
+	},
+	"/hosts/network/address/del": {
+		"bodyKeys": [
+			"interface",
+			"address"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "移除网卡 [interface] 地址 [address]",
+		"formatEN": "remove address [address] from interface [interface]"
+	},
+	"/hosts/network/routes": {
+		"bodyKeys": [
+			"destination",
+			"gateway",
+			"interface"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "添加路由 [destination] 网关 [gateway] 设备 [interface]",
+		"formatEN": "add route [destination] gateway [gateway] device [interface]"
+	},
+	"/hosts/network/routes/del": {
+		"bodyKeys": [
+			"destination",
+			"gateway",
+			"interface"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "移除路由 [destination] 网关 [gateway] 设备 [interface]",
+		"formatEN": "remove route [destination] gateway [gateway] device [interface]"
+	},
 	"/hosts/ssh/cert": {
 		"bodyKeys": [],
 		"paramKeys": [],
@@ -4073,6 +4115,39 @@
 		],
 		"formatZH": "删除网站 dns [name]",
 		"formatEN": "Delete website dns [name]"
+	},
+	"/websites/dns/record": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "",
+		"formatEN": "Create dns record [name] [type] in [zoneName]"
+	},
+	"/websites/dns/record/del": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "",
+		"formatEN": "Delete dns record [name] [type] in [zoneName]"
+	},
+	"/websites/dns/record/update": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "",
+		"formatEN": "Update dns record [name] [type] in [zoneName]"
 	},
 	"/websites/dns/update": {
 		"bodyKeys": [

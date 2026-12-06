@@ -32,13 +32,24 @@ func preserveMissingMenus(root, current *[]dto.ShowMenu, fallback []dto.ShowMenu
 	return changed
 }
 
-// ReconcileHideMenuIntegrity normalises a stored HideMenu tree. This fork
-// has no paid "advanced features" (Xpack) pages at all, so the Xpack-Menu
-// subtree (and the retired Upage / XApp entries that used to be forced into
-// it) is always removed; it would otherwise only show dead links.
+// ReconcileHideMenuIntegrity normalises a stored HideMenu tree. Upstream
+// normalises the Network menu entry and prunes the retired Upage entry; this
+// fork additionally has no paid "advanced features" (Xpack) pages at all, so
+// the Xpack-Menu subtree (and the retired Upage / XApp entries that used to be
+// forced into it) is always removed; it would otherwise only show dead links.
+//
+// An entry that is absent from the stored tree is left absent: adding the
+// Network menu is the job of the AddNetworkMenu migration, and injecting menus
+// here would resurrect entries the operator deliberately removed.
 func ReconcileHideMenuIntegrity(menus, _ []dto.ShowMenu) ([]dto.ShowMenu, bool) {
 	updated := cloneMenus(menus)
 	changed := false
+	if networkMenu := findSystemMenu(updated, defaultNetworkMenu()); networkMenu != nil {
+		changed = normalizeSystemFields(networkMenu, defaultNetworkMenu())
+		var deduplicated bool
+		updated, deduplicated = deduplicateSystemMenu(updated, networkMenu, defaultNetworkMenu())
+		changed = changed || deduplicated
+	}
 	for _, identity := range []dto.ShowMenu{retiredUpageMenuIdentity(), retiredXAppMenuIdentity()} {
 		var removed bool
 		updated, removed = removeSystemMenus(updated, identity)
@@ -64,6 +75,12 @@ func RemoveXpackMenu(menus []dto.ShowMenu) ([]dto.ShowMenu, bool) {
 	return filtered, changed
 }
 
+func defaultNetworkMenu() dto.ShowMenu {
+	return dto.ShowMenu{
+		ID: "78", Title: "networkManage.title", IsShow: true, Label: "NetworkManage", Path: "/hosts/network", Sort: 700,
+	}
+}
+
 func retiredXAppMenuIdentity() dto.ShowMenu {
 	return dto.ShowMenu{
 		ID:    "118",
@@ -78,6 +95,51 @@ func retiredUpageMenuIdentity() dto.ShowMenu {
 		Label: "Upage",
 		Path:  "/xpack/upage",
 	}
+}
+
+func findSystemMenu(menus []dto.ShowMenu, canonical dto.ShowMenu) *dto.ShowMenu {
+	matchers := []func(dto.ShowMenu) bool{
+		func(menu dto.ShowMenu) bool { return menu.ID == canonical.ID },
+		func(menu dto.ShowMenu) bool { return menu.Label == canonical.Label },
+		func(menu dto.ShowMenu) bool { return menu.Path == canonical.Path },
+	}
+	for _, matches := range matchers {
+		if menu := findMenuBy(menus, matches); menu != nil {
+			return menu
+		}
+	}
+	return nil
+}
+
+func findMenuBy(menus []dto.ShowMenu, matches func(dto.ShowMenu) bool) *dto.ShowMenu {
+	for i := range menus {
+		if matches(menus[i]) {
+			return &menus[i]
+		}
+		if menu := findMenuBy(menus[i].Children, matches); menu != nil {
+			return menu
+		}
+	}
+	return nil
+}
+
+func deduplicateSystemMenu(menus []dto.ShowMenu, selected *dto.ShowMenu, canonical dto.ShowMenu) ([]dto.ShowMenu, bool) {
+	deduplicated := make([]dto.ShowMenu, 0, len(menus))
+	changed := false
+	for i := range menus {
+		menu := &menus[i]
+		if menu != selected && matchesSystemIdentity(*menu, canonical) {
+			changed = true
+			continue
+		}
+		children, childChanged := deduplicateSystemMenu(menu.Children, selected, canonical)
+		if childChanged {
+			menu.Children = children
+			changed = true
+		}
+		deduplicated = append(deduplicated, *menu)
+	}
+	return deduplicated, changed
 }
 
 func findMatchingMenu(menus []dto.ShowMenu, target dto.ShowMenu) int {
@@ -142,6 +204,21 @@ func removeSystemMenus(menus []dto.ShowMenu, identity dto.ShowMenu) ([]dto.ShowM
 
 func matchesSystemIdentity(menu, canonical dto.ShowMenu) bool {
 	return menu.ID == canonical.ID || menu.Label == canonical.Label || menu.Path == canonical.Path
+}
+
+func normalizeSystemFields(menu *dto.ShowMenu, canonical dto.ShowMenu) bool {
+	changed := menu.ID != canonical.ID ||
+		menu.Label != canonical.Label ||
+		menu.Disabled != canonical.Disabled ||
+		menu.Title != canonical.Title ||
+		menu.Path != canonical.Path
+
+	menu.ID = canonical.ID
+	menu.Label = canonical.Label
+	menu.Disabled = canonical.Disabled
+	menu.Title = canonical.Title
+	menu.Path = canonical.Path
+	return changed
 }
 
 func cloneMenus(menus []dto.ShowMenu) []dto.ShowMenu {

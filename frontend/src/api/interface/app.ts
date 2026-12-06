@@ -192,6 +192,7 @@ export namespace App {
         host: string;
         port: number;
         internal: boolean;
+        mappedPort: number;
     }
 
     export interface AppInstalledInfo {
@@ -335,6 +336,7 @@ export namespace App {
         params: InstallParams[];
         rawCompose?: string;
         isEdit?: boolean;
+        currentTemplateUnavailable?: boolean;
         cpuQuota: number;
         memoryLimit: number;
         memoryUnit: string;

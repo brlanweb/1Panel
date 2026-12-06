@@ -265,6 +265,8 @@ const message = {
             uninstallSuccess: 'Desinstalado com sucesso',
         },
         login: {
+            imageLoadError: 'Não foi possível carregar a imagem',
+            imageLoadErrorHint: 'Possíveis causas: problema de rede, imagem inexistente ou formato não compatível.',
             username: 'Usuário',
             password: 'Senha',
             passkey: 'Login com Passkey',
@@ -349,6 +351,7 @@ const message = {
             authBasicPassword: 'Suporta letras, números e caracteres especiais comuns, comprimento 1-72',
             length128Err: 'O comprimento não pode exceder 128 caracteres',
             maxLength: 'O comprimento não pode exceder {0} caracteres',
+            maxBytes: 'O tamanho não pode exceder {0} bytes',
             alias: 'Suporta letras, números, - e _, comprimento de 1 a 128, e não pode começar ou terminar com -_.',
             vmName: 'Aceita letras, números, ".", "-" e "_"; comprimento: 1-64; deve começar com uma letra ou um número.',
             vmNetwork:
@@ -468,6 +471,7 @@ const message = {
         ssh: 'Configurações SSH',
         firewall: 'Firewall',
         ssl: 'Certificado | Certificados',
+        dnsRecord: 'Gerenciar DNS',
         database: 'Banco de Dados | Bancos de Dados',
         aiTools: 'AI',
         mcp: 'Gerenciamento de MCP',
@@ -887,7 +891,6 @@ const message = {
                 'Usuário: letras, números, ponto, sublinhado ou hífen. Senha: no mínimo 12 caracteres, sem espaços nas extremidades ou quebras de linha.',
             octopAuthHelper:
                 'Senha: no mínimo 8 caracteres com letras e números; evite senhas comuns. Se rejeitada na inicialização, consulte as instruções nos logs do aplicativo.',
-            initialCredentials: 'Credenciais iniciais; se alteradas no aplicativo, use a senha atual.',
             nativeAgentAccessUnavailable:
                 'A instalação existente não tem endereço ou porta HTTPS compatível. Verifique as configurações do aplicativo.',
             agent: 'Agente',
@@ -1316,6 +1319,12 @@ const message = {
                 'O formulário foi alterado. Gerar o Compose novamente substituirá as edições manuais. Continuar?',
             deploymentNameHelper:
                 'Nome da instância, usado no diretório de instalação e fixo após a criação. Defina um alias para alterar o nome exibido.',
+            shmSize: 'Tamanho da memória compartilhada',
+            shmSizeHelper:
+                'Define o limite de tamanho de /dev/shm, onde os processos do vLLM compartilham dados. Deixe em branco para usar o padrão do Docker.',
+            shmSizeUnavailable: 'O modo IPC atual não permite definir separadamente o tamanho da memória compartilhada.',
+            shmSizeInvalid: 'Informe um tamanho positivo válido.',
+            hostSharedMemory: 'Usa a memória compartilhada do host',
             deploymentAlias: 'Alias da instância',
             deploymentAliasHelper:
                 'Apelido opcional para a lista. Deixe vazio para exibir o nome da instância. Alterar o apelido não reinicia o serviço.',
@@ -1380,11 +1389,12 @@ const message = {
             standardImage: 'Imagem padrão',
             customImage: 'Imagem personalizada',
             vllmVersionHelper: {
+                qwen4: 'Imagem oficial da comunidade vLLM para executar modelos Qwen4.',
                 qwen38: 'Versão personalizada para dois dispositivos NVIDIA GB10, otimizada para Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'Versão padrão oficial do Ascend para dispositivos da série Ascend A2.',
-                ascendA3: 'Versão oficial Ascend A3 para dispositivos da série Ascend A3.',
-                ascendA5: 'Versão oficial Ascend A5 para dispositivos 950DT.',
-                ascend310P: 'Versão oficial Ascend 310P para dispositivos Atlas 300I DUO e Atlas 200I Pro.',
+                ascend: 'Imagem oficial do Ascend para 910B (A2).',
+                ascendA3: 'Imagem oficial do Ascend para 910C (A3).',
+                ascendA5: 'Imagem oficial do Ascend para 950DT (A5).',
+                ascend310P: 'Imagem oficial do Ascend para 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default:
                     'Versão padrão oficial da comunidade vLLM com CUDA 13.0, para drivers e arquiteturas de GPU mais recentes.',
                 rtxPro5000:
@@ -2450,9 +2460,11 @@ const message = {
         requireIdle: 'Verificar se o serviço está ocioso antes de iniciar',
         requireIdleHelp:
             'Consulta /metrics uma vez antes do aquecimento e do teste de carga. Interrompe se o serviço estiver ocupado ou se não for possível confirmar que está ocioso. Isso não impede outro tráfego durante o teste.',
-        trustRemoteCode: 'Confiar em código remoto',
+        trustRemoteCode: 'Permitir que o tokenizador execute seu próprio código',
         trustRemoteCodeHelp:
-            'Permite executar código de tokenização do repositório do modelo no contêiner de teste. Ative apenas quando necessário e se a fonte for confiável.',
+            'Alguns tokenizadores precisam executar seu próprio código para carregar. Ative esta opção apenas se confiar na origem.',
+        trustRemoteCodeConfirm:
+            'A execução do código do tokenizador está desativada. Se o tokenizador selecionado precisar desse código, o teste falhará ao iniciar. Deseja continuar?',
         tokenizerModes: { auto: 'Automático (recomendado)', slow: 'Tokenizador lento', mistral: 'Tokenizador Mistral' },
         quickDescription: 'Verifica a conectividade e a medição com uma única solicitação.',
         regularDescription: 'Cargas curtas, médias e longas para testes rotineiros de desempenho.',
@@ -2519,7 +2531,7 @@ const message = {
         imageMissing: 'A imagem necessária não foi encontrada. Baixe {image} no gerenciamento de imagens.',
         imageReady: 'A imagem do Benchmark está pronta para criar testes.',
         imageHelp:
-            'A imagem do Benchmark executa o cliente de carga e envia solicitações ao serviço de modelos selecionado.',
+            'O sistema usa esta imagem para criar um contêiner separado que executa testes de desempenho enviando solicitações ao serviço de modelos selecionado.',
         mainNodeHelp: 'Os testes são executados no nó principal. Prepare a imagem e o tokenizador nesse nó.',
         goImages: 'Ir ao gerenciamento de imagens',
         goModels: 'Ir aos downloads de modelos',
@@ -3227,11 +3239,16 @@ const message = {
             'Falha ao carregar a lista de dispositivos para: {0}. Atualize a página e tente novamente.',
         selectMetrics: 'Selecione pelo menos uma métrica para exportar',
         selectTimeRange: 'Selecione o período para exportar',
+        exportProgress: 'Dados obtidos até {0}',
+        exportCancelled: 'Exportação cancelada',
+        exportFailed:
+            'Não foi possível obter os dados após {0} mesmo após várias tentativas, então a exportação foi interrompida. Verifique a rede ou reduza o período e tente novamente.',
     },
     terminal: {
         passwordless: 'Sem senha',
         bootstrapAuth: 'Autenticação inicial (opcional)',
-        passwordlessSetupHelper: 'O teste de conexão configura e verifica o acesso sem senha.',
+        passwordlessSetupHelper:
+            'O teste verifica a autenticação SSH. Ao salvar, uma chave SSH é reutilizada ou criada para configurar o acesso sem senha.',
 
         showTerminalButton: 'Atalho para o terminal',
         showTerminalButtonHelper:
@@ -4754,13 +4771,15 @@ const message = {
         noAppHelper:
             'Nenhuma aplicação detectada, por favor vá ao centro de tarefas para visualizar o log de sincronização da loja de aplicativos',
         isEdirWarn: 'Foram detectadas alterações no arquivo docker-compose.yml. Revise a comparação.',
+        currentTemplateUnavailable:
+            'O modelo da versão instalada não está mais disponível, por isso não é possível saber se a configuração atual foi alterada. Compare a configuração atual com a versão de destino antes de atualizar.',
     },
     website: {
         batchPHP: 'Alterar versão do PHP',
         batchPHPHelper:
-            'Somente sites PHP serão alterados. Os demais serão ignorados. Ambientes PHP locais não são compatíveis.',
-        batchPHPCount: 'Sites selecionados: {0}; sites PHP: {1}; outros: {2}.',
-        notPHP: 'Não é um site PHP',
+            'Somente sites estáticos e PHP serão alterados. Os demais serão ignorados. Ambientes PHP locais não são compatíveis.',
+        batchPHPCount: 'Sites selecionados: {0}; sites estáticos ou PHP: {1}; outros: {2}.',
+        notPHP: 'Não é um site estático nem PHP',
         localPHP: 'Ambientes PHP locais não são compatíveis',
         samePHP: 'Já utiliza o ambiente PHP de destino',
         batchPHPResult: 'Resultados',
@@ -4825,6 +4844,24 @@ const message = {
         deploySSLHelper: 'Tem certeza de que deseja implantar o certificado?',
         ssl: 'Certificado | Certificados',
         dnsAccountManage: 'Provedores DNS',
+        dnsRecordManage: 'Gerenciar DNS',
+        dnsRecordAccount: 'Provedor DNS',
+        dnsRecordZone: 'Domínio',
+        dnsRecordHost: 'Host',
+        dnsRecordValue: 'Valor',
+        dnsRecordTTL: 'TTL (segundos)',
+        dnsRecordPriority: 'Prioridade',
+        dnsRecordProxied: 'Com proxy',
+        dnsRecordRemark: 'Observação',
+        dnsRecordCreate: 'Adicionar registro',
+        dnsRecordNoAccount:
+            'Nenhum provedor DNS compatível encontrado. Adicione primeiro um provedor Cloudflare, AliYun, AWS Route53 ou TencentCloud.',
+        dnsRecordHostHelper: 'Use @ para o domínio raiz',
+        dnsRecordUseIP: 'Usar IP',
+        dnsRecordUseIPMismatch: 'O endereço do sistema "{0}" não é um IP válido para este tipo de registro.',
+        dnsRecordUseIPEmpty: 'O IP do servidor não está definido. Defina-o primeiro nas configurações do painel.',
+        dnsRecordValueHelper: 'Para o Route 53, coloque vários valores em linhas separadas',
+        dnsRecordCfTTLHelper: '0 ou 1 significa automático',
         renewSSL: 'Renovar',
         renewHelper: 'Tem certeza de que deseja renovar o certificado?',
         renewSuccess: 'Certificado renovado',
@@ -4892,6 +4929,10 @@ const message = {
         privateKey: 'Chave (KEY)',
         certificate: 'Certificado (formato PEM)',
         HTTPConfig: 'Opções HTTP',
+        HTTPSRedirectPort: 'Porta de redirecionamento HTTPS',
+        HTTPSRedirectPortCustom: 'Personalizada',
+        HTTPSRedirectPortManualHelper:
+            'A regra de redirecionamento foi editada manualmente ou não é gerenciada e, portanto, não pode ser modificada.',
         HTTPSOnly: 'Bloquear requisições HTTP',
         HTTPToHTTPS: 'Redirecionar para HTTPS',
         HTTPAlso: 'Permitir requisições HTTP diretas',
@@ -5095,6 +5136,9 @@ const message = {
         failTimeoutHelper:
             'O comprimento da janela de tempo para verificações de integridade do servidor. Quando o número acumulado de falhas atinge o limite dentro deste período, o servidor será removido temporariamente e repetido após a mesma duração. Padrão 10 segundos',
         staticChangePHPHelper: 'Atualmente um site estático, pode ser alterado para um site PHP.',
+        createDefaultIndex: 'Criar arquivo {0} padrão',
+        createDefaultIndexHelper:
+            'Criado apenas quando o arquivo não existe no diretório raiz do site, usando as configurações de página padrão',
         proxyCache: 'Cache de Proxy Reverso',
         cacheLimit: 'Limite de Espaço de Cache',
         shareCache: 'Tamanho da Memória de Contagem de Cache',
@@ -5227,6 +5271,8 @@ const message = {
         status: 'Status atual',
         configResource: 'Configuração',
         saveAndReload: 'Salvar e recarregar',
+        batchClearProxyCacheWarn:
+            'Limpar o cache do proxy reverso dos {0} sites selecionados? A próxima solicitação de conteúdo que estava em cache será enviada ao servidor de origem.',
         clearProxyCache: 'Limpar cache do proxy reverso',
         clearProxyCacheWarn:
             'Todos os sites com cache configurado serão afetados e o "OpenResty" será reiniciado. Deseja continuar?',
@@ -5263,14 +5309,25 @@ const message = {
             'Script a ser executado antes da compilação, geralmente para baixar o código-fonte do módulo, instalar dependências, etc.',
         buildHelper:
             'Módulos dinâmicos são carregados pela configuração após a compilação; módulos estáticos ainda recompilam o OpenResty.',
-        defaultHttps: 'Proteção contra adulteração HTTPS',
+        defaultHttps: 'HTTPS',
+        defaultHttpsStatus: 'Estado da proteção contra adulteração',
         defaultHttpsHelper1: 'A ativação desta opção pode resolver problemas de adulteração HTTPS.',
         sslRejectHandshake: 'Rejeitar handshake SSL padrão',
         sslRejectHandshakeHelper:
             'Ativar isso pode evitar vazamento de certificados, definir um site padrão invalidará esta configuração',
+        httpsRedirectCustomPort: 'Usar redirecionamento com porta personalizada',
+        httpsRedirectCustomPortHelper:
+            'Quando ativado, os redirecionamentos de HTTP para HTTPS usam a porta HTTPS personalizada.',
     },
     ssl: {
-        caUploadHelp: 'Upload the downloaded ZIP containing ca.crt and ca.key (up to 10 MB).',
+        syncDir: 'Diretório de sincronização',
+        syncDirHelp:
+            'Informe o caminho absoluto do diretório nos nós de destino. O mesmo diretório será usado em todos eles.',
+        syncDirSingleCert:
+            'Selecione apenas um certificado ao especificar um diretório para evitar sobrescrever arquivos.',
+        syncDirAbsolute: 'O diretório de sincronização deve ser um caminho absoluto.',
+
+        caUploadHelp: 'Envie o arquivo ZIP baixado que contém ca.crt e ca.key (máximo de 10 MB).',
         deleteConfirm:
             'Os certificados a seguir serão excluídos. Os certificados ACME serão revogados automaticamente. Continuar?',
         deleteAndRevoke: 'Excluir e revogar',
@@ -5651,7 +5708,7 @@ const message = {
         runScriptHelper:
             'A lista de comandos de inicialização é gerada a partir do arquivo package.json no diretório de origem.',
         open: 'Abrir',
-        operatorHelper: 'A operação {0} será realizada no ambiente selecionado. Deseja continuar?',
+        operatorHelper: 'A operação {1} será realizada em {0}, deseja continuar? ',
         taobao: 'Taobao',
         tencent: 'Tencent',
         imageSource: 'Fonte da imagem',
@@ -5798,6 +5855,84 @@ const message = {
         diskType: 'Tipo de Disco',
         serial: 'Número de Série',
         noFail: 'Falha na montagem não afeta a inicialização do sistema',
+    },
+    networkManage: {
+        routeDetails: 'Detalhes da rota',
+        manageIP: 'Gerenciar IP associado',
+        connectedRoute: 'Gerada a partir do IP',
+        connectedRouteHint:
+            'O sistema gera esta rota conectada a partir do IP da interface. Ela não é editada separadamente. Edite ou remova o IP correspondente nos detalhes da interface.',
+        virtualBridgeReadOnly: 'Interface virtual · Somente leitura',
+        virtualBridgeReadOnlyHint:
+            'Esta interface virtual é somente leitura e não participa das verificações de conectividade.',
+        loopbackReadOnly: 'A configuração da interface de loopback é somente leitura.',
+        persistentSourceMissing:
+            'Nenhuma configuração persistente do sistema compatível foi encontrada para a interface {0}. Ela é somente leitura.',
+        addressReadOnlyReason:
+            'Este endereço é dinâmico, não global ou não possui configuração persistente compatível. Ele é somente leitura.',
+        routeReadOnlyReason:
+            'Esta rota é dinâmica, gerada pelo kernel ou não possui configuração persistente compatível. Ela é somente leitura.',
+        persistenceBackend: 'Persistência',
+        editIP: 'Editar IP',
+        editRoute: 'Editar rota',
+        operationRisk:
+            'Alterações na rede podem interromper conexões. Prepare uma forma alternativa de acessar o servidor.',
+        confirmInterface: 'Digite o nome da interface {0} para confirmar.',
+        sourceAddress: 'Endereço de origem',
+        linkConnected: 'Link conectado',
+        linkDisconnected: 'Link desconectado',
+        topologySearch: 'Buscar interface, IP, gateway ou destino',
+        topologyHint:
+            'Gerencie os IPs da interface à esquerda. Os cartões mostram destino, gateway e métrica. Clique em um cartão para ver detalhes; as linhas não indicam conectividade verificada.',
+        direct: 'Direta',
+        defaultDestination: 'Rota padrão',
+        unknownInterface: 'Interface não especificada',
+        noRoutes: 'Nenhuma rota correspondente',
+        readOnly: 'Somente leitura',
+        readOnlyRouteHint: 'Rotas com vários próximos saltos ou sem uma interface única são somente leitura.',
+        title: 'Gerenciamento de rede',
+        interfaces: 'Interfaces de rede',
+        routes: 'Rotas',
+        addIP: 'Adicionar IP',
+        ipCount: 'Quantidade de IPs',
+        interfaceID: 'ID da interface',
+        adminState: 'Estado administrativo',
+        linkState: 'Estado do enlace',
+        mac: 'Endereço MAC',
+        flags: 'Indicadores',
+        address: 'Endereço',
+        scope: 'Escopo',
+        interface: 'Interface',
+        configStatus: 'Estado da configuração',
+        managedApplied: 'Salvo · Ativo',
+        managedPending: 'Salvo · Inativo',
+        addressWarning:
+            'Use o IP atribuído a esta interface. Se o IP público for mapeado por NAT, informe o IP privado.',
+        addressRisk:
+            'Um IP já em uso ou um comprimento de prefixo incorreto pode interromper o acesso ao painel ou por SSH.',
+        addressWithPrefix: 'Endereço IP / comprimento do prefixo',
+        interfaceSelectHint:
+            'São listadas apenas interfaces cuja configuração persistente pode ser alterada. Interfaces de loopback, pontes virtuais somente leitura e outras interfaces que não podem ser alteradas são excluídas.',
+        gatewayHint: 'Deixe o gateway vazio para sub-redes conectadas diretamente.',
+        metricHint: 'Para a mesma sub-rede de destino, as rotas com métrica menor geralmente têm prioridade.',
+        defaultRouteWarning:
+            'Uma rota padrão pode mudar a saída do painel, do SSH e de outros serviços. Prepare um acesso alternativo, como o console da nuvem.',
+        interfaceMissing: 'Interface ausente',
+        changeWarning:
+            'Alterar as configurações de rede pode desconectar o painel ou interromper serviços. Antes de continuar, confirme que você tem outra forma de acessar este servidor.',
+        cidrHint:
+            'Em 192.0.2.10/24, /24 corresponde à máscara de sub-rede 255.255.255.0. Exemplo de IPv6: 2001:db8::10/64.',
+        addRoute: 'Adicionar rota',
+        checkRoutes: 'Verificar acessibilidade das rotas',
+        destination: 'Destino',
+        metric: 'Métrica',
+        routeTable: 'Tabela',
+        reachability: 'Acessibilidade',
+        reachable: 'Acessível',
+        unreachable: 'Inacessível',
+        unchecked: 'Não verificada',
+        check: 'Verificar',
+        destinationHint: 'Aceita endereços IPv4/IPv6 ou redes CIDR. Rota padrão: default, 0.0.0.0/0 ou ::/0.',
     },
     xpack: {
         ldap: {
@@ -7951,6 +8086,13 @@ const message = {
             appUpgradeHelper: 'Existem {0} aplicativos que precisam ser atualizados',
             dashboardSetting: 'Configurações da Visão Geral',
             keepOneDashboardComponent: 'Mantenha pelo menos uma seção na visão geral',
+            currentNode: 'Nó atual',
+            quickSwitch: 'Troca rápida',
+            allNodes: 'Todos os nós',
+            nodeSearchPlaceholder: 'Pesquisar nome ou endereço do nó',
+            currentNodeNotInResults: 'O nó atual não está nesta página de resultados',
+            upgradableApps: 'Aplicativos atualizáveis',
+            quickSwitchMore: 'Ver todos os nós correspondentes',
         },
         customApp: {
             name: 'Repositório de Aplicativos Personalizados',
@@ -8279,6 +8421,33 @@ const message = {
             menu: 'Sincronização de Recursos',
             file: 'Transferência de Arquivos',
             fileSyncConfirm: 'Transferir o arquivo/pasta {1} do nó {0} para o diretório {3} no nó {2}?',
+            fileBatchDesc: 'Selecione arquivos ou pastas de qualquer nó e distribua para vários nós de destino.',
+            fileSourceTitle: 'Selecionar arquivos de origem',
+            fileSourceNode: 'Nó de origem',
+            fileTargetDirectory: 'Diretório de destino',
+            fileBatchPath: 'Definir diretórios de destino em lote',
+            fileApplyPath: 'Aplicar aos nós selecionados',
+            fileSelectedCount: '{0} itens selecionados',
+            fileSelectedTargets: '{0} nós selecionados',
+            fileSelectionHint:
+                'As pastas são copiadas por inteiro com o nome original, preservando a estrutura interna.',
+            fileRules:
+                'As regras de transferência existentes são mantidas: arquivos com o mesmo nome podem ser atualizados e os demais arquivos do diretório de destino são preservados.',
+            fileBatchSummary: 'Distribuir {0} itens para {1} nós de destino',
+            fileTaskHint:
+                'Após a confirmação, uma tarefa de distribuição será criada e poderá ser consultada no gerenciamento de tarefas.',
+            fileBatchConfirm:
+                'Verifique os nós e os caminhos de destino abaixo. Arquivos com o mesmo nome podem ser sobrescritos.',
+            fileTargetHint:
+                'Cada nó pode ter seu próprio diretório. Nós offline, com falha na verificação ou sem rsync não podem ser selecionados.',
+            fileChecking: 'Verificando',
+            fileCheckFailed: 'Falha na verificação',
+            fileRsyncMissing: 'rsync não instalado',
+            filePathRequired: 'Insira um caminho absoluto para o diretório de destino que comece com /.',
+            fileConflictHint:
+                'Estas origens têm nomes de destino iguais. Mantenha apenas uma origem por nome. A desmarcação se aplica a todos os nós de destino.',
+            fileDeselect: 'Desmarcar',
+            fileSourceChanged: 'O nó de origem foi alterado. Selecione os arquivos novamente.',
 
             image: 'Transferência de Imagens',
             imageBatchDesc:
@@ -8629,7 +8798,63 @@ const message = {
             unhealthyDeleteError:
                 'O status do nó de instalação está anormal, verifique a lista de nós e tente novamente!',
             noAvailableMasterVersion: 'Não há um modelo de instância primária disponível neste nó.',
-            appStoreOnly: "Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos.",
+            backups: 'Backups do cluster',
+            importBackup: 'Importar backup',
+            allClusters: 'Todos os clusters',
+            archivePassphrase: 'Senha do backup',
+            clusterUpgradeTarget: 'Versão de destino',
+            clusterUpgradeTargetHelp: 'As versões disponíveis são compatíveis com todos os membros do cluster.',
+            clusterUpgradeOrder: 'Ordem de atualização',
+            clusterUpgradeOrderHelp:
+                'Atualize os membros do tipo {0} um por vez e depois o do tipo {1}. Os membros que já estão na versão de destino serão ignorados.',
+            clusterUpgradeAtTarget: 'Na versão de destino',
+            legacyCluster: 'Cluster legado',
+            legacyClusterHelp:
+                'A manutenção de rotina continua disponível. Adicionar membros, gerenciar senhas, criar backups e atualizar requerem um novo cluster.',
+            noBackupEligibleClusters: 'Não há clusters elegíveis para criar um backup.',
+            clusterUpgradeStoppedReplica: 'Inicie a {0} e aguarde a replicação voltar ao normal antes de atualizar.',
+            noClusterUpgrade: 'Nenhuma versão de atualização compatível está disponível.',
+            clusterUpgradeLoadFailed: 'Não foi possível carregar os planos de atualização do cluster.',
+            clusterUpgradeStart: 'Iniciar atualização',
+            clusterUpgradeConfirm: 'Atualizar o cluster “{0}” para a versão {1}?',
+            clusterUpgradeWindow:
+                'As conexões com o banco de dados podem ser interrompidas brevemente durante a atualização.',
+            clusterUpgradeBackup: 'Fazer backup de {0} antes da atualização',
+            clusterUpgradeBackupHelp:
+                'O backup é criado e verificado antes da parada. Consulte-o em Backups do cluster.',
+            clusterUpgradePullImageHelp:
+                'Baixe a imagem de destino em cada nó antes da parada. Se desmarcar esta opção, cada nó precisará de uma imagem de destino local utilizável.',
+            clusterUpgradeDeleteImage: 'Excluir imagens antigas após uma atualização bem-sucedida',
+            clusterUpgradeDeleteImageHelp:
+                'Imagens referenciadas por contêineres ou compartilhadas com a versão de destino serão mantidas.',
+            restoreToNew: 'Restaurar em um novo cluster',
+            restoreTarget: 'Destino da restauração',
+            restoreToOriginal: 'Restaurar no cluster original',
+            upgradeRecoveryRequired: 'Recuperação necessária',
+            restoreUpgradeBackup: 'Restaurar backup anterior à atualização',
+            upgradeRecoveryBackupUnavailable:
+                'O backup desta atualização não foi encontrado. Consulte os backups existentes do cluster.',
+            upgradeRecoveryOriginalUnavailable:
+                'A atualização pode ter alterado os dados do cluster original. Restaure o backup como um novo cluster.',
+            restoreOriginalUnavailable: 'Este backup não tem um cluster original disponível para restauração.',
+            restoreOriginalWarning:
+                'As conexões com o banco serão interrompidas. O cluster original voltará ao estado do backup e as réplicas serão sincronizadas novamente.',
+            restoreOriginalConfirm: 'Digite o nome do cluster {0} para confirmar a sobrescrita.',
+            restoreCredentials:
+                'Informe as credenciais de administrador e de replicação que eram válidas no momento do backup. Para substituir as credenciais de replicação, informe um novo usuário e uma nova senha.',
+            restoreCredentialAtBackup: '{0} no momento do backup',
+            restoreSetNewAdminPassword: 'Definir uma nova senha de administrador',
+            restoreNewAdminPassword: 'Nova senha de administrador',
+            restoreReplaceReplicationCredentials: 'Substituir credenciais de replicação',
+            restoreNewReplicationUser: 'Novo usuário de replicação',
+            restoreNewReplicationPassword: 'Nova senha de replicação',
+            restoreRetryCredentials: 'Tentar atualizar as credenciais novamente',
+            restoreRetryCredentialsHelp:
+                'Os dados foram restaurados. Informe novamente as credenciais que você escolheu atualizar durante a restauração.',
+            archiveImportHint:
+                'Selecione um backup de cluster .tar.gz criado pela Alta Disponibilidade. Se estiver criptografado, insira a senha original.',
+            backupDataSize: 'Tamanho dos dados',
+            appStoreOnly: 'Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos.',
             noMatchingReplicaVersion:
                 'Este nó não tem um modelo de réplica com a mesma versão que a instância primária.',
             installNode: 'Servidor de implantação',
@@ -8639,6 +8864,18 @@ const message = {
             redisReplica: 'Réplica',
             replicaStatus: 'Detalhes da replicação',
             replicaStatusError: 'Não foi possível consultar a replicação',
+            replicaSource: 'Origem da replicação',
+            replicaDiagnostics: 'Detalhes do diagnóstico',
+            replicationReasons: {
+                instanceNotRunning: 'A instância não está em execução',
+                replicaNotConfigured: 'A replicação não está configurada para esta instância',
+                replicationThreadStopped: 'A thread de recepção ou de aplicação foi interrompida',
+                replicationThreadConnecting: 'Conectando à origem da replicação',
+                unexpectedRole: 'A instância está em execução como primária',
+                walReceiverAbsent: 'Nenhum processo receptor de WAL está em execução',
+                fullSyncInProgress: 'Uma sincronização completa está em andamento',
+                primaryLinkDown: 'A conexão com a origem da replicação foi interrompida',
+            },
             masterHostError: 'O endereço do primário não pode ser 127.0.0.1',
             emptyTitle: 'Nenhum cluster de {0} configurado',
             emptyDescription:
@@ -8655,6 +8892,19 @@ const message = {
             roleParameters: 'Parâmetros de {0}',
             parametersFailed: 'Não foi possível consultar os parâmetros',
             instanceParameters: 'Parâmetros da instância',
+            passwordManagement: 'Gerenciamento de senhas',
+            passwordRotate: 'Alterar senha de administrador',
+            passwordRepair: 'Reparar credenciais',
+            passwordRepairRequired:
+                'Não foi possível confirmar a última alteração de senha. Repare primeiro as credenciais.',
+            passwordOperationHelp:
+                'O sistema verificará as credenciais do banco de dados e o estado da replicação dos membros do cluster.',
+            passwordContainerRecreate:
+                'A aplicação das configurações de inicialização atualizadas pode recriar os contêineres dos membros do cluster e interromper brevemente as conexões com o banco de dados.',
+            passwordAffectedMembers: 'Membros afetados',
+            passwordCurrent: 'Senha atual de {0}',
+            passwordCheckFailed: 'Não foi possível verificar se o cluster aceita alterações de senha',
+            passwordTaskSubmitted: 'Tarefa de alteração de senha enviada',
             replicationParameters: 'Configuração da replicação de dados',
             replicationUserHelp:
                 'A base de dados de réplica usa esta conta para se conectar à base de dados principal e sincronizar os dados.',
@@ -8671,6 +8921,8 @@ const message = {
             removeRecord: 'Remover Registro',
             removeClusterRecordNotice: 'Esta ação removerá o registro do cluster.',
             removeMemberRecordNotice: 'Esta ação removerá o registro do membro.',
+            primaryRemovalBlocked:
+                'Primeiro, desinstale todas as instâncias do tipo “{0}” neste cluster. Se alguma instância não existir mais, remova seu registro.',
             taskAwaitingConfirmation: 'Aguardando confirmação do servidor',
             taskConfirmationNotice:
                 'Aguardando a confirmação da tarefa em {0}. Após o registro, consulte a Central de tarefas desse servidor ou os logs do cartão.',
@@ -8682,7 +8934,10 @@ const message = {
             primaryMissing: 'Não foi possível localizar o registro da instância principal.',
             replicaSourceAddress: 'Endereço de {0}',
             replicaSourcePort: 'Porta de {0}',
-            replicaSourceAddressHelp: 'Informe um endereço IP ou domínio acessível pelo servidor selecionado.',
+            replicaSourceAddressHelp:
+                'Informe um endereço IP ou nome de host acessível pelo servidor de implantação selecionado e a porta mapeada correspondente.',
+            replicaSourceContainerHelp:
+                'Use a porta interna com o nome do contêiner primário ou a porta mapeada com um endereço IP ou nome de host.',
             replicationState: {
                 pending: 'Pendente',
                 waitingForInstance: 'Aguardando a instância ficar pronta',

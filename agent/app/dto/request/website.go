@@ -213,6 +213,7 @@ type WebsiteHTTPSOp struct {
 	CertificatePath       string   `json:"certificatePath"`
 	ImportType            string   `json:"importType"`
 	HttpConfig            string   `json:"httpConfig"  validate:"oneof=HTTPSOnly HTTPAlso HTTPToHTTPS"`
+	HTTPSRedirectPort     *int     `json:"httpsRedirectPort" validate:"omitempty,min=1,max=65535"`
 	SSLProtocol           []string `json:"SSLProtocol"`
 	Algorithm             string   `json:"algorithm"`
 	Hsts                  bool     `json:"hsts"`
@@ -249,8 +250,9 @@ type WebsiteDefaultUpdate struct {
 }
 
 type WebsitePHPVersionReq struct {
-	WebsiteID uint `json:"websiteID" validate:"required"`
-	RuntimeID uint `json:"runtimeID"`
+	WebsiteID       uint `json:"websiteID" validate:"required"`
+	RuntimeID       uint `json:"runtimeID"`
+	CreateIndexFile bool `json:"createIndexFile"`
 }
 
 type WebsiteUpdateDir struct {
@@ -400,8 +402,9 @@ type ExecComposerReq struct {
 	TaskID     string `json:"taskID" validate:"required"`
 }
 
-// WebsiteBatchPHPVersionReq changes only existing PHP websites.
+// WebsiteBatchPHPVersionReq changes static and existing PHP websites.
 type WebsiteBatchPHPVersionReq struct {
-	IDs       []uint `json:"ids" validate:"required,min=1"`
-	RuntimeID uint   `json:"runtimeID" validate:"required"`
+	CreateIndexFile bool   `json:"createIndexFile"`
+	IDs             []uint `json:"ids" validate:"required,min=1"`
+	RuntimeID       uint   `json:"runtimeID" validate:"required"`
 }

@@ -36,7 +36,8 @@
                     <el-form-item :label="$t('app.version')" prop="version">
                         <el-input
                             v-if="clusterVersionLocked"
-                            :model-value="formData.version?.replace(/-slave$/, '') || ''"
+                            :model-value="formData.version?.replace(/-(master|slave)$/, '') || ''"
+                            :disabled="!restoringCluster"
                             readonly
                         />
                         <el-select
@@ -55,7 +56,11 @@
                         <el-text v-if="clusterVersionNotice" class="mt-1 w-full" type="warning" role="status">
                             {{ $t(clusterVersionNotice) }}
                         </el-text>
-                        <el-text v-else-if="clusterVersionLocked && formData.version" class="mt-1 w-full" type="info">
+                        <el-text
+                            v-else-if="clusterVersionLocked && !restoringCluster && formData.version"
+                            class="mt-1 w-full"
+                            type="info"
+                        >
                             {{ $t('xpack.cluster.versionLocked') }}
                         </el-text>
                     </el-form-item>
@@ -68,7 +73,57 @@
                         v-model:rules="formRules.params"
                         :fallback-descriptions="fallbackDescriptions"
                         :propStart="'params.'"
-                    />
+                    >
+                        <template v-if="restoreReplaceReplication" #REPLICATION_USER="{ form: params }">
+                            <el-form-item
+                                :label="$t('xpack.cluster.restoreNewReplicationUser')"
+                                prop="params.REPLICATION_USER"
+                            >
+                                <el-input v-model.trim="params.REPLICATION_USER" autocomplete="off" />
+                            </el-form-item>
+                        </template>
+                        <template v-if="restoreReplaceReplication" #REPLICATION_PASSWORD="{ form: params }">
+                            <el-form-item
+                                :label="$t('xpack.cluster.restoreNewReplicationPassword')"
+                                prop="params.REPLICATION_PASSWORD"
+                            >
+                                <el-input
+                                    v-model.trim="params.REPLICATION_PASSWORD"
+                                    type="password"
+                                    show-password
+                                    autocomplete="new-password"
+                                />
+                            </el-form-item>
+                        </template>
+                        <template v-if="hasReplicaSourceFields" #MASTER_HOST="{ form: params }">
+                            <el-form-item
+                                :label="$t('xpack.cluster.replicaSourceAddress', [primaryLabel])"
+                                prop="params.MASTER_HOST"
+                            >
+                                <el-input v-model.trim="params.MASTER_HOST" @change="updateReplicaSourcePort(params)" />
+                                <span class="input-help">
+                                    {{
+                                        $t(
+                                            replicaSource?.internal
+                                                ? 'xpack.cluster.replicaSourceContainerHelp'
+                                                : 'xpack.cluster.replicaSourceAddressHelp',
+                                        )
+                                    }}
+                                </span>
+                            </el-form-item>
+                            <el-form-item
+                                :label="$t('xpack.cluster.replicaSourcePort', [primaryLabel])"
+                                prop="params.MASTER_PORT"
+                            >
+                                <el-input
+                                    v-model.trim="params.MASTER_PORT"
+                                    inputmode="numeric"
+                                    @input="markReplicaPortEdited"
+                                />
+                            </el-form-item>
+                        </template>
+                        <template v-if="hasReplicaSourceFields" #MASTER_PORT />
+                    </Params>
                 </div>
             </component>
 
@@ -159,7 +214,7 @@
                         @update:nodes="formData.nodes = $event"
                     />
 
-                    <el-form-item prop="editCompose">
+                    <el-form-item v-if="!restoringCluster" prop="editCompose">
                         <el-checkbox v-model="formData.editCompose" :label="$t('app.editCompose')" size="large" />
                         <span class="input-help">{{ $t('app.editComposeHelper') }}</span>
                     </el-form-item>
@@ -180,12 +235,13 @@ import { getAppByKey, getAppDetail, getAppInstalledByID } from '@/api/modules/ap
 import { getAppStoreConfig } from '@/api/modules/setting';
 import { Rules, checkNumberRange } from '@/global/form-rules';
 import { FormInstance, FormRules } from 'element-plus';
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Params from '../params/index.vue';
 import { Container } from '@/api/interface/container';
 import CodemirrorPro from '@/components/codemirror-pro/index.vue';
 import { computeSizeFromMB } from '@/utils/size';
+import { getLabel } from '@/utils/app-store';
 import { loadResourceLimit } from '@/api/modules/container';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 const { isMaster, isOffline, isXpackOrEE } = useGlobalStore();
@@ -210,6 +266,7 @@ interface ClusterProps {
     loadReplicaSource?: () => Promise<App.ClusterReplicaSource>;
     role: 'master' | 'slave';
     excludedMasterVersions: readonly string[];
+    restoreVersion?: string;
 }
 interface Props {
     loading?: boolean;
@@ -218,6 +275,7 @@ interface Props {
     sectioned?: boolean;
     hideGpuConfig?: boolean;
     fallbackDescriptions?: Record<string, string>;
+    restoreReplaceReplication?: boolean;
 }
 
 const limits = ref<Container.ResourceLimit>({
@@ -249,11 +307,21 @@ const currentApp = ref<any>({});
 const appVersions = ref<string[]>([]);
 const clusterVersionNotice = ref('');
 const clusterVersionLocked = ref(false);
+const restoringCluster = ref(false);
 let clusterFormRequest = 0;
 const operateNode = ref();
 const env = ref();
 const primaryLabel = ref('');
 const replicaSource = ref<App.ClusterReplicaSource>();
+let replicaPortEdited = false;
+const hasReplicaSourceFields = computed(() => {
+    const fields = installParams.value?.formFields;
+    return (
+        env.value &&
+        fields?.some((field) => field.envKey === 'MASTER_HOST') &&
+        fields.some((field) => field.envKey === 'MASTER_PORT')
+    );
+});
 
 const formRules = ref<FormRules>({
     name: [Rules.appName],
@@ -345,7 +413,7 @@ const getVersionDetail = async (version: string) => {
         if (env.value) {
             installParams.value = addMasterParams(res.data.params);
         } else {
-            installParams.value = res.data.params;
+            installParams.value = prepareRestoreParams(res.data.params);
         }
         paramKey.value++;
         memoryRequired.value = res.data.memoryRequired;
@@ -353,6 +421,41 @@ const getVersionDetail = async (version: string) => {
         showParams.value = true;
     } catch (error) {}
 };
+
+const prepareRestoreParams = (params: App.AppParams) => {
+    if (
+        !params?.formFields ||
+        !restoringCluster.value ||
+        !['mysql-cluster', 'postgresql-cluster'].includes(currentApp.value.key)
+    ) {
+        return params;
+    }
+    const credentialKeys = ['PANEL_DB_ROOT_PASSWORD', 'REPLICATION_USER', 'REPLICATION_PASSWORD'];
+    const language = locale.value.toLowerCase();
+    return {
+        ...params,
+        formFields: params.formFields.map((field) => {
+            if (!field || !credentialKeys.includes(field.envKey)) return field;
+            const label = getLabel(field) || field.label?.en || field.envKey;
+            return {
+                ...field,
+                default: '',
+                random: false,
+                label: { ...field.label, [language]: t('xpack.cluster.restoreCredentialAtBackup', [label]) },
+            };
+        }),
+    };
+};
+
+watch(
+    () => props.restoreReplaceReplication,
+    () => {
+        const params = formData.value.params;
+        params.REPLICATION_USER = '';
+        params.REPLICATION_PASSWORD = '';
+        formRef.value?.clearValidate(['params.REPLICATION_USER', 'params.REPLICATION_PASSWORD']);
+    },
+);
 
 const getInstallAllowPort = async (node?: string) => {
     try {
@@ -392,6 +495,7 @@ const getMasterAppInstall = async (appInstallID: number, masterNode: string) => 
 const addMasterParams = (appParams: App.AppParams) => {
     const source = replicaSource.value;
     const language = locale.value.toLowerCase();
+    replicaPortEdited = false;
     for (const key in appParams.formFields) {
         const field = appParams.formFields[key];
         if (field?.envKey === 'MASTER_ROOT_PASSWORD') {
@@ -417,7 +521,7 @@ const addMasterParams = (appParams: App.AppParams) => {
             };
         }
         if (field?.envKey === 'MASTER_PORT') {
-            field.default = source ? String(source.port) : '';
+            field.default = String((source?.internal ? source.port : source?.mappedPort) || '');
             field.disabled = false;
             field.rule = 'paramPort';
             field.label = {
@@ -429,10 +533,24 @@ const addMasterParams = (appParams: App.AppParams) => {
     return appParams;
 };
 
+const markReplicaPortEdited = (value: string) => {
+    replicaPortEdited = Boolean(value.trim());
+};
+
+const updateReplicaSourcePort = (params: Record<string, unknown>) => {
+    const address = String(params.MASTER_HOST ?? '').trim();
+    const source = replicaSource.value;
+    if (!address || replicaPortEdited || (!source?.port && !source?.mappedPort)) return;
+    const usesContainer = source.internal && address.toLowerCase() === source.host.toLowerCase();
+    params.MASTER_PORT = String((usesContainer ? source.port : source.mappedPort) || '');
+    formRef.value?.clearValidate('params.MASTER_PORT');
+};
+
 const initClusterForm = async (config: ClusterProps) => {
     const request = ++clusterFormRequest;
     resetForm();
-    clusterVersionLocked.value = config.role === 'slave';
+    restoringCluster.value = Boolean(config.restoreVersion);
+    clusterVersionLocked.value = config.role === 'slave' || restoringCluster.value;
     appVersions.value = [];
     env.value = undefined;
     replicaSource.value = undefined;
@@ -457,7 +575,7 @@ const initClusterForm = async (config: ClusterProps) => {
 
     env.value = masterInstall?.env;
     replicaSource.value = source;
-    formData.value.allowPort = allowPort;
+    formData.value.allowPort = config.restoreVersion ? false : allowPort;
     currentApp.value = appResponse.data;
     const versions = appResponse.data.versions ?? [];
     if (config.role === 'slave') {
@@ -467,7 +585,9 @@ const initClusterForm = async (config: ClusterProps) => {
         const suffix = '-master';
         appVersions.value = versions.filter(
             (version) =>
-                version.endsWith(suffix) && !config.excludedMasterVersions.includes(version.slice(0, -suffix.length)),
+                version.endsWith(suffix) &&
+                !config.excludedMasterVersions.includes(version.slice(0, -suffix.length)) &&
+                (!config.restoreVersion || version === config.restoreVersion),
         );
     }
 
@@ -492,6 +612,7 @@ const resetForm = () => {
     Object.assign(formData.value, initFormData());
     clusterVersionNotice.value = '';
     clusterVersionLocked.value = false;
+    restoringCluster.value = false;
     isHostMode.value = false;
     memoryRequired.value = 0;
     gpuSupport.value = false;

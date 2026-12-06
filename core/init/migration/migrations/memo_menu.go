@@ -13,7 +13,7 @@ var AddMemoMenu = &gormigrate.Migration{
 	ID: "20261129-add-memo-menu",
 	Migrate: func(tx *gorm.DB) error {
 		if err := helper.AddMenu(dto.ShowMenu{
-			ID:       "78",
+			ID:       "79",
 			Disabled: false,
 			Title:    "home.memo",
 			IsShow:   true,

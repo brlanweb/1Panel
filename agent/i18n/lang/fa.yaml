@@ -117,6 +117,7 @@ ErrPortInOtherApp: 'پورت {{ .port }} قبلاً توسط برنامه {{ .ap
 ErrDbUserNotValid: 'نام کاربری/رمز عبور پایگاه داده مطابقت ندارد'
 ErrMysqlUserUsedByApps: 'این کاربر پایگاه داده توسط [{{ .detail }}] استفاده می‌شود و میزبان آن قابل تغییر نیست؛ همچنین نمی‌توان آن را حذف یا مجوزش را لغو کرد'
 ErrUpdateBuWebsite: 'برنامه به‌روزرسانی شد، اما به‌روزرسانی پیکربندی وب‌سایت ناموفق بود'
+ErrWebsitePathAuthConfig: "تنظیمات احراز هویت مسیرهای وب‌سایت را بررسی کنید: {{ .detail }}"
 Err1PanelNetworkFailed: 'ایجاد شبکه پیش‌فرض کانتینر ناموفق بود! {{ .detail }}'
 ErrFileParse: 'تجزیه فایل docker-compose برنامه ناموفق بود'
 ErrInstallDirNotFound: 'دایرکتوری نصب یافت نشد؛ از حذف اجباری استفاده کنید'
@@ -139,7 +140,8 @@ ErrGetCompose: 'خواندن docker-compose.yml ناموفق بود: {{ .detail 
 ErrComposeProjectNameParse: 'تجزیه نام پروژه از خروجی پیکربندی Docker Compose ناموفق بود: {{ .detail }}'
 ErrComposeProjectNameEmpty: 'نام پروژه از پیکربندی Docker Compose یا پوشه والد فایل قابل استخراج نیست. یک نام وارد کرده و دوباره تلاش کنید.'
 ErrComposeNameInvalid: 'نام پروژه Compose نامعتبر است: باید با حرف کوچک یا عدد شروع شود، فقط شامل حروف کوچک، اعداد، خط تیره و زیرخط باشد و ۱ تا ۲۵۶ نویسه داشته باشد.'
-ErrAppVersionUnavailable: 'این نسخه برنامه از سرویس راه دور حذف شده است. لطفاً نسخه دیگری را انتخاب کرده و دوباره تلاش کنید.'
+ErrAppVersionUnavailable: "این نسخه برنامه در دسترس نیست. لطفاً نسخه دیگری را انتخاب کنید و دوباره تلاش کنید."
+ErrInstalledVersionDetailMissing: "جزئیات نسخهٔ نصب‌شدهٔ {{ .name }} موجود نیست. فرم پارامترهای برنامه بارگیری نمی‌شود."
 ErrAIGatewayDatabaseTypeMismatch: 'AI Gateway فقط در همان نوع پایگاه داده (SQLite یا PostgreSQL) قابل ارتقا است.'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'نسخه پشتیبان AI Gateway و برنامه مقصد باید از یک نوع پایگاه داده (SQLite یا PostgreSQL) استفاده کنند.'
 ErrHermesUpgradeVersion: 'Hermes Agent فقط می‌تواند به نسخه جدیدتر و شناخته‌شده‌ای ارتقا یابد که تنظیمات ارتقا بین نسخه‌های اصلی اجازه می‌دهد. برای بازگشت به نسخه قدیمی، نسخه پشتیبان را بازیابی کنید.'
@@ -249,6 +251,8 @@ Set: 'تنظیمات'
 # گواهی SSL
 ErrSSLCannotDelete: 'گواهی {{ .name }} توسط یک وب‌سایت در حال استفاده است'
 ErrAccountCannotDelete: 'حساب به یک گواهی متصل است و قابل حذف نیست'
+ErrDnsRecordUnsupported: 'مدیریت رکورد DNS هنوز برای این ارائه‌دهنده پشتیبانی نمی‌شود'
+ErrDnsAccountNotFound: 'حساب ارائه‌دهنده DNS یافت نشد'
 ErrSSLApply: 'گواهی تمدید شد؛ بارگذاری مجدد OpenResty ناموفق بود'
 ErrEmailIsExist: 'ایمیل از قبل وجود دارد'
 ErrSSLKeyNotFound: 'فایل کلید خصوصی وجود ندارد'
@@ -693,6 +697,18 @@ FormatDiskErr: 'فرمت کردن ناموفق بود: {{ .err }}'
 MountDiskErr: 'اتصال ناموفق بود: {{ .err }}'
 XfsNotFound: 'xfs یافت نشد؛ ابتدا xfsprogs را نصب کنید'
 
+# مدیریت شبکه
+ErrNetworkPersistencePlatform: "تنظیمات پایدار شبکه فقط در گره‌های لینوکس پشتیبانی می‌شود."
+ErrNetworkPersistencePrivilege: "برای تنظیمات پایدار شبکه، 1Panel Agent باید با کاربر root و دسترسی مدیریت شبکه اجرا شود."
+ErrNetworkIPRoute2: "iproute2 را نصب یا به‌روزرسانی کنید و بررسی کنید که فرمان ip در دسترس باشد.{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkPrimaryAddress: "این نشانی IP اصلی دارای نشانی‌های ثانویه در همان زیرشبکه است. ابتدا نشانی‌های ثانویه را حذف کنید یا آن‌ها را با ابزارهای شبکه سیستم تنظیم کرده و دوباره تلاش کنید."
+ErrNetworkRouteReadOnly: "این مسیر فقط خواندنی است."
+ErrNetworkPersistenceConflict: "این نشانی یا مسیر از قبل وجود دارد یا با تنظیمات ذخیره‌شده تداخل دارد.{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkLoopbackReadOnly: "پیکربندی رابط حلقه بازگشت فقط خواندنی است."
+ErrNetworkPersistentSourceMissing: "هیچ پیکربندی پایدار سیستم با پشتیبانی برای رابط {{ .name }} یافت نشد. این رابط فقط خواندنی است."
+ErrNetworkVirtualBridgeReadOnly: "این رابط مجازی فقط خواندنی است و در بررسی دسترسی‌پذیری شرکت نمی‌کند."
+ErrNetworkDefaultRouteUnsupported: "این پیکربندی مسیر پیش‌فرض در حال حاضر در این سیستم پشتیبانی نمی‌شود."
+
 # ترمینال
 TerminalAIBlockedRiskyCommand: 'دستور پرخطر مسدود شد: {{ .command }}'
 TerminalAIThinking: 'هوش مصنوعی در حال فکر کردن است...'
@@ -759,6 +775,7 @@ ErrIPv6RACheckFailed: "فعال‌سازی هدایت IPv6 به دلیل عدم 
 ErrSSHPublicKey: "یک کلید عمومی SSH معتبر وارد کنید"
 ErrSSHPrivateKey: "کلید خصوصی SSH نامعتبر یا عبارت عبور نادرست است؛ کلیدهای رمزگذاری‌شده به عبارت عبور اصلی نیاز دارند"
 ErrSSHKeyMismatch: "کلید عمومی و خصوصی SSH مطابقت ندارند"
+ErrSSHPasswordAuth: "احراز هویت SSH با گذرواژه ناموفق بود. نام کاربری و گذرواژه را بررسی کنید و مطمئن شوید که میزبان مقصد اجازهٔ ورود با گذرواژه را می‌دهد."
 
 # ماشین مجازی
 ErrVMNotFound: "ماشین مجازی وجود ندارد"
@@ -851,7 +868,114 @@ ErrProxySubscription403: "The subscription server refused the request (HTTP 403)
 ErrProxySubscription401: "The subscription token was rejected (HTTP 401); the link may be expired or reset, copy it again from your provider"
 ErrProxySubscription429: "The subscription server is rate limiting (HTTP 429), try again later"
 
+ErrClusterDatabaseEnvironmentInvalid: "خواندن تنظیمات محیطی ذخیره‌شده برای نمونهٔ خوشه ممکن نبود."
+ErrClusterInstallDockerUnavailable: "اتصال به Docker ممکن نبود. بررسی کنید سرویس در حال اجرا باشد."
+ErrClusterInstallContainerInspect: "خواندن وضعیت کانتینر پایگاه دادهٔ {{ .name }} ممکن نبود."
+ErrClusterInstallDatabaseNotReady: "پایگاه داده بررسی آمادگی را با موفقیت نگذرانْد."
+ErrClusterInstallContainerStartup: "کانتینر پایگاه دادهٔ {{ .name }} پس از راه‌اندازی آماده نشد. گزارش‌های کانتینر را بررسی کنید."
 ErrClusterAppOnly: "این برنامه را در بخش دسترس‌پذیری بالای برنامه‌ها نصب و به‌روزرسانی کنید."
+ErrClusterUpgradeRequest: "درخواست ارتقای خوشه نامعتبر است."
+ErrClusterUpgradeMember: "برای ارتقا، عضو خوشه باید در حال اجرا باشد."
+ErrClusterUpgradeMultipleContainers: "ارتقای عضو خوشه‌ای که چند کانتینر دارد پشتیبانی نمی‌شود."
+ErrClusterUpgradeRuntime: "نسخه، نقش یا شناسهٔ تکثیر پایگاه دادهٔ در حال اجرا تأیید نشد."
+ErrClusterUpgradeReplicaNotReady: "تکثیر در {{ .name }} هنوز آماده نیست. پس از عادی شدن وضعیت تکثیر دوباره تلاش کنید."
+ErrClusterReplicaStatusRead: "وضعیت تکثیر پایگاه داده قابل خواندن نیست. وضعیت و تنظیمات اتصال رونوشت را بررسی کنید."
+ErrClusterUpgradeLayout: "پیکربندی ارتقا با کانتینر در حال اجرا مطابقت ندارد. فایل Compose، درگاه‌ها، نقاط اتصال داده و شبکه را بررسی کنید."
+ErrClusterUpgradePersistence: "ماندگاری داده‌های نمونهٔ اصلی Redis آماده نیست. پیش از تلاش دوباره، تنظیمات ماندگاری و وضعیت دیسک را بررسی کنید."
+ErrClusterUpgradeRecoveryRequired: "ممکن است داده‌های عضو خوشه در جریان ارتقای ناموفق تغییر کرده باشند. پیش از ازسرگیری سرویس، نسخهٔ پشتیبان تأییدشده را به‌عنوان خوشه‌ای جدید بازیابی کنید."
+ErrClusterUpgradeTarget: "نسخهٔ عضو خوشه تغییر کرده یا نسخهٔ مقصد دیگر برای ارتقا مناسب نیست. برنامهٔ ارتقا را تازه‌سازی کنید."
+ErrClusterUpgradeImageCleanup: "ارتقا انجام شد، اما حذف ایمیج قدیمی {{ .name }} ممکن نبود."
+ErrClusterUpgradeImageProbe: "تأیید نسخهٔ {{ .engine }} در تصویر مقصد {{ .image }} ممکن نشد. تصویر و الگوی برنامه را بررسی کنید."
+ErrClusterUpgradeImageVersion: "تصویر مقصد {{ .image }} حاوی نسخهٔ {{ .engine }} {{ .actual }} است، اما ارتقا به {{ .expected }} نیاز دارد. الگوی برنامه را بررسی کنید."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose نمی‌تواند برنامه را فقط با تصویر محلی تأییدشده راه‌اندازی کند. Docker Compose را به‌روزرسانی کنید یا از برچسب ثابت تصویر استفاده کنید."
+ErrClusterArchivePassphraseRequired: "گذرواژهٔ نسخهٔ پشتیبان را وارد کنید."
+ErrClusterArchiveFormat: "قالب این فایل نسخهٔ پشتیبان خوشه پشتیبانی نمی‌شود."
+ErrClusterArchiveTruncated: "فایل نسخهٔ پشتیبان خوشه ناقص است."
+ErrClusterArchiveAuthentication: "گذرواژهٔ نسخهٔ پشتیبان نادرست است یا فایل نسخهٔ پشتیبان خوشه خراب شده است."
+ErrClusterArchiveEncryption: "رمزگذاری یا رمزگشایی پشتیبان خوشه ممکن نیست. OpenSSL را در سرور بررسی کنید."
+ErrClusterArchiveTrailingData: "پس از پایان فایل نسخهٔ پشتیبان خوشه داده‌های غیرمنتظره‌ای وجود دارد."
+ErrClusterArchiveManifest: "فرادادهٔ نسخهٔ پشتیبان خوشه نامعتبر است."
+ErrClusterArchiveManifestTooLarge: "فرادادهٔ نسخهٔ پشتیبان خوشه بیش از حد بزرگ است."
+ErrClusterArchiveInvalid: "ساختار فایل نسخهٔ پشتیبان خوشه نامعتبر است."
+ErrClusterArchivePayload: "داده‌های نسخهٔ پشتیبان با فرادادهٔ نسخهٔ پشتیبان خوشه مطابقت ندارند."
+ErrClusterArchiveChecksum: "مقدار چک‌سام داده‌های نسخهٔ پشتیبان خوشه مطابقت ندارد."
+ErrClusterArchiveImportHeader: "سرآیند درخواست وارد کردن نسخهٔ پشتیبان خوشه نامعتبر است."
+ErrClusterBackupID: "شناسهٔ نسخهٔ پشتیبان خوشه نامعتبر است."
+ErrClusterBackupEngineMismatch: "موتور پایگاه دادهٔ نسخهٔ پشتیبان با برنامهٔ انتخاب‌شده مطابقت ندارد."
+ErrClusterBackupSelectFile: "یک فایل پشتیبان خوشه با پسوند ‎.tar.gz انتخاب کنید."
+ErrClusterBackupFileInaccessible: "فایل پشتیبان خوشه در دسترس نیست."
+ErrClusterBackupRegularFile: "نسخهٔ پشتیبان خوشه باید یک فایل عادی باشد."
+ErrClusterBackupFileChanged: "فایل پشتیبان خوشه تغییر کرده است. دوباره آن را انتخاب کنید."
+ErrClusterBackupNotPrimary: "نمونهٔ انتخاب‌شده، نمونهٔ اصلی خوشهٔ دسترس‌پذیری بالا نیست."
+ErrClusterBackupContainerUnavailable: "کانتینر پایگاه داده در دسترس نیست."
+ErrClusterBackupMySQLInnoDB: "پشتیبان‌گیری آنلاین MySQL مستلزم استفاده از InnoDB در همهٔ جدول‌های کاربران است."
+ErrClusterBackupPostgresRecovery: "نمونهٔ PostgreSQL در حالت بازیابی است."
+ErrClusterBackupPostgresTablespaces: "پشتیبان‌گیری از خوشهٔ PostgreSQL فقط از فضاهای جدولی پیش‌فرض پشتیبانی می‌کند."
+ErrClusterBackupPostgresReplicationCredentials: "اطلاعات احراز هویت تکثیر PostgreSQL در دسترس نیست."
+ErrClusterBackupRedisNotPrimary: "نمونهٔ Redis اصلی نیست."
+ErrClusterBackupRedisVersion: "نسخهٔ Redis قابل تشخیص نیست."
+ErrClusterBackupUnsupportedEngine: "این موتور پایگاه داده از پشتیبان‌گیری خوشه پشتیبانی نمی‌کند."
+ErrClusterCommandFailed: "اجرای {{ .name }} ناموفق بود"
+ErrClusterPasswordRequestInvalid: "درخواست تغییر رمز عبور خوشه نامعتبر است."
+ErrClusterPasswordMemberUnavailable: "عضو پایگاه داده تغییر کرده یا کانتینر آن در حال اجرا نیست."
+ErrClusterPasswordConfiguration: "تطابق تنظیمات راه‌اندازی با پایگاه دادهٔ در حال اجرا تأیید نشد."
+ErrClusterPasswordPortBindings: "درگاه‌های منتشرشدهٔ کانتینر در حال اجرا با پیکربندی ذخیره‌شده مطابقت ندارند. پیش از تلاش دوباره، نگاشت درگاه‌ها را همگام کنید."
+ErrClusterPasswordSourceMismatch: "منبع تکثیر عضو پایگاه داده با منبع مورد انتظار متفاوت است."
+ErrClusterPasswordApply: "اعمال یا تأیید تغییر اطلاعات ورود پایگاه داده ممکن نشد."
+ErrClusterPasswordUnconfirmed: "نتیجه تغییر رمز عبور پایگاه داده تأیید نشد. وضعیت نمونهٔ مربوط را بررسی کنید."
+ErrClusterPasswordSave: "ذخیرهٔ اطلاعات ورود تأییدشدهٔ پایگاه داده ممکن نشد."
+ErrClusterPasswordAuthentication: "احراز هویت در عضو پایگاه داده ناموفق بود."
+ErrClusterPasswordAuthenticationNotEnforced: "اتصال محلی پایگاه داده به احراز هویت با رمز عبور نیاز ندارد."
+ErrClusterPasswordReplicationUnhealthy: "پیش از به‌روزرسانی یا تعمیر اطلاعات ورود، سلامت تکثیر را بررسی کنید."
+ErrClusterPasswordReplicaSourceUnavailable: "اتصال به نمونهٔ اصلی Redis این رونوشت برقرار نشد. نشانی، درگاه و شبکهٔ منبع تکثیر را بررسی کنید."
+ErrClusterPasswordReplicaSourceAuthentication: "نمونهٔ اصلی Redis اطلاعات ورود به فرایند تکثیر را رد کرد."
+ErrClusterPasswordMySQLAccounts: "حساب‌های root در MySQL متفاوت‌اند یا در دسترس نیستند."
+ErrClusterPasswordMySQLNotWritable: "سرور اصلی MySQL باید امکان نوشتن و ثبت باینری فعال داشته باشد."
+ErrClusterPasswordRedisPersistence: "ماندگاری Redis در دسترس نیست یا تنظیمات را نمی‌توان با ایمنی اعمال کرد."
+ErrClusterRestoreCatalogInstance: "بازیابی در یک خوشهٔ جدید به نمونه‌ای جدید نیاز دارد که از الگوی فهرست برنامه‌ها ایجاد شده باشد."
+ErrClusterRestorePrimaryTemplate: "بازیابی به همان الگوی نمونهٔ اصلی که در نسخهٔ پشتیبان ثبت شده است نیاز دارد."
+ErrClusterRestoreUnsupportedEngine: "این موتور پایگاه داده از بازیابی خوشه پشتیبانی نمی‌کند."
+ErrClusterRestoreRedisSnapshot: "تصویر لحظه‌ای Redis نامعتبر است."
+ErrClusterRestorePostgresMajorVersion: "نسخهٔ اصلی داده‌های PostgreSQL با نسخهٔ پشتیبان مطابقت ندارد."
+ErrClusterRestoreSingleContainer: "بازیابی به نمونه‌ای با تنها یک کانتینر پایگاه داده نیاز دارد."
+ErrClusterRestoreCatalogDataMount: "بازیابی به اتصال دادهٔ تعریف‌شده در الگوی فهرست برنامه‌ها نیاز دارد."
+ErrClusterRestoreDataDirectoryNotEmpty: "دایرکتوری دادهٔ مقصد برای بازیابی خالی نیست."
+ErrClusterRestorePostgresUnsafePath: "نسخهٔ پشتیبان PostgreSQL حاوی مسیر ناامن است."
+ErrClusterRestorePostgresFileType: "نسخهٔ پشتیبان PostgreSQL حاوی پیوند یا نوع فایل پشتیبانی‌نشده است."
+ErrClusterRestoreRedisCatalogPersistence: "بازیابی Redis به تنظیمات ماندگاری داده از الگوی فهرست برنامه‌ها نیاز دارد."
+ErrClusterRestoreRedisCatalogRDB: "بازیابی تصویر لحظه‌ای Redis به تنظیمات RDB از الگوی فهرست برنامه‌ها نیاز دارد."
+ErrClusterRestoreMySQLCredentials: "اعتبارسنجی اطلاعات ورود مدیر MySQL بازیابی‌شده انجام نشد. از اطلاعات ورود معتبر در زمان ایجاد نسخهٔ پشتیبان استفاده کنید."
+ErrClusterRestoreCredentialsInvalid: "تنظیمات اطلاعات ورود برای بازیابی نامعتبر است."
+ErrClusterRestoreCredentialsPending: "داده‌های نسخهٔ پشتیبان بازیابی شده‌اند. به‌روزرسانی اطلاعات ورود در انتظار انجام است."
+ErrClusterRestoreCredentialsNotPending: "برای این بازیابی هیچ به‌روزرسانی در انتظاری برای اطلاعات ورود وجود ندارد."
+ErrClusterRestoreReplicationCredentials: "اعمال یا اعتبارسنجی اطلاعات ورود تکثیر ممکن نبود."
+ErrClusterRestoreEngineVersion: "نسخهٔ {{ .current }} موتور پایگاه داده با نسخهٔ {{ .expected }} نسخهٔ پشتیبان مطابقت ندارد."
+ErrClusterRestoreDatabaseNotReady: "پایگاه دادهٔ بازیابی‌شده آماده نشد"
+ErrClusterRestoreOriginalRequest: "درخواست بازیابی در خوشهٔ اصلی نامعتبر است."
+ErrClusterRestoreMemberVersionChanged: "نسخهٔ عضو خوشه پیش از بازیابی تغییر کرده است."
+ErrClusterRestoreMemberChanged: "عضو خوشه پیش از بازیابی تغییر کرده است."
+ErrClusterRestoreMemberBusy: "وظیفهٔ بازیابی دیگری در حال استفاده از این عضو خوشه است."
+ErrClusterRestoreMemberState: "وضعیت فعلی بازیابی عضو خوشه اجازهٔ این عملیات را نمی‌دهد."
+ErrClusterRestoreRollbackRequiresReview: "ممکن است داده‌های بازیابی‌شده تغییر کرده باشند. بازگشت خودکار مسدود شده و داده‌های قبلی حفظ شده‌اند."
+ErrClusterRestoreOriginalAction: "عملیات بازیابی در خوشهٔ اصلی نامعتبر است."
+ErrClusterRestoreDataMountDirectory: "مسیر اتصال داده‌های خوشه باید یک پوشه باشد."
+ErrClusterRestoreMemberRoleMismatch: "نقش همانندسازی پیکربندی‌شده در کانتینر پایگاه داده با نقش ثبت‌شده برای این عضو مطابقت ندارد."
+ErrClusterRestoreOriginalCatalogMounts: "بازیابی در خوشهٔ اصلی به اتصال‌های پایگاه دادهٔ تعریف‌شده در الگوی برنامه نیاز دارد."
+ErrClusterRestoreDataMountUnavailable: "محل اتصال داده‌های پایگاه داده وجود ندارد یا قابل نوشتن نیست."
+ErrClusterRestoreOriginalTemplateVersion: "نسخهٔ پشتیبان با الگوی برنامه یا نسخهٔ موتور پایگاه دادهٔ خوشهٔ اصلی مطابقت ندارد."
+ErrClusterRestoreValidationContainer: "کانتینر اعتبارسنجی بازیابی با وظیفهٔ بازیابی فعلی مطابقت ندارد."
+ErrClusterRestoreDataOwnership: "خواندن مالک و گروه داده‌های پایگاه داده ممکن نیست."
+ErrClusterRestoreConfigFileType: "پیکربندی پایگاه داده دارای پیوند یا فایل ویژه است."
+ErrClusterRestoreRedisActiveRDB: "برای بازیابی اسنپ‌شات Redis، نمونهٔ در حال اجرا باید از تنظیمات RDB سازگار استفاده کند."
+ErrClusterRestoreDataDirectoryMismatch: "پایگاه دادهٔ در حال اجرا از پوشهٔ دادهٔ مشخص‌شده در الگوی برنامه استفاده نمی‌کند."
+ErrClusterRestoreReplicaNotReady: "نسخهٔ همتای بازیابی‌شده آماده نشد"
+ErrClusterRestoreDataPathDirectory: "مسیر داده‌های بازیابی باید یک پوشه باشد."
+ErrClusterRestoreOriginalDataUnavailable: "پوشهٔ دادهٔ خوشهٔ اصلی وجود ندارد."
+ErrClusterRestoreDataDirectoryChanged: "پوشهٔ دادهٔ خوشه در زمان بازیابی تغییر کرد."
+ErrClusterRestoreDataReplacementIncomplete: "جایگزینی داده‌های خوشه تکمیل نشد."
+ErrClusterRestoreRollbackDirectoryChanged: "پوشهٔ دادهٔ خوشه در زمان بازگردانی عملیات بازیابی تغییر کرد."
+TaskClusterRestoreCredentials: "پیکربندی اطلاعات ورود برای بازیابی"
+ErrRedisAOFRestoreUnavailable: "بازیابی AOF برای این نسخه Redis در دسترس نیست."
 
 # Scheduled task website selection
 ErrCronjobWebsiteSelection: "انتخاب وب‌سایت نامعتبر است: {{ .value }}"
@@ -864,3 +988,10 @@ ErrCronjobWebsiteGroupMissing: "گروه وب‌سایت «{{ .group }}» وجو
 CronjobWebsiteGroupFallback: "{{ .name }}: گروه وب‌سایت «{{ .group }}» وجود ندارد؛ به‌صورت فهرست ثابت وب‌سایت‌ها وارد شد و دیگر تغییرات گروه را دنبال نمی‌کند"
 CronjobWebsiteMissing: "{{ .name }}: وب‌سایت‌های زیر یافت نشدند: {{ .website }}"
 ErrCronjobWebsiteImportEmpty: "هیچ‌یک از گروه‌ها یا وب‌سایت‌های انتخاب‌شده یافت نشد"
+
+ProxyCacheClear: "پاک‌سازی کش پراکسی معکوس"
+ProxyCacheEmpty: "چیزی برای پاک‌سازی وجود ندارد"
+ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پاک‌سازی: {{ .skipped }}، ناموفق: {{ .failed }}"
+ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
+
+PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'

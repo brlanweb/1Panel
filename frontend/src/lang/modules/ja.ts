@@ -265,6 +265,8 @@ const message = {
             uninstallSuccess: 'アンインストール成功',
         },
         login: {
+            imageLoadError: '画像を読み込めませんでした',
+            imageLoadErrorHint: '考えられる原因：ネットワーク接続の問題、画像の不在、または未対応の形式。',
             username: 'ユーザー名',
             password: 'パスワード',
             passkey: 'パスキーでログイン',
@@ -349,6 +351,7 @@ const message = {
             authBasicPassword: '英字、数字、一般的な特殊文字をサポート、長さ1-72',
             length128Err: '長さは128文字を超えることはできません',
             maxLength: '長さは {0} 文字を超えることはできません',
+            maxBytes: '長さは {0} バイト以内にしてください',
             vmName: '英字、数字、"."、"-"、"_"を使用できます。長さは1～64文字で、英字または数字で始める必要があります。',
             vmNetwork:
                 '英字、数字、"."、":"、"-"、"_"を使用できます。長さは1～64文字で、英字または数字で始める必要があります。',
@@ -468,6 +471,7 @@ const message = {
         ssh: 'SSH設定',
         firewall: 'ファイアウォール',
         ssl: '証明書|証明書',
+        dnsRecord: 'DNS管理',
         database: 'データベース|データベース',
         aiTools: 'AI',
         mcp: 'MCP 管理',
@@ -882,7 +886,6 @@ const message = {
                 'ユーザー名には英数字、ドット、アンダースコア、ハイフンを使用できます。パスワードは12文字以上で、前後の空白や改行を含めないでください。',
             octopAuthHelper:
                 'パスワードは英字と数字を含む8文字以上とし、よく使われるパスワードを避けてください。初期化時に拒否された場合は、アプリのログで設定手順を確認してください。',
-            initialCredentials: '初期ログイン情報です。アプリ内で変更した場合は現在のパスワードを使用してください。',
             nativeAgentAccessUnavailable:
                 '既存のインストールに対応する HTTPS アクセス先またはポートがありません。アプリの設定を確認してください。',
             agent: 'エージェント',
@@ -1290,6 +1293,11 @@ const message = {
                 'フォームが変更されています。Compose を再生成すると手動の編集内容が上書きされます。続行しますか？',
             deploymentNameHelper:
                 'アプリのインスタンス名です。インストール先ディレクトリに使用され、作成後は変更できません。表示名を変更するには別名を設定してください。',
+            shmSize: '共有メモリサイズ',
+            shmSizeHelper: 'vLLM のワーカープロセスがデータを共有する /dev/shm の容量上限を設定します。空欄にすると Docker の既定値を使用します。',
+            shmSizeUnavailable: 'この IPC モードでは共有メモリサイズを個別に設定できません。',
+            shmSizeInvalid: '有効な正のサイズを入力してください。',
+            hostSharedMemory: 'ホストの共有メモリを使用',
             deploymentAlias: 'インスタンスの別名',
             deploymentAliasHelper:
                 '一覧表示用の任意の別名です。空欄の場合はインスタンス名を表示します。別名を変更してもサービスは再起動されません。',
@@ -1352,11 +1360,12 @@ const message = {
             standardImage: '標準イメージ',
             customImage: 'カスタムイメージ',
             vllmVersionHelper: {
+                qwen4: 'Qwen4 シリーズのモデルを実行するための vLLM 公式コミュニティイメージです。',
                 qwen38: 'NVIDIA GB10 2台向けのカスタム版で、Qwen3.8-Flash-Next-NVFP4 向けに最適化されています。',
-                ascend: 'Ascend A2 シリーズ向けの Ascend 公式標準版です。',
-                ascendA3: 'Ascend A3 シリーズ向けの Ascend 公式 A3 版です。',
-                ascendA5: '950DT 向けの Ascend 公式 A5 版です。',
-                ascend310P: 'Atlas 300I DUO および Atlas 200I Pro 向けの Ascend 公式 310P 版です。',
+                ascend: '910B (A2) 向けの Ascend 公式イメージです。',
+                ascendA3: '910C (A3) 向けの Ascend 公式イメージです。',
+                ascendA5: '950DT (A5) 向けの Ascend 公式イメージです。',
+                ascend310P: '310P (Atlas 300I Duo / Atlas 200I Pro) 向けの Ascend 公式イメージです。',
                 default:
                     'vLLM 公式コミュニティの標準版。CUDA 13.0 を使用し、新しいドライバーと新しい GPU アーキテクチャに対応します。',
                 rtxPro5000:
@@ -2401,9 +2410,11 @@ const message = {
         requireIdle: '開始前にサービスのアイドル状態を確認',
         requireIdleHelp:
             'ウォームアップと負荷テストの前に /metrics を一度確認します。サービスが処理中、またはアイドル状態を確認できない場合は停止します。テスト中の他のトラフィックは防げません。',
-        trustRemoteCode: 'リモートコードを信頼',
+        trustRemoteCode: 'トークナイザー付属のコードの実行を許可',
         trustRemoteCodeHelp:
-            'モデルリポジトリのカスタムトークナイザーコードをベンチマークコンテナー内で実行します。必要な場合に、信頼できる提供元に対してのみ有効にしてください。',
+            '一部のトークナイザーは、読み込み時に付属のコードを実行する必要があります。提供元を信頼できる場合のみ有効にしてください。',
+        trustRemoteCodeConfirm:
+            'トークナイザー付属のコードの実行は無効です。選択したトークナイザーにこのコードが必要な場合、ベンチマークは開始時に失敗します。続行しますか？',
         tokenizerModes: { auto: '自動（推奨）', slow: '低速トークナイザー', mistral: 'Mistral 専用' },
         quickDescription: '単一リクエストで接続と測定処理を確認します。',
         regularDescription: '短・中・長の負荷で日常的な性能テストを行います。',
@@ -2469,7 +2480,7 @@ const message = {
         imageMissing: '必要なイメージが見つかりません。イメージ管理で {image} を取得してください。',
         imageReady: 'Benchmark イメージの準備ができました。ベンチマークを作成できます。',
         imageHelp:
-            'Benchmark イメージは負荷テストクライアントを実行し、選択したモデルサービスにリクエストを送信します。',
+            'このイメージから専用のコンテナーを作成し、選択したモデルサービスにテストリクエストを送信してベンチマークを実行します。',
         mainNodeHelp:
             'ベンチマークはメインノードで実行されます。イメージとトークナイザーをメインノードで準備してください。',
         goImages: 'イメージ管理へ',
@@ -3154,11 +3165,15 @@ const message = {
         exportOptionsFailed: '次の指標のデバイス一覧を読み込めませんでした。再読み込みして再試行してください: {0}',
         selectMetrics: 'エクスポートする指標を 1 つ以上選択してください',
         selectTimeRange: 'エクスポートする期間を選択してください',
+        exportProgress: '{0} までのデータを取得しました',
+        exportCancelled: 'エクスポートをキャンセルしました',
+        exportFailed:
+            '{0} 以降のデータの取得が再試行後も失敗したため、エクスポートを中止しました。ネットワークを確認するか、期間を短くして再試行してください。',
     },
     terminal: {
         passwordless: 'パスワードレス',
         bootstrapAuth: '初回認証（任意）',
-        passwordlessSetupHelper: '接続テスト時にパスワードレス接続を設定し、確認します。',
+        passwordlessSetupHelper: '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
 
         showTerminalButton: 'ターミナルへのショートカット',
         showTerminalButtonHelper: '有効にすると、ページの右下にターミナルへのショートカットボタンが表示されます。',
@@ -4640,13 +4655,15 @@ const message = {
         installAllowPort: 'アプリインストール時に外部アクセスを既定で有効化',
         noAppHelper: 'アプリケーションが検出されませんでした。タスクセンターでアプリストアの同期ログを確認してください',
         isEdirWarn: 'docker-compose.yml ファイルの変更が検出されました。差分を確認してください。',
+        currentTemplateUnavailable:
+            'インストール済みバージョンのテンプレートは公開を終了したため、現在の設定が変更されているか確認できません。アップグレードする前に、現在の設定と更新先バージョンの差分を確認してください。',
     },
     website: {
         batchPHP: 'PHP バージョンを切り替え',
         batchPHPHelper:
-            'PHP サイトのみ変更します。他のサイトはスキップされます。ローカル PHP 環境はサポートされていません。',
-        batchPHPCount: '選択したサイト: {0}、PHP サイト: {1}、その他: {2}。',
-        notPHP: 'PHP サイトではありません',
+            '静的サイトと PHP サイトのみ変更します。他のサイトはスキップされます。ローカル PHP 環境はサポートされていません。',
+        batchPHPCount: '選択したサイト: {0}、静的または PHP サイト: {1}、その他: {2}。',
+        notPHP: '静的サイトまたは PHP サイトではありません',
         localPHP: 'ローカル PHP 環境はサポートされていません',
         samePHP: '既に対象の PHP 環境を使用しています',
         batchPHPResult: '処理結果',
@@ -4712,6 +4729,24 @@ const message = {
         deploySSLHelper: '証明書を展開しますか？',
         ssl: '証明書|証明書',
         dnsAccountManage: 'DNSプロバイダー',
+        dnsRecordManage: 'DNS管理',
+        dnsRecordAccount: 'DNSプロバイダー',
+        dnsRecordZone: 'ドメイン',
+        dnsRecordHost: 'ホスト',
+        dnsRecordValue: '値',
+        dnsRecordTTL: 'TTL（秒）',
+        dnsRecordPriority: '優先度',
+        dnsRecordProxied: 'プロキシ',
+        dnsRecordRemark: '備考',
+        dnsRecordCreate: 'レコードを追加',
+        dnsRecordNoAccount:
+            '対応するDNSプロバイダーが見つかりません。先に Cloudflare、AliYun、AWS Route53、TencentCloud のいずれかを追加してください。',
+        dnsRecordHostHelper: 'ルートドメインには @ を使用',
+        dnsRecordUseIP: 'IPを使用',
+        dnsRecordUseIPMismatch: 'システムアドレス「{0}」はこのレコードタイプの有効なIPではありません。',
+        dnsRecordUseIPEmpty: 'サーバーIPが設定されていません。先にパネル設定で設定してください。',
+        dnsRecordValueHelper: 'Route 53 では複数の値を別々の行に入力してください',
+        dnsRecordCfTTLHelper: '0 または 1 は自動を意味します',
         renewSSL: '更新します',
         renewHelper: '必ず証明書を更新しますか？',
         renewSuccess: '更新証明書',
@@ -4778,6 +4813,9 @@ const message = {
         privateKey: 'キー（キー）',
         certificate: '証明書（PEM形式）',
         HTTPConfig: 'HTTPオプション',
+        HTTPSRedirectPort: 'HTTPS リダイレクトポート',
+        HTTPSRedirectPortCustom: 'カスタム',
+        HTTPSRedirectPortManualHelper: 'このリダイレクトルールは手動で編集されたか管理外のため、変更できません。',
         HTTPSOnly: 'HTTP要求をブロックします',
         HTTPToHTTPS: 'HTTPSにリダイレクトします',
         HTTPAlso: '直接HTTPリクエストを許可します',
@@ -4975,6 +5013,9 @@ const message = {
         failTimeoutHelper:
             'サーバーのヘルスチェックの時間ウィンドウの長さ。この期間内に累積障害回数がしきい値に達すると、サーバーは一時的に削除され、同じ時間経過後に再試行されます。デフォルト 10 秒',
         staticChangePHPHelper: '現在は静的ウェブサイトですが、PHPウェブサイトに切り替えることができます。',
+        createDefaultIndex: 'デフォルトの {0} ファイルを作成',
+        createDefaultIndexHelper:
+            'サイトのルートディレクトリに該当ファイルが存在しない場合のみ、デフォルトページ設定の内容で作成されます。',
         proxyCache: 'リバースプロキシキャッシュ',
         cacheLimit: 'キャッシュスペース制限',
         shareCache: 'キャッシュカウントメモリサイズ',
@@ -5104,6 +5145,8 @@ const message = {
         status: '現在のステータス',
         configResource: '構成',
         saveAndReload: '保存してリロードします',
+        batchClearProxyCacheWarn:
+            '選択した {0} 件のサイトのリバースプロキシキャッシュを消去しますか？ キャッシュされていたコンテンツへの次のリクエストはオリジンサーバーに送られます。',
         clearProxyCache: '逆プロキシキャッシュをきれいにします',
         clearProxyCacheWarn:
             'キャッシュで構成されたすべてのWebサイトが影響を受け、「OpenResty」が再起動されます。続けたいですか？',
@@ -5140,14 +5183,25 @@ const message = {
             'コンパイル前に実行するスクリプト、通常はモジュールソースコードのダウンロード、依存関係のインストールなど',
         buildHelper:
             '動的モジュールはビルド後に設定から読み込まれます。静的モジュールは引き続き OpenResty を再ビルドします。',
-        defaultHttps: 'HTTPS 改ざん防止',
+        defaultHttps: 'HTTPS',
+        defaultHttpsStatus: '改ざん防止ステータス',
         defaultHttpsHelper1: 'これを有効にすると、HTTPS 改ざん問題を解決できます。',
         sslRejectHandshake: 'デフォルト SSL ハンドシェイクを拒否',
         sslRejectHandshakeHelper:
             '有効にすると証明書の漏洩を防げますが、デフォルト Web サイトを設定するとこの設定は無効になります',
+        httpsRedirectCustomPort: 'カスタムポートでリダイレクト',
+        httpsRedirectCustomPortHelper:
+            '有効にすると、HTTP から HTTPS へのリダイレクトでカスタム HTTPS ポートを使用します。',
     },
     ssl: {
-        caUploadHelp: 'Upload the downloaded ZIP containing ca.crt and ca.key (up to 10 MB).',
+        syncDir: '同期ディレクトリ',
+        syncDirHelp:
+            '対象ノードのディレクトリを絶対パスで入力してください。すべての対象ノードで同じディレクトリを使用します。',
+        syncDirSingleCert: 'ファイルの上書きを防ぐため、ディレクトリを指定する場合は証明書を1つだけ選択してください。',
+        syncDirAbsolute: '同期ディレクトリは絶対パスで指定してください。',
+
+        caUploadHelp:
+            'ca.crt と ca.key を含む、ダウンロードした ZIP ファイルをアップロードしてください（最大 10 MB）。',
         deleteConfirm: '以下の証明書を削除します。ACME 証明書は自動的に失効されます。続行しますか？',
         deleteAndRevoke: '削除して失効',
         create: 'リクエスト',
@@ -5513,7 +5567,7 @@ const message = {
         runScript: 'スクリプトを実行します',
         runScriptHelper: '起動コマンドリストは、ソースディレクトリのpackage.jsonファイルから解析されます。',
         open: '開ける',
-        operatorHelper: '{0}操作は、選択した動作環境で実行されます。続けたいですか？',
+        operatorHelper: '操作{1}は{0}で実行されます、続行しますか？',
         taobao: 'タオバオ',
         tencent: 'テンセント',
         imageSource: '画像ソース',
@@ -5655,6 +5709,81 @@ const message = {
         diskType: 'ディスクタイプ',
         serial: 'シリアルナンバー',
         noFail: 'マウント失敗はシステム起動に影響しません',
+    },
+    networkManage: {
+        routeDetails: 'ルート詳細',
+        manageIP: '対応する IP を管理',
+        connectedRoute: 'IP から自動生成',
+        connectedRouteHint:
+            'この直結ルートはインターフェースの IP に基づいてシステムが自動生成します。個別には編集せず、インターフェースの詳細で対応する IP を編集または削除してください。',
+        virtualBridgeReadOnly: '仮想インターフェース · 読み取り専用',
+        virtualBridgeReadOnlyHint: 'この仮想インターフェースは読み取り専用で、到達性チェックの対象外です。',
+        loopbackReadOnly: 'ループバックインターフェースの設定は読み取り専用です。',
+        persistentSourceMissing:
+            'インターフェース {0} に対応するシステムの永続設定が見つかりません。読み取り専用です。',
+        addressReadOnlyReason: 'このアドレスは動的、非グローバル、または対応する永続設定がないため、読み取り専用です。',
+        routeReadOnlyReason: 'このルートは動的、カーネル生成、または対応する永続設定がないため、読み取り専用です。',
+        persistenceBackend: '永続化方式',
+        editIP: 'IP を編集',
+        editRoute: 'ルートを編集',
+        operationRisk: 'ネットワークの変更で接続が切れる場合があります。代替のアクセス手段を用意してください。',
+        confirmInterface: '確認のためインターフェース名 {0} を入力してください。',
+        sourceAddress: '送信元アドレス',
+        linkConnected: 'リンク接続済み',
+        linkDisconnected: 'リンク未接続',
+        topologySearch: 'インターフェース、IP、ゲートウェイ、宛先を検索',
+        topologyHint:
+            '左側でインターフェースの IP を管理し、右側のカードで宛先、ゲートウェイ、メトリックを確認します。カードをクリックすると詳細を表示します。線は接続確認済みを意味しません。',
+        direct: '直接接続',
+        defaultDestination: 'デフォルトルート',
+        unknownInterface: '未指定のインターフェース',
+        noRoutes: '一致する経路がありません',
+        readOnly: '読み取り専用',
+        readOnlyRouteHint:
+            '複数のネクストホップがある経路、または単一のインターフェースを特定できない経路は読み取り専用です。',
+        title: 'ネットワーク管理',
+        interfaces: 'ネットワークインターフェース',
+        routes: 'ルート',
+        addIP: 'IPを追加',
+        ipCount: 'IP数',
+        interfaceID: 'インターフェースID',
+        adminState: '管理状態',
+        linkState: 'リンク状態',
+        mac: 'MACアドレス',
+        flags: 'フラグ',
+        address: 'アドレス',
+        scope: 'スコープ',
+        interface: 'インターフェース',
+        configStatus: '設定の状態',
+        managedApplied: '保存済み · 有効',
+        managedPending: '保存済み · 無効',
+        addressWarning:
+            'このインターフェースに割り当てられた IP を入力してください。NAT で公開 IP を割り当てている場合は、プライベート IP を入力してください。',
+        addressRisk:
+            '使用中の IP や誤ったプレフィックス長を設定すると、パネルや SSH に接続できなくなる場合があります。',
+        addressWithPrefix: 'IP アドレス / プレフィックス長',
+        interfaceSelectHint:
+            '永続設定を変更できるインターフェースのみ表示されます。ループバック、読み取り専用の仮想ブリッジ、その他変更できないインターフェースは表示されません。',
+        gatewayHint: '直接接続されたサブネットでは、ゲートウェイを空欄にできます。',
+        metricHint: '宛先サブネットが同じ場合、通常はメトリックが小さい経路が優先されます。',
+        defaultRouteWarning:
+            'デフォルトルートはパネル、SSH、その他のサービスの通信経路を変えることがあります。クラウドコンソールなど別の接続手段を確保してください。',
+        interfaceMissing: 'インターフェースがありません',
+        changeWarning:
+            'ネットワーク設定を変更すると、パネルへの接続やサービスが中断する場合があります。別の方法でこのサーバーにアクセスできることを確認してから続行してください。',
+        cidrHint:
+            '192.0.2.10/24 の /24 はサブネットマスク 255.255.255.0 に相当します。IPv6 の入力例は 2001:db8::10/64 です。',
+        addRoute: 'ルートを追加',
+        checkRoutes: 'ルートの到達性を確認',
+        destination: '宛先',
+        metric: 'メトリック',
+        routeTable: 'ルーティングテーブル',
+        reachability: '到達性',
+        reachable: '到達可能',
+        unreachable: '到達不可',
+        unchecked: '未確認',
+        check: '確認',
+        destinationHint: 'IPv4/IPv6 アドレスまたは CIDR に対応。デフォルトルート：default、0.0.0.0/0 または ::/0。',
     },
     xpack: {
         ldap: {
@@ -7767,6 +7896,13 @@ const message = {
             appUpgradeHelper: 'アップグレードが必要なアプリが {0} 個あります',
             dashboardSetting: '概要設定',
             keepOneDashboardComponent: '概要セクションを少なくとも 1 つ残してください',
+            currentNode: '現在のノード',
+            quickSwitch: 'クイック切り替え',
+            allNodes: 'すべてのノード',
+            nodeSearchPlaceholder: 'ノード名またはアドレスで検索',
+            currentNodeNotInResults: '現在のノードはこのページの結果に含まれていません',
+            upgradableApps: 'アップグレード可能なアプリ',
+            quickSwitchMore: '一致するすべてのノードを表示',
         },
         customApp: {
             name: 'カスタムアプリリポジトリ',
@@ -8092,6 +8228,31 @@ const message = {
             menu: 'リソース同期',
             file: 'ファイル転送',
             fileSyncConfirm: 'ノード {0} のファイル/フォルダ {1} をノード {2} のディレクトリ {3} に転送しますか？',
+            fileBatchDesc: '任意のノードからファイルまたはフォルダを選択し、複数の宛先ノードに配布します。',
+            fileSourceTitle: '転送元ファイルを選択',
+            fileSourceNode: '転送元ノード',
+            fileTargetDirectory: '宛先ディレクトリ',
+            fileBatchPath: '宛先ディレクトリを一括設定',
+            fileApplyPath: '選択したノードに適用',
+            fileSelectedCount: '{0} 件を選択中',
+            fileSelectedTargets: '{0} ノードを選択中',
+            fileSelectionHint: 'フォルダは元の名前で全体がコピーされ、内部のディレクトリ構造は保持されます。',
+            fileRules:
+                '既存のファイル転送ルールに従います。同名のファイルは更新される場合がありますが、宛先ディレクトリの他のファイルは保持されます。',
+            fileBatchSummary: '{0} 件の項目を {1} 個の宛先ノードに配布',
+            fileTaskHint: '確認後に配布タスクが作成されます。タスク管理で確認できます。',
+            fileBatchConfirm:
+                '下記の宛先ノードと保存先パスを確認してください。同名のファイルが上書きされる場合があります。',
+            fileTargetHint:
+                'ディレクトリはノードごとに設定できます。オフライン、確認失敗、または rsync 未インストールのノードは選択できません。',
+            fileChecking: '確認中',
+            fileCheckFailed: '確認失敗',
+            fileRsyncMissing: 'rsync 未インストール',
+            filePathRequired: '/ で始まる宛先ディレクトリの絶対パスを入力してください。',
+            fileConflictHint:
+                '同じ宛先名を持つ転送元があります。各名前につき1つだけ残してください。選択解除はすべての宛先ノードに適用されます。',
+            fileDeselect: '選択解除',
+            fileSourceChanged: '転送元ノードが変更されました。ファイルを選択し直してください。',
 
             image: 'イメージ転送',
             imageBatchDesc: 'まずソースノードとソースイメージを選択し、その後転送先ノードを選択してください。',
@@ -8431,7 +8592,62 @@ const message = {
             unhealthyDeleteError:
                 'インストールノードのステータスが異常です。ノードリストを確認してから再試行してください！',
             noAvailableMasterVersion: 'このノードで利用できるプライマリのテンプレートがありません。',
-            appStoreOnly: "このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。",
+            backups: 'クラスターバックアップ',
+            importBackup: 'バックアップのインポート',
+            allClusters: 'すべてのクラスター',
+            archivePassphrase: 'バックアップのパスフレーズ',
+            clusterUpgradeTarget: 'アップグレード先のバージョン',
+            clusterUpgradeTargetHelp: '選択可能なバージョンは、クラスターのすべてのメンバーに対応しています。',
+            clusterUpgradeOrder: 'アップグレード順序',
+            clusterUpgradeOrderHelp:
+                'まず{0}を順番にアップグレードし、その後{1}をアップグレードします。すでに対象バージョンのメンバーはスキップします。',
+            clusterUpgradeAtTarget: 'アップグレード先と同じ',
+            legacyCluster: '旧方式のクラスター',
+            legacyClusterHelp:
+                '通常の保守操作は引き続き利用できます。メンバーの追加、パスワードの管理、バックアップの作成、アップグレードには新しいクラスターが必要です。',
+            noBackupEligibleClusters: '新規バックアップを作成できるクラスターがありません。',
+            clusterUpgradeStoppedReplica: '{0}を起動し、レプリケーションが正常になってからアップグレードしてください。',
+            noClusterUpgrade: '互換性のあるアップグレード先が見つかりません。',
+            clusterUpgradeLoadFailed: 'クラスターのアップグレード計画を読み込めませんでした。',
+            clusterUpgradeStart: 'アップグレードを開始',
+            clusterUpgradeConfirm: 'クラスター「{0}」を {1} にアップグレードしますか？',
+            clusterUpgradeWindow: 'アップグレード中、データベース接続が一時的に切断されることがあります。',
+            clusterUpgradeBackup: 'アップグレード前に{0}をバックアップ',
+            clusterUpgradeBackupHelp:
+                '停止前にバックアップを作成して検証します。クラスターバックアップで確認できます。',
+            clusterUpgradePullImageHelp:
+                '停止前に各ノードで対象イメージを取得します。チェックを外す場合は各ノードに使用可能な対象イメージが必要です。',
+            clusterUpgradeDeleteImage: 'アップグレード成功後に古いイメージを削除',
+            clusterUpgradeDeleteImageHelp:
+                'コンテナから参照されているイメージや対象バージョンと共有するイメージは保持されます。',
+            restoreToNew: '新しいクラスターに復元',
+            restoreTarget: '復元先',
+            restoreToOriginal: '元のクラスターに復元',
+            upgradeRecoveryRequired: '復旧が必要',
+            restoreUpgradeBackup: 'アップグレード前のバックアップから復元',
+            upgradeRecoveryBackupUnavailable:
+                '今回のアップグレードのバックアップが見つかりません。既存のクラスターバックアップを確認してください。',
+            upgradeRecoveryOriginalUnavailable:
+                'アップグレードで元のクラスターデータが変更された可能性があります。新しいクラスターとして復元してください。',
+            restoreOriginalUnavailable: 'このバックアップに対応する復元可能なクラスターがありません。',
+            restoreOriginalWarning:
+                'データベース接続が中断されます。元のクラスターのデータはバックアップ時点に戻り、レプリカは再同期されます。',
+            restoreOriginalConfirm: '上書きを確定するにはクラスター名「{0}」を入力してください。',
+            restoreCredentials:
+                'バックアップ時の管理者およびレプリケーションの認証情報を入力してください。レプリケーションの認証情報を変更する場合は、新しいユーザーとパスワードを入力してください。',
+            restoreCredentialAtBackup: 'バックアップ時の{0}',
+            restoreSetNewAdminPassword: '新しい管理者パスワードを設定',
+            restoreNewAdminPassword: '新しい管理者パスワード',
+            restoreReplaceReplicationCredentials: 'レプリケーションの認証情報を変更',
+            restoreNewReplicationUser: '新しいレプリケーションユーザー',
+            restoreNewReplicationPassword: '新しいレプリケーションパスワード',
+            restoreRetryCredentials: '認証情報の更新を再試行',
+            restoreRetryCredentialsHelp:
+                'データは復元済みです。復元時に更新するよう選択した認証情報を再入力してください。',
+            archiveImportHint:
+                'アプリ高可用性で作成した .tar.gz バックアップを選択してください。暗号化している場合は作成時のパスワードを入力してください。',
+            backupDataSize: 'データサイズ',
+            appStoreOnly: 'このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。',
             noMatchingReplicaVersion: 'このノードにはプライマリと同じバージョンのレプリカテンプレートがありません。',
             installNode: '配置先サーバー',
             master: 'プライマリデータベース',
@@ -8440,6 +8656,18 @@ const message = {
             redisReplica: 'レプリカ',
             replicaStatus: 'レプリケーションの詳細',
             replicaStatusError: 'レプリケーション状態を取得できませんでした',
+            replicaSource: 'レプリケーション元',
+            replicaDiagnostics: '診断情報',
+            replicationReasons: {
+                instanceNotRunning: 'インスタンスが稼働していません',
+                replicaNotConfigured: 'このインスタンスにはレプリケーションが設定されていません',
+                replicationThreadStopped: '受信スレッドまたは適用スレッドが停止しています',
+                replicationThreadConnecting: 'レプリケーション元に接続中です',
+                unexpectedRole: 'インスタンスは現在プライマリとして動作しています',
+                walReceiverAbsent: 'WAL 受信プロセスが稼働していません',
+                fullSyncInProgress: '完全同期を実行中です',
+                primaryLinkDown: 'レプリケーション元への接続が切断されています',
+            },
             masterHostError: 'プライマリのアドレスに 127.0.0.1 は指定できません',
             emptyTitle: '{0} クラスターが設定されていません',
             emptyDescription:
@@ -8456,6 +8684,18 @@ const message = {
             roleParameters: '{0}のパラメーター',
             parametersFailed: 'インスタンスのパラメーターを取得できませんでした',
             instanceParameters: 'インスタンスパラメーター',
+            passwordManagement: 'パスワード管理',
+            passwordRotate: '管理者パスワードを変更',
+            passwordRepair: '認証情報を修復',
+            passwordRepairRequired: '前回のパスワード変更を確認できませんでした。先に認証情報を修復してください。',
+            passwordOperationHelp:
+                'システムはクラスターメンバーのデータベース認証情報とレプリケーションの状態を確認します。',
+            passwordContainerRecreate:
+                '更新された起動設定を適用すると、クラスターのコンテナーが再作成され、データベース接続が一時的に切断される場合があります。',
+            passwordAffectedMembers: '影響を受けるメンバー',
+            passwordCurrent: '{0}の現在のパスワード',
+            passwordCheckFailed: 'クラスターがパスワード変更に対応しているか確認できませんでした',
+            passwordTaskSubmitted: 'パスワード変更タスクを送信しました',
             replicationParameters: 'データレプリケーション設定',
             replicationUserHelp:
                 'レプリカデータベースがプライマリデータベースに接続し、データを同期するためのアカウントです。',
@@ -8472,6 +8712,8 @@ const message = {
             removeRecord: '記録を削除',
             removeClusterRecordNotice: 'このクラスターの記録を削除します。',
             removeMemberRecordNotice: 'このメンバーの記録を削除します。',
+            primaryRemovalBlocked:
+                '先にこのクラスターのすべての{0}をアンインストールしてください。インスタンスが存在しない場合は、該当する記録を削除してください。',
             taskAwaitingConfirmation: 'サーバーの確認待ち',
             taskConfirmationNotice:
                 '{0} によるタスクの確認を待っています。登録後は、そのサーバーのタスクセンターまたはカードの「ログ」で確認できます。',
@@ -8483,7 +8725,10 @@ const message = {
             primaryMissing: 'プライマリの記録が見つかりません。',
             replicaSourceAddress: '{0}のアドレス',
             replicaSourcePort: '{0}のポート',
-            replicaSourceAddressHelp: '選択したサーバーから接続できる IP アドレスまたはドメイン名を入力してください。',
+            replicaSourceAddressHelp:
+                '選択したデプロイ先サーバーから接続できる IP アドレスまたはホスト名と、対応するマッピング済みポートを入力してください。',
+            replicaSourceContainerHelp:
+                'プライマリのコンテナ名を使う場合はコンテナ内部ポートを、IP アドレスまたはホスト名を使う場合はマッピング済みポートを入力してください。',
             replicationState: {
                 pending: '確認待ち',
                 waitingForInstance: 'インスタンスの準備待ち',

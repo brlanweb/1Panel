@@ -117,6 +117,7 @@ ErrPortInOtherApp: '{{ .port }} ポートは既にアプリケーション {{ .a
 ErrDbUserNotValid: '既存のデータベース、ユーザー名、およびパスワードが一致しません'
 ErrMysqlUserUsedByApps: 'このデータベースユーザーは【{{ .detail }}】で使用されているため、ホストの変更、削除、または権限の取り消しはできません'
 ErrUpdateBuWebsite: 'アプリケーションは正常に更新されましたが、Web サイト構成ファイルの変更に失敗しました。設定を確認してください'
+ErrWebsitePathAuthConfig: "Web サイトのパス認証設定を確認してください：{{ .detail }}"
 Err1PanelNetworkFailed: 'デフォルトのコンテナ ネットワークの作成に失敗しました。 {{ .detail }}'
 ErrFileParse: 'アプリケーションの docker-compose ファイルの解析に失敗しました'
 ErrInstallDirNotFound: 'インストール ディレクトリが存在しません。アンインストールする必要がある場合は、強制アンインストールを選択してください。'
@@ -139,7 +140,8 @@ ErrGetCompose: 'docker-compose.yml ファイルの取得に失敗しました {{
 ErrComposeProjectNameParse: 'Docker Compose 設定出力からプロジェクト名を解析できませんでした：{{ .detail }}'
 ErrComposeProjectNameEmpty: 'Docker Compose 設定またはファイルの親ディレクトリからプロジェクト名を推定できません。名前を入力して再試行してください。'
 ErrComposeNameInvalid: 'Compose プロジェクト名の形式が正しくありません。小文字または数字で始まり、小文字、数字、ハイフン、アンダースコアのみを使用した 1～256 文字にしてください。'
-ErrAppVersionUnavailable: '現在のアプリケーションバージョンはリモートサービスから削除されています。別のバージョンを選択して再試行してください。'
+ErrAppVersionUnavailable: "このアプリケーションのバージョンは利用できません。別のバージョンを選択して再試行してください。"
+ErrInstalledVersionDetailMissing: "インストール済みバージョン {{ .name }} の詳細情報が見つからないため、アプリケーションのパラメーターフォームを読み込めません。"
 ErrAIGatewayDatabaseTypeMismatch: 'AI Gateway は同じデータベース種別（SQLite または PostgreSQL）間でのみアップグレードできます。'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'AI Gateway のバックアップと復元先アプリのデータベース種別（SQLite または PostgreSQL）は一致している必要があります。'
 ErrHermesUpgradeVersion: 'Hermes Agent は、認識可能でメジャーバージョン間のアップグレード設定に適合する新しいリリースにのみアップグレードできます。以前のバージョンに戻すには、バックアップから復元してください。'
@@ -249,6 +251,8 @@ Set: '設定'
 # SSL証明書
 ErrSSLCannotDelete: '{{ .name }} 証明書は Web サイトで使用されているため、削除できません'
 ErrAccountCannotDelete: 'アカウントは証明書に関連付けられているため、削除できません'
+ErrDnsRecordUnsupported: 'このプロバイダーではDNSレコード管理はまだサポートされていません'
+ErrDnsAccountNotFound: 'DNSプロバイダーアカウントが見つかりません'
 ErrSSLApply: '証明書の更新は成功しましたが、openresty の再ロードに失敗しました。設定を確認してください。'
 ErrEmailIsExist: 'メールボックスは既に存在します'
 ErrSSLKeyNotFound: '秘密鍵ファイルが存在しません'
@@ -692,6 +696,18 @@ FormatDiskErr: 'ディスクのフォーマットに失敗しました、{{ .err
 MountDiskErr: 'ディスクのマウントに失敗しました、{{ .err }}'
 XfsNotFound: 'xfs ファイルシステムが検出されませんでした、最初に xfsprogs をインストールしてください'
 
+# ネットワーク管理
+ErrNetworkPersistencePlatform: "ネットワーク設定の永続化は Linux ノードでのみサポートされます。"
+ErrNetworkPersistencePrivilege: "ネットワーク設定を永続化するには、1Panel Agent をネットワーク管理権限のある root として実行してください。"
+ErrNetworkIPRoute2: "iproute2 をインストールまたは更新し、ip コマンドを利用できることを確認してください。{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkPrimaryAddress: "このプライマリ IP アドレスには、同じサブネット内にセカンダリアドレスがあります。先にセカンダリアドレスを削除するか、システムのネットワークツールで調整してから再試行してください。"
+ErrNetworkRouteReadOnly: "このルートは読み取り専用です。"
+ErrNetworkPersistenceConflict: "このアドレスまたは経路は既に存在するか、保存済みの設定と競合しています。{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkLoopbackReadOnly: "ループバックインターフェースの設定は読み取り専用です。"
+ErrNetworkPersistentSourceMissing: "インターフェース {{ .name }} に対応するシステムの永続設定が見つかりません。読み取り専用です。"
+ErrNetworkVirtualBridgeReadOnly: "この仮想インターフェースは読み取り専用で、到達性チェックの対象外です。"
+ErrNetworkDefaultRouteUnsupported: "現在のシステムでは、このデフォルトルート設定はサポートされていません。"
+
 # ターミナル
 TerminalAIBlockedRiskyCommand: '危険なコマンドをブロックしました: {{ .command }}'
 TerminalAIThinking: 'AI が考えています...'
@@ -758,6 +774,7 @@ ErrIPv6RACheckFailed: "ネットワーク設定を確認できないため、IPv
 ErrSSHPublicKey: "有効な SSH 公開鍵を入力してください"
 ErrSSHPrivateKey: "SSH 秘密鍵の形式が無効か、パスフレーズが間違っています。暗号化された鍵には元のパスフレーズが必要です"
 ErrSSHKeyMismatch: "SSH 公開鍵と秘密鍵が一致しません"
+ErrSSHPasswordAuth: "SSH パスワード認証に失敗しました。ユーザー名とパスワードを確認し、接続先でパスワードログインが許可されていることを確認してください。"
 
 # 仮想マシン
 ErrVMNotFound: "仮想マシンが存在しません"
@@ -850,7 +867,114 @@ ErrProxySubscription403: "The subscription server refused the request (HTTP 403)
 ErrProxySubscription401: "The subscription token was rejected (HTTP 401); the link may be expired or reset, copy it again from your provider"
 ErrProxySubscription429: "The subscription server is rate limiting (HTTP 429), try again later"
 
+ErrClusterDatabaseEnvironmentInvalid: "クラスターインスタンスに保存された環境設定を読み取れませんでした。"
+ErrClusterInstallDockerUnavailable: "Docker に接続できませんでした。サービスが実行中か確認してください。"
+ErrClusterInstallContainerInspect: "データベースコンテナー {{ .name }} の状態を取得できませんでした。"
+ErrClusterInstallDatabaseNotReady: "データベースの準備完了チェックに失敗しました。"
+ErrClusterInstallContainerStartup: "データベースコンテナー {{ .name }} は起動後に準備が完了しませんでした。コンテナーログを確認してください。"
 ErrClusterAppOnly: "このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。"
+ErrClusterUpgradeRequest: "クラスターのアップグレード要求が無効です。"
+ErrClusterUpgradeMember: "クラスターのメンバーをアップグレードするには、メンバーが稼働している必要があります。"
+ErrClusterUpgradeMultipleContainers: "複数のコンテナを含むクラスターメンバーのアップグレードには対応していません。"
+ErrClusterUpgradeRuntime: "稼働中のデータベースのバージョン、ロール、またはレプリケーション識別子を確認できませんでした。"
+ErrClusterUpgradeReplicaNotReady: "{{ .name }} のレプリケーションは準備中です。正常になってから再試行してください。"
+ErrClusterReplicaStatusRead: "データベースのレプリケーション状態を取得できませんでした。レプリカの稼働状態と接続設定を確認してください。"
+ErrClusterUpgradeLayout: "アップグレード設定が実行中のコンテナと一致しません。Compose ファイル、ポート、マウント、ネットワークを確認してください。"
+ErrClusterUpgradePersistence: "Redis プライマリのデータ永続化が正常ではありません。永続化の設定とディスクの状態を確認してから再試行してください。"
+ErrClusterUpgradeRecoveryRequired: "アップグレードに失敗したメンバーのデータが変更された可能性があります。サービスを再開する前に、検証済みのバックアップを新しいクラスターとして復元してください。"
+ErrClusterUpgradeTarget: "クラスターのメンバーのバージョンが変更されたか、対象バージョンにアップグレードできなくなりました。アップグレード計画を更新してください。"
+ErrClusterUpgradeImageCleanup: "アップグレードは完了しましたが、古いイメージ {{ .name }} を削除できませんでした。"
+ErrClusterUpgradeImageProbe: "対象イメージ {{ .image }} の {{ .engine }} バージョンを確認できませんでした。イメージとアプリのテンプレートを確認してください。"
+ErrClusterUpgradeImageVersion: "対象イメージ {{ .image }} の {{ .engine }} バージョンは {{ .actual }} ですが、アップグレードには {{ .expected }} が必要です。アプリのテンプレートを確認してください。"
+ErrClusterUpgradeComposePullPolicy: "現在の Docker Compose では、確認済みのローカルイメージだけでアプリを起動できません。Docker Compose を更新するか、固定のイメージタグを使用してください。"
+ErrClusterArchivePassphraseRequired: "バックアップパスワードを入力してください。"
+ErrClusterArchiveFormat: "このクラスターバックアップのファイル形式はサポートされていません。"
+ErrClusterArchiveTruncated: "クラスターバックアップファイルが不完全です。"
+ErrClusterArchiveAuthentication: "バックアップパスワードが正しくないか、クラスターバックアップファイルが破損しています。"
+ErrClusterArchiveEncryption: "クラスターバックアップを暗号化または復号できません。サーバーの OpenSSL を確認してください。"
+ErrClusterArchiveTrailingData: "クラスターバックアップファイルの末尾に余分なデータがあります。"
+ErrClusterArchiveManifest: "クラスターバックアップのメタデータが無効です。"
+ErrClusterArchiveManifestTooLarge: "クラスターバックアップのメタデータのサイズが大きすぎます。"
+ErrClusterArchiveInvalid: "クラスターバックアップファイルの構造が無効です。"
+ErrClusterArchivePayload: "バックアップデータがクラスターバックアップのメタデータと一致しません。"
+ErrClusterArchiveChecksum: "クラスターバックアップデータのチェックサムが一致しません。"
+ErrClusterArchiveImportHeader: "クラスターバックアップのインポートリクエストヘッダーが無効です。"
+ErrClusterBackupID: "クラスターバックアップの ID が無効です。"
+ErrClusterBackupEngineMismatch: "バックアップのデータベースエンジンが選択したアプリケーションと一致しません。"
+ErrClusterBackupSelectFile: "クラスターバックアップファイル（.tar.gz）を選択してください。"
+ErrClusterBackupFileInaccessible: "クラスターバックアップファイルにアクセスできません。"
+ErrClusterBackupRegularFile: "クラスターバックアップには通常のファイルを指定してください。"
+ErrClusterBackupFileChanged: "クラスターバックアップファイルが変更されました。もう一度選択してください。"
+ErrClusterBackupNotPrimary: "選択したインスタンスは高可用性クラスターのプライマリインスタンスではありません。"
+ErrClusterBackupContainerUnavailable: "データベースコンテナーを利用できません。"
+ErrClusterBackupMySQLInnoDB: "MySQL のオンラインバックアップでは、すべてのユーザーテーブルで InnoDB を使用する必要があります。"
+ErrClusterBackupPostgresRecovery: "PostgreSQL インスタンスはリカバリーモードです。"
+ErrClusterBackupPostgresTablespaces: "PostgreSQL のクラスターバックアップでは、デフォルトのテーブルスペースのみ使用できます。"
+ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL のレプリケーション認証情報を利用できません。"
+ErrClusterBackupRedisNotPrimary: "Redis インスタンスはプライマリインスタンスではありません。"
+ErrClusterBackupRedisVersion: "Redis のバージョンを取得できません。"
+ErrClusterBackupUnsupportedEngine: "このデータベースエンジンはクラスターバックアップに対応していません。"
+ErrClusterCommandFailed: "{{ .name }} の実行に失敗しました"
+ErrClusterPasswordRequestInvalid: "クラスターパスワード変更リクエストが無効です。"
+ErrClusterPasswordMemberUnavailable: "データベースメンバーが変更されたか、コンテナーが実行されていません。"
+ErrClusterPasswordConfiguration: "起動設定が実行中のデータベースと一致することを確認できませんでした。"
+ErrClusterPasswordPortBindings: "実行中のコンテナの公開ポートが、保存済みの設定と一致しません。ポートマッピングを同期してから再試行してください。"
+ErrClusterPasswordSourceMismatch: "データベースメンバーのレプリケーション元が想定と異なります。"
+ErrClusterPasswordApply: "データベース認証情報の変更を適用または確認できませんでした。"
+ErrClusterPasswordUnconfirmed: "データベースのパスワード変更結果を確認できませんでした。対象インスタンスの状態を確認してください。"
+ErrClusterPasswordSave: "確認済みのデータベース認証情報を保存できませんでした。"
+ErrClusterPasswordAuthentication: "データベースメンバーの認証に失敗しました。"
+ErrClusterPasswordAuthenticationNotEnforced: "データベースのローカル接続でパスワード認証が必須になっていません。"
+ErrClusterPasswordReplicationUnhealthy: "認証情報を更新または修復する前に、レプリケーションが正常であることを確認してください。"
+ErrClusterPasswordReplicaSourceUnavailable: "レプリカの Redis プライマリに接続できません。レプリケーション元のアドレス、ポート、ネットワークを確認してください。"
+ErrClusterPasswordReplicaSourceAuthentication: "Redis プライマリがレプリケーションの認証情報を拒否しました。"
+ErrClusterPasswordMySQLAccounts: "MySQL の root アカウントが一致しないか、利用できません。"
+ErrClusterPasswordMySQLNotWritable: "MySQL プライマリは書き込み可能で、バイナリログが有効である必要があります。"
+ErrClusterPasswordRedisPersistence: "Redis の永続化設定を利用できないか、設定を安全に適用できません。"
+ErrClusterRestoreCatalogInstance: "新しいクラスターへの復元には、アプリケーションカタログのテンプレートから作成した新規インスタンスが必要です。"
+ErrClusterRestorePrimaryTemplate: "復元には、バックアップに記録されているプライマリインスタンスと同一のテンプレートが必要です。"
+ErrClusterRestoreUnsupportedEngine: "このデータベースエンジンはクラスターの復元に対応していません。"
+ErrClusterRestoreRedisSnapshot: "Redis スナップショットが無効です。"
+ErrClusterRestorePostgresMajorVersion: "PostgreSQL データのメジャーバージョンがバックアップと一致しません。"
+ErrClusterRestoreSingleContainer: "復元にはデータベースコンテナが 1 つのインスタンスが必要です。"
+ErrClusterRestoreCatalogDataMount: "復元には、アプリケーションカタログのテンプレートで定義されたデータマウントが必要です。"
+ErrClusterRestoreDataDirectoryNotEmpty: "復元先のデータディレクトリが空ではありません。"
+ErrClusterRestorePostgresUnsafePath: "PostgreSQL バックアップに安全ではないパスが含まれています。"
+ErrClusterRestorePostgresFileType: "PostgreSQL バックアップにサポートされていないリンクまたはファイルの種類が含まれています。"
+ErrClusterRestoreRedisCatalogPersistence: "Redis の復元には、アプリケーションカタログのテンプレートにある永続化設定が必要です。"
+ErrClusterRestoreRedisCatalogRDB: "Redis スナップショットの復元には、アプリケーションカタログのテンプレートにある RDB 設定が必要です。"
+ErrClusterRestoreMySQLCredentials: "復元後の MySQL 管理者の認証情報を確認できませんでした。バックアップ作成時の認証情報を使用してください。"
+ErrClusterRestoreCredentialsInvalid: "復元用の認証情報の設定が無効です。"
+ErrClusterRestoreCredentialsPending: "バックアップデータは復元済みです。認証情報の更新は保留中です。"
+ErrClusterRestoreCredentialsNotPending: "この復元には保留中の認証情報の更新はありません。"
+ErrClusterRestoreReplicationCredentials: "レプリケーションの認証情報を適用または確認できませんでした。"
+ErrClusterRestoreEngineVersion: "データベースエンジンのバージョン {{ .current }} がバックアップのバージョン {{ .expected }} と一致しません。"
+ErrClusterRestoreDatabaseNotReady: "復元したデータベースの準備が完了しませんでした"
+ErrClusterRestoreOriginalRequest: "元のクラスターへの復元リクエストが無効です。"
+ErrClusterRestoreMemberVersionChanged: "復元前にクラスターのメンバーのバージョンが変更されました。"
+ErrClusterRestoreMemberChanged: "復元前にクラスターのメンバーが変更されました。"
+ErrClusterRestoreMemberBusy: "このクラスターのメンバーは別の復元タスクで使用されています。"
+ErrClusterRestoreMemberState: "クラスターのメンバーの現在の復元状態では、この操作を実行できません。"
+ErrClusterRestoreRollbackRequiresReview: "復元後のデータに書き込みが行われた可能性があります。自動ロールバックは実行できません。復元前のデータは保持されています。"
+ErrClusterRestoreOriginalAction: "元のクラスターへの復元操作が無効です。"
+ErrClusterRestoreDataMountDirectory: "クラスターのデータのマウント先はディレクトリである必要があります。"
+ErrClusterRestoreMemberRoleMismatch: "データベースコンテナのレプリケーションロールが、このメンバーに登録されたロールと一致しません。"
+ErrClusterRestoreOriginalCatalogMounts: "元のクラスターへ復元するには、アプリケーションテンプレートで定義されたデータベースのマウント構成が必要です。"
+ErrClusterRestoreDataMountUnavailable: "データベースのデータマウントが存在しないか、書き込みできません。"
+ErrClusterRestoreOriginalTemplateVersion: "バックアップが元のクラスターのアプリケーションテンプレートまたはデータベースエンジンのバージョンと一致しません。"
+ErrClusterRestoreValidationContainer: "復元の検証に使用するコンテナが現在の復元タスクと一致しません。"
+ErrClusterRestoreDataOwnership: "データベースデータの所有者とグループを取得できません。"
+ErrClusterRestoreConfigFileType: "データベースの設定にリンクまたは特殊ファイルが含まれています。"
+ErrClusterRestoreRedisActiveRDB: "Redis のスナップショットを復元するには、稼働中のインスタンスが互換性のある RDB 設定を使用している必要があります。"
+ErrClusterRestoreDataDirectoryMismatch: "稼働中のデータベースがアプリケーションテンプレートで指定されたデータディレクトリを使用していません。"
+ErrClusterRestoreReplicaNotReady: "復元したレプリカが準備完了になりませんでした"
+ErrClusterRestoreDataPathDirectory: "復元データのパスはディレクトリである必要があります。"
+ErrClusterRestoreOriginalDataUnavailable: "元のクラスターのデータディレクトリが見つかりません。"
+ErrClusterRestoreDataDirectoryChanged: "復元中にクラスターのデータディレクトリが変更されました。"
+ErrClusterRestoreDataReplacementIncomplete: "クラスターのデータの置き換えが完了しませんでした。"
+ErrClusterRestoreRollbackDirectoryChanged: "復元のロールバック中にクラスターのデータディレクトリが変更されました。"
+TaskClusterRestoreCredentials: "復元用の認証情報を設定"
+ErrRedisAOFRestoreUnavailable: "この Redis バージョンでは AOF を復元できません。"
 
 # Scheduled task website selection
 ErrCronjobWebsiteSelection: "無効なサイト選択：{{ .value }}"
@@ -863,3 +987,10 @@ ErrCronjobWebsiteGroupMissing: "サイトグループ「{{ .group }}」が存在
 CronjobWebsiteGroupFallback: "{{ .name }}：サイトグループ「{{ .group }}」が存在しないため、固定のサイトリストとしてインポートしました。今後はグループの変更に追従しません"
 CronjobWebsiteMissing: "{{ .name }}：次のサイトが見つかりません：{{ .website }}"
 ErrCronjobWebsiteImportEmpty: "選択したサイトグループまたはサイトに一致するものが見つかりませんでした"
+
+ProxyCacheClear: "リバースプロキシキャッシュを消去"
+ProxyCacheEmpty: "消去するキャッシュはありません"
+ProxyCacheSummary: "消去済み {{ .cleared }} 件、消去不要 {{ .skipped }} 件、失敗 {{ .failed }} 件"
+ProxyCacheReloadFailed: "キャッシュは消去されましたが、OpenResty の再読み込みに失敗しました"
+
+PartedNotFound: 'parted または partprobe が見つかりません。先に parted パッケージをインストールしてください'

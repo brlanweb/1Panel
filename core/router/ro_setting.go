@@ -49,7 +49,7 @@ func (s *SettingRouter) InitRouter(Router *gin.RouterGroup) {
 		settingRouter.POST("/memo", baseApi.UpdateMemo)
 	}
 
-	internalRouter := Router.Group("settings")
+	internalRouter := Router.Group("settings").Use(middleware.LocalReqCheck())
 	{
 		internalRouter.POST("/ssl/reload", baseApi.ReloadSSL)
 	}

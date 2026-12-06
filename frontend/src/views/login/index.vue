@@ -14,20 +14,57 @@
             id="login-container"
         >
             <div class="grid items-stretch w-full" :style="loginGridStyle">
-                <div v-if="showLogo" class="flex justify-center" :style="{ height: containerHeight }">
+                <div
+                    v-if="showLogo"
+                    class="relative flex justify-center overflow-hidden"
+                    :style="{ height: containerHeight }"
+                    :aria-busy="imageStatus === 'loading'"
+                >
                     <LoginArt v-if="useDefaultArt" :title="themeConfig.panelName" />
-                    <img
-                        v-else
-                        v-show="imgLoaded"
-                        :src="loadImage('loginImage')"
-                        class="max-w-full max-h-full object-cover bg-cover bg-center"
-                        alt="1panel"
-                        @load="onImgLoad"
-                        @error="onImgError"
-                    />
+                    <template v-else>
+                        <Transition name="login-image-placeholder">
+                            <div
+                                v-if="imageStatus !== 'loaded'"
+                                class="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center"
+                                role="status"
+                            >
+                                <el-icon
+                                    class="login-image-loading"
+                                    :class="{ 'is-loading': imageStatus === 'loading' }"
+                                    :size="18"
+                                    color="var(--el-text-color-placeholder)"
+                                    aria-hidden="true"
+                                >
+                                    <Loading v-if="imageStatus === 'loading'" />
+                                    <Picture v-else />
+                                </el-icon>
+                                <template v-if="imageStatus === 'error'">
+                                    <span class="text-sm text-[var(--el-text-color-secondary)]">
+                                        {{ $t('commons.login.imageLoadError') }}
+                                    </span>
+                                    <span class="text-xs text-[var(--el-text-color-placeholder)] max-w-80">
+                                        {{ $t('commons.login.imageLoadErrorHint') }}
+                                    </span>
+                                </template>
+                            </div>
+                        </Transition>
+                        <img
+                            v-if="loginImageSrc"
+                            :src="loginImageSrc"
+                            :style="{ opacity: imageStatus === 'loaded' ? 1 : 0 }"
+                            class="login-image relative max-w-full max-h-full object-cover bg-cover bg-center"
+                            alt="1panel"
+                            @load="onImgLoad"
+                            @error="imageStatus = 'error'"
+                        />
+                    </template>
                 </div>
                 <div :class="loginFormClass">
-                    <LoginForm ref="loginRef" @external-login-ready="externalLoginPending = false"></LoginForm>
+                    <LoginForm
+                        ref="loginRef"
+                        @external-login-ready="externalLoginPending = false"
+                        @theme-ready="loadImages"
+                    ></LoginForm>
                 </div>
             </div>
         </div>
@@ -38,8 +75,8 @@
 import LoginForm from './components/login-form.vue';
 import LoginArt from './components/login-art.vue';
 import { ref, onMounted } from 'vue';
+import { Loading, Picture } from '@element-plus/icons-vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { preloadImage } from '@/utils/browser';
 import { hasExternalLoginTicket } from '@/utils/external-login';
 defineOptions({ name: 'Login' });
 const { entrance, themeConfig } = useGlobalStore();
@@ -48,22 +85,22 @@ const backgroundOpacity = ref(1);
 // default left panel is now the theme-aware ginkgo illustration and the
 // default background a CSS gradient (see .login-bg); both follow the
 // ginkgo / red market theme. Custom uploaded images still win.
-const loadedLoginImage = ref<string | null>(null);
-const loadedBackgroundImage = ref<string | null>(null);
+// Upstream's loading placeholder / error hint / theme-ready reload is kept for
+// those custom images.
+const loginImageSrc = ref('');
 const backgroundStyle = ref<{ backgroundImage?: string; backgroundColor?: string }>({});
-const imgLoaded = ref(false);
+const imageStatus = ref<'loading' | 'loaded' | 'error'>('loading');
 const loginImageFailed = ref(false);
 const useDefaultArt = computed(() => {
     const { loginImage } = themeConfig.value;
     if (loginImageFailed.value || !loginImage) return true;
-    if (loginImage === 'loginImage') return !loadedLoginImage.value;
-    return false;
+    return loginImage === 'loginImage';
 });
 
 const externalLoginPending = ref(hasExternalLoginTicket());
 
 function onImgLoad() {
-    imgLoaded.value = true;
+    imageStatus.value = 'loaded';
 }
 const mySafetyCode = defineProps({
     code: {
@@ -79,59 +116,37 @@ const getStatus = async () => {
     }
 };
 
-const loadImage = (name: string) => {
+const loadImages = () => {
     const { loginImage, loginBackground, loginBgType } = themeConfig.value;
-    if (name === 'loginImage') {
-        if (loginImage === 'loginImage') {
-            return loadedLoginImage.value || '';
-        }
-        return loginImage || '';
-    }
-    if (name === 'loginBackground') {
-        if (loginBgType === 'image') {
-            if (loginBackground === 'loginBackground') {
-                return loadedBackgroundImage.value || '';
-            }
-            return loginBackground || '';
-        }
-        if (loginBgType === 'color') {
-            return loginBackground;
-        }
-    }
-    return '';
-};
-
-const onImgError = () => {
-    loginImageFailed.value = true;
-};
-
-onMounted(async () => {
-    await getStatus();
-    const loginImageUrl = `/api/v2/images/loginImage?t=${Date.now()}`;
-    const backgroundImageUrl = `/api/v2/images/loginBackground?t=${Date.now()}`;
-    if (themeConfig.value.loginImage === 'loginImage') {
-        loadedLoginImage.value = await preloadImage(loginImageUrl);
-    }
-    if (themeConfig.value.loginBgType === 'image' && themeConfig.value.loginBackground === 'loginBackground') {
-        loadedBackgroundImage.value = await preloadImage(backgroundImageUrl);
-    }
-    if (themeConfig.value.loginBgType === 'color') {
+    imageStatus.value = 'loading';
+    loginImageFailed.value = false;
+    loginImageSrc.value = loginImage === 'loginImage' ? `/api/v2/images/loginImage?t=${Date.now()}` : loginImage || '';
+    if (loginBgType === 'color') {
         backgroundStyle.value = {
-            backgroundColor: themeConfig.value.loginBackground,
+            backgroundColor: loginBackground,
         };
-    } else {
-        // No custom background: keep the theme gradient from .login-bg.
-        const url = loadImage('loginBackground');
-        if (!url) return;
-        const img = new Image();
-        img.onload = () => {
-            backgroundStyle.value = {
-                backgroundImage: `url(${url})`,
-            };
-        };
-        img.src = url;
+        return;
     }
-});
+    // No custom background image: keep the theme gradient from .login-bg.
+    if (loginBgType !== 'image' || !loginBackground) {
+        backgroundStyle.value = {};
+        return;
+    }
+    const url =
+        loginBackground === 'loginBackground' ? `/api/v2/images/loginBackground?t=${Date.now()}` : loginBackground;
+    const img = new Image();
+    img.onload = () => {
+        backgroundStyle.value = {
+            backgroundImage: `url(${url})`,
+        };
+    };
+    img.onerror = () => {
+        backgroundStyle.value = {};
+    };
+    img.src = url;
+};
+
+onMounted(getStatus);
 
 const FIXED_WIDTH = 1000;
 const FIXED_HEIGHT = 415;
@@ -187,6 +202,33 @@ const loginFormClass = computed(() => {
         0 24px 60px -20px rgba(var(--panel-accent-rgb), 0.35),
         0 6px 18px rgba(15, 23, 42, 0.06);
 }
+.login-image {
+    transition: opacity 200ms ease;
+}
+
+.login-image-loading {
+    opacity: 0.5;
+}
+
+.login-image-placeholder-leave-active {
+    transition: opacity 200ms ease;
+}
+
+.login-image-placeholder-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-image,
+    .login-image-placeholder-leave-active {
+        transition: none;
+    }
+
+    .login-image-loading {
+        animation: none;
+    }
+}
+
 @media (max-width: 1000px) {
     .login-card {
         width: min(440px, calc(100vw - 32px)) !important;

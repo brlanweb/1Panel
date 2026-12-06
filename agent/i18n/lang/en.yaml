@@ -117,6 +117,7 @@ ErrPortInOtherApp: '{{ .port }} port is already occupied by application {{ .apps
 ErrDbUserNotValid: 'Database username/password mismatch'
 ErrMysqlUserUsedByApps: 'This database user is used by [{{ .detail }}]; its host cannot be changed, and it cannot be deleted or have its authorization revoked'
 ErrUpdateBuWebsite: 'App updated, but website config update failed'
+ErrWebsitePathAuthConfig: "Check the website path authentication configuration: {{ .detail }}"
 Err1PanelNetworkFailed: 'Default container network creation failed! {{ .detail }}'
 ErrFileParse: 'Failed to parse app docker-compose file'
 ErrInstallDirNotFound: 'Install directory not found; use Force Uninstall'
@@ -139,7 +140,8 @@ ErrGetCompose: 'Failed to read docker-compose.yml: {{ .detail }}'
 ErrComposeProjectNameParse: 'Failed to parse the project name from Docker Compose config output: {{ .detail }}'
 ErrComposeProjectNameEmpty: 'Unable to derive a project name from Docker Compose config or the file parent directory. Enter a name and try again.'
 ErrComposeNameInvalid: 'Invalid Compose project name: it must start with a lowercase letter or number, contain only lowercase letters, numbers, hyphens, and underscores, and be 1-256 characters long.'
-ErrAppVersionUnavailable: 'This application version has been removed from the remote service. Please select another version and try again.'
+ErrAppVersionUnavailable: "This application version is unavailable. Select another version and try again."
+ErrInstalledVersionDetailMissing: "The details for the installed application version {{ .name }} are missing. Its parameter form cannot be loaded."
 ErrAIGatewayDatabaseTypeMismatch: 'AI Gateway can only upgrade within the same database type (SQLite or PostgreSQL).'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'The AI Gateway backup and target application must use the same database type (SQLite or PostgreSQL).'
 ErrHermesUpgradeVersion: 'Hermes Agent can only upgrade to a newer recognized release allowed by its cross-version upgrade policy. Restore an older version from a backup instead.'
@@ -249,6 +251,8 @@ Set: 'Settings'
 # SSL certificate
 ErrSSLCannotDelete: 'Certificate {{ .name }} is in use by a website'
 ErrAccountCannotDelete: 'Account is linked to a certificate and cannot be deleted'
+ErrDnsRecordUnsupported: 'DNS record management is not supported for this provider yet'
+ErrDnsAccountNotFound: 'DNS provider account not found'
 ErrSSLApply: 'Certificate renewed; OpenResty reload failed'
 ErrEmailIsExist: 'Email already exists'
 ErrSSLKeyNotFound: 'The private key file does not exist'
@@ -692,6 +696,18 @@ FormatDiskErr: 'Format failed: {{ .err }}'
 MountDiskErr: 'Mount failed: {{ .err }}'
 XfsNotFound: 'xfs not found; install xfsprogs first'
 
+# Network management
+ErrNetworkPersistencePlatform: "Persistent network settings are supported only on Linux nodes."
+ErrNetworkPersistencePrivilege: "Persistent network settings require 1Panel Agent to run as root with network administration permissions."
+ErrNetworkIPRoute2: "Install or update iproute2 and check that its ip command is available.{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkPrimaryAddress: "This primary IP address has secondary addresses in the same subnet. Remove those secondary addresses first, or adjust them with system network tools before retrying."
+ErrNetworkRouteReadOnly: "This route is read only."
+ErrNetworkPersistenceConflict: "This address or route already exists or conflicts with saved settings.{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkLoopbackReadOnly: "Loopback interface configuration is read-only."
+ErrNetworkPersistentSourceMissing: "No supported persistent system configuration was found for interface {{ .name }}. It is read-only."
+ErrNetworkVirtualBridgeReadOnly: "This virtual interface is read-only and excluded from reachability checks."
+ErrNetworkDefaultRouteUnsupported: "This default route configuration is not currently supported on this system."
+
 # terminal
 TerminalAIBlockedRiskyCommand: 'blocked risky command: {{ .command }}'
 TerminalAIThinking: 'AI is thinking...'
@@ -758,6 +774,7 @@ ErrIPv6RACheckFailed: "IPv6 forwarding is blocked because the network configurat
 ErrSSHPublicKey: "Enter a valid SSH public key"
 ErrSSHPrivateKey: "Invalid SSH private key or incorrect passphrase; encrypted keys require the original passphrase"
 ErrSSHKeyMismatch: "The SSH public and private keys do not match"
+ErrSSHPasswordAuth: "SSH password authentication failed. Check the username and password and make sure the host allows password login."
 
 # virtual machine
 ErrVMNotFound: "Virtual machine does not exist"
@@ -850,7 +867,114 @@ ErrProxySubscription403: "The subscription server refused the request (HTTP 403)
 ErrProxySubscription401: "The subscription token was rejected (HTTP 401); the link may be expired or reset, copy it again from your provider"
 ErrProxySubscription429: "The subscription server is rate limiting (HTTP 429), try again later"
 
+ErrClusterDatabaseEnvironmentInvalid: "Could not read the saved environment settings for the cluster instance."
+ErrClusterInstallDockerUnavailable: "Could not connect to Docker. Check that the Docker service is running."
+ErrClusterInstallContainerInspect: "Could not read the status of database container {{ .name }}."
+ErrClusterInstallDatabaseNotReady: "The database failed the readiness check."
+ErrClusterInstallContainerStartup: "Database container {{ .name }} did not become ready after startup. Check the container logs."
 ErrClusterAppOnly: "Install and upgrade this application in Application High Availability."
+ErrClusterUpgradeRequest: "Invalid cluster upgrade request."
+ErrClusterUpgradeMember: "The cluster member must be running before it can be upgraded."
+ErrClusterUpgradeMultipleContainers: "Upgrading a cluster member with multiple containers is not supported."
+ErrClusterUpgradeRuntime: "Could not confirm the running database version, role, or replication identity."
+ErrClusterUpgradeReplicaNotReady: "Replication is not ready on {{ .name }}. Retry when replication is healthy."
+ErrClusterReplicaStatusRead: "Could not read the database replication status. Check the replica's status and connection settings."
+ErrClusterUpgradeLayout: "The upgrade configuration does not match the running container. Check the Compose file, ports, mounts, and network."
+ErrClusterUpgradePersistence: "Redis primary data persistence is not ready. Check its persistence settings and disk status before retrying."
+ErrClusterUpgradeRecoveryRequired: "The cluster member may have changed during the failed upgrade. Restore the verified backup as a new cluster before bringing it back into use."
+ErrClusterUpgradeTarget: "The requested cluster member version changed or is no longer an eligible upgrade target. Refresh the upgrade plan."
+ErrClusterUpgradeImageCleanup: "The upgrade succeeded, but old image {{ .name }} could not be removed."
+ErrClusterUpgradeImageProbe: "Unable to verify the {{ .engine }} version in target image {{ .image }}. Check the image and app template."
+ErrClusterUpgradeImageVersion: "Target {{ .engine }} image {{ .image }} contains version {{ .actual }}, but the upgrade requires {{ .expected }}. Check the app template."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose cannot start the application using only the verified local image. Update Docker Compose or use a fixed image tag."
+ErrClusterArchivePassphraseRequired: "Enter the backup password."
+ErrClusterArchiveFormat: "This cluster backup file format is not supported."
+ErrClusterArchiveTruncated: "The cluster backup file is incomplete."
+ErrClusterArchiveAuthentication: "The backup password is incorrect or the cluster backup file is corrupted."
+ErrClusterArchiveEncryption: "Unable to encrypt or decrypt the cluster backup. Check OpenSSL on the server."
+ErrClusterArchiveTrailingData: "The cluster backup file contains unexpected data after its end."
+ErrClusterArchiveManifest: "The cluster backup metadata is invalid."
+ErrClusterArchiveManifestTooLarge: "The cluster backup metadata is too large."
+ErrClusterArchiveInvalid: "The cluster backup file structure is invalid."
+ErrClusterArchivePayload: "The backup data does not match the cluster backup metadata."
+ErrClusterArchiveChecksum: "The cluster backup data checksum does not match."
+ErrClusterArchiveImportHeader: "The cluster backup import request header is invalid."
+ErrClusterBackupID: "Invalid cluster backup ID."
+ErrClusterBackupEngineMismatch: "The backup database engine does not match the selected application."
+ErrClusterBackupSelectFile: "Select a cluster backup file (.tar.gz)."
+ErrClusterBackupFileInaccessible: "The cluster backup file cannot be accessed."
+ErrClusterBackupRegularFile: "The cluster backup must be a regular file."
+ErrClusterBackupFileChanged: "The cluster backup file has changed. Select it again."
+ErrClusterBackupNotPrimary: "The selected instance is not a high availability primary."
+ErrClusterBackupContainerUnavailable: "The database container is unavailable."
+ErrClusterBackupMySQLInnoDB: "Online MySQL backup requires all user tables to use InnoDB."
+ErrClusterBackupPostgresRecovery: "The PostgreSQL instance is in recovery mode."
+ErrClusterBackupPostgresTablespaces: "PostgreSQL cluster backup supports only default tablespaces."
+ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL replication credentials are unavailable."
+ErrClusterBackupRedisNotPrimary: "The Redis instance is not a primary."
+ErrClusterBackupRedisVersion: "Unable to determine the Redis version."
+ErrClusterBackupUnsupportedEngine: "This database engine does not support cluster backup."
+ErrClusterCommandFailed: "Failed to execute {{ .name }}"
+ErrClusterPasswordRequestInvalid: "Invalid cluster password change request."
+ErrClusterPasswordMemberUnavailable: "The database member has changed or its container is not running."
+ErrClusterPasswordConfiguration: "Could not verify that the startup configuration matches the running database."
+ErrClusterPasswordPortBindings: "The running container’s published ports do not match its saved configuration. Synchronize the port bindings before retrying."
+ErrClusterPasswordSourceMismatch: "The database member is connected to a different replication source."
+ErrClusterPasswordApply: "Could not apply or confirm database credential changes."
+ErrClusterPasswordUnconfirmed: "The database password change result could not be confirmed. Check the affected instance status."
+ErrClusterPasswordSave: "Could not save the verified database credentials."
+ErrClusterPasswordAuthentication: "Could not authenticate to the database member."
+ErrClusterPasswordAuthenticationNotEnforced: "The local database connection does not require password authentication."
+ErrClusterPasswordReplicationUnhealthy: "Verify that replication is healthy before updating or repairing credentials."
+ErrClusterPasswordReplicaSourceUnavailable: "Cannot connect to the replica’s Redis primary. Check the replication source address, port, and network."
+ErrClusterPasswordReplicaSourceAuthentication: "The Redis primary rejected the replication credential."
+ErrClusterPasswordMySQLAccounts: "The MySQL root accounts differ or are unavailable."
+ErrClusterPasswordMySQLNotWritable: "The MySQL primary must be writable with binary logging enabled."
+ErrClusterPasswordRedisPersistence: "Redis persistence is unavailable or unsafe for applying configuration changes."
+ErrClusterRestoreCatalogInstance: "Restoring to a new cluster requires a new instance created from the application catalog template."
+ErrClusterRestorePrimaryTemplate: "Restore requires the exact primary instance template recorded in the backup."
+ErrClusterRestoreUnsupportedEngine: "This database engine does not support cluster restore."
+ErrClusterRestoreRedisSnapshot: "The Redis snapshot is invalid."
+ErrClusterRestorePostgresMajorVersion: "The PostgreSQL data major version does not match the backup."
+ErrClusterRestoreSingleContainer: "Restore requires an instance with a single database container."
+ErrClusterRestoreCatalogDataMount: "Restore requires the data mount defined in the application catalog template."
+ErrClusterRestoreDataDirectoryNotEmpty: "The target data directory for restore is not empty."
+ErrClusterRestorePostgresUnsafePath: "The PostgreSQL backup contains an unsafe path."
+ErrClusterRestorePostgresFileType: "The PostgreSQL backup contains an unsupported link or file type."
+ErrClusterRestoreRedisCatalogPersistence: "Redis restore requires the persistence configuration from the application catalog template."
+ErrClusterRestoreRedisCatalogRDB: "Redis snapshot restore requires the RDB configuration from the application catalog template."
+ErrClusterRestoreMySQLCredentials: "Could not verify the restored MySQL administrator credentials. Use the credentials valid when the backup was created."
+ErrClusterRestoreCredentialsInvalid: "The restore credential settings are invalid."
+ErrClusterRestoreCredentialsPending: "The backup data has been restored. The credential update is pending."
+ErrClusterRestoreCredentialsNotPending: "There is no pending credential update for this restore."
+ErrClusterRestoreReplicationCredentials: "Could not apply or verify the replication credentials."
+ErrClusterRestoreEngineVersion: "Database engine version {{ .current }} does not match backup version {{ .expected }}."
+ErrClusterRestoreDatabaseNotReady: "The restored database did not become ready"
+ErrClusterRestoreOriginalRequest: "Invalid request to restore to the original cluster."
+ErrClusterRestoreMemberVersionChanged: "The cluster member version changed before restoration."
+ErrClusterRestoreMemberChanged: "The cluster member changed before restoration."
+ErrClusterRestoreMemberBusy: "Another restore task is using this cluster member."
+ErrClusterRestoreMemberState: "The cluster member's current restore state does not allow this operation."
+ErrClusterRestoreRollbackRequiresReview: "The restored data may have received writes. Automatic rollback is blocked, and the previous data has been preserved."
+ErrClusterRestoreOriginalAction: "Invalid operation for restoration to the original cluster."
+ErrClusterRestoreDataMountDirectory: "The cluster data mount must be a directory."
+ErrClusterRestoreMemberRoleMismatch: "The database container's configured replication role does not match the role registered for this member."
+ErrClusterRestoreOriginalCatalogMounts: "Restoring to the original cluster requires the database mounts defined by the application template."
+ErrClusterRestoreDataMountUnavailable: "The database data mount is missing or not writable."
+ErrClusterRestoreOriginalTemplateVersion: "The backup does not match the original cluster's application template or database engine version."
+ErrClusterRestoreValidationContainer: "The container used to validate the restoration does not match the current restore task."
+ErrClusterRestoreDataOwnership: "Unable to read the owner and group of the database data."
+ErrClusterRestoreConfigFileType: "The database configuration contains a link or a special file."
+ErrClusterRestoreRedisActiveRDB: "Restoring a Redis snapshot requires the running instance to use compatible RDB settings."
+ErrClusterRestoreDataDirectoryMismatch: "The running database is not using the data directory specified by the application template."
+ErrClusterRestoreReplicaNotReady: "The restored replica did not become ready"
+ErrClusterRestoreDataPathDirectory: "The restore data path must be a directory."
+ErrClusterRestoreOriginalDataUnavailable: "The original cluster data directory is missing."
+ErrClusterRestoreDataDirectoryChanged: "The cluster data directory changed during restoration."
+ErrClusterRestoreDataReplacementIncomplete: "The cluster data replacement did not finish."
+ErrClusterRestoreRollbackDirectoryChanged: "The cluster data directory changed during restoration rollback."
+TaskClusterRestoreCredentials: "Configure restore credentials"
+ErrRedisAOFRestoreUnavailable: "AOF restore is unavailable for this Redis version."
 
 # Scheduled task website selection
 ErrCronjobWebsiteSelection: "Invalid website selection: {{ .value }}"
@@ -863,3 +987,10 @@ ErrCronjobWebsiteGroupMissing: "Website group \"{{ .group }}\" does not exist an
 CronjobWebsiteGroupFallback: "{{ .name }}: website group \"{{ .group }}\" does not exist; imported as a fixed website list that no longer follows group changes"
 CronjobWebsiteMissing: "{{ .name }}: websites not found: {{ .website }}"
 ErrCronjobWebsiteImportEmpty: "No selected website groups or websites could be matched"
+
+ProxyCacheClear: "Clear reverse proxy caches"
+ProxyCacheEmpty: "Nothing to clear"
+ProxyCacheSummary: "Cleared {{ .cleared }}, nothing to clear {{ .skipped }}, failed {{ .failed }}"
+ProxyCacheReloadFailed: "Caches cleared, OpenResty reload failed"
+
+PartedNotFound: 'Missing parted or partprobe; install the parted package first'

@@ -117,6 +117,7 @@ ErrPortInOtherApp: '{{ .port }} 連接埠已被應用程式{{ .apps }} 佔用！
 ErrDbUserNotValid: '存量資料庫，使用者名稱密碼不符！'
 ErrMysqlUserUsedByApps: '該資料庫使用者已被【{{ .detail }}】應用使用，無法修改 Host、刪除或撤銷授權'
 ErrUpdateBuWebsite: '應用程式更新成功，但網站設定檔修改失敗，請檢查設定！'
+ErrWebsitePathAuthConfig: "請檢查網站的路徑密碼驗證設定：{{ .detail }}"
 Err1PanelNetworkFailed: '預設容器網路建立失敗！ {{ .detail }}'
 ErrFileParse: '應用docker-compose 檔解析失敗!'
 ErrInstallDirNotFound: '安裝目錄不存在，如需移除，請選擇強制移除'
@@ -139,7 +140,8 @@ ErrGetCompose: 'docker-compose.yml 檔案取得失敗！{{ .detail }}'
 ErrComposeProjectNameParse: '解析 Docker Compose 設定輸出中的專案名稱失敗：{{ .detail }}'
 ErrComposeProjectNameEmpty: '無法從 Docker Compose 設定或檔案父目錄中推導出專案名稱，請填寫名稱後重試'
 ErrComposeNameInvalid: 'Compose 專案名稱格式錯誤：必須以小寫字母或數字開頭，僅支援小寫字母、數字、- 和 _，長度為 1-256 個字元'
-ErrAppVersionUnavailable: '目前應用程式版本已從遠端服務下架，請選擇其他版本後重試'
+ErrAppVersionUnavailable: "目前應用程式版本無法使用，請選擇其他版本後重試"
+ErrInstalledVersionDetailMissing: "已安裝版本 {{ .name }} 的詳細資料遺失，無法載入應用程式參數表單。"
 ErrAIGatewayDatabaseTypeMismatch: 'AI 閘道只能在相同資料庫類型（SQLite 或 PostgreSQL）之間升級。'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'AI 閘道備份與目標應用程式的資料庫類型（SQLite 或 PostgreSQL）必須一致，無法跨資料庫類型還原。'
 ErrHermesUpgradeVersion: 'Hermes Agent 只能升級至可辨識且符合跨版本升級設定的較新版本。如需還原舊版本，請使用備份還原。'
@@ -249,6 +251,8 @@ Set: '設定'
 # SSL 憑證
 ErrSSLCannotDelete: '{{ .name }} 憑證正在被網站使用，無法刪除'
 ErrAccountCannotDelete: '帳號關聯憑證，無法刪除'
+ErrDnsRecordUnsupported: '該服務商暫不支援 DNS 記錄管理'
+ErrDnsAccountNotFound: '未找到 DNS 服務商帳號'
 ErrSSLApply: '憑證續簽成功，openresty reload 失敗，請檢查設定！'
 ErrEmailIsExist: '信箱已存在'
 ErrSSLKeyNotFound: '私鑰檔案不存在'
@@ -692,6 +696,18 @@ FormatDiskErr: '格式化磁碟失敗，{{ .err }}'
 MountDiskErr: '掛載磁碟失敗，{{ .err }}'
 XfsNotFound: '未偵測到 xfs 檔案系統，請先安裝 xfsprogs'
 
+# 網路管理
+ErrNetworkPersistencePlatform: "僅 Linux 節點支援持久化網路設定。"
+ErrNetworkPersistencePrivilege: "持久化網路設定需要以 root 執行的 1Panel Agent，並具備系統網路管理權限。"
+ErrNetworkIPRoute2: "請安裝或更新 iproute2，並確認其提供的 ip 指令可用。{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkPrimaryAddress: "此主要 IP 位址下仍有同網段的次要位址。請先刪除次要位址，或使用系統網路工具調整後重試。"
+ErrNetworkRouteReadOnly: "此類型路由僅支援檢視。"
+ErrNetworkPersistenceConflict: "該位址或路由已存在，或與已儲存的設定衝突。{{ if .detail }}: {{ .detail }}{{ end }}"
+ErrNetworkLoopbackReadOnly: "回環網卡設定僅支援檢視。"
+ErrNetworkPersistentSourceMissing: "找不到網卡 {{ .name }} 支援的系統持久化設定，僅支援檢視。"
+ErrNetworkVirtualBridgeReadOnly: "此虛擬網卡僅供檢視，不參與可達性檢測。"
+ErrNetworkDefaultRouteUnsupported: "目前系統暫不支援此預設路由設定。"
+
 # 終端
 TerminalAIBlockedRiskyCommand: '已攔截風險命令：{{ .command }}'
 TerminalAIThinking: 'AI 正在思考...'
@@ -758,6 +774,7 @@ ErrIPv6RACheckFailed: "無法檢查 IPv6 網路設定，已阻止啟用轉送。
 ErrSSHPublicKey: "請輸入有效的 SSH 公鑰"
 ErrSSHPrivateKey: "SSH 私鑰格式無效或密碼錯誤；加密私鑰需要填寫原密碼"
 ErrSSHKeyMismatch: "SSH 公鑰與私鑰不相符"
+ErrSSHPasswordAuth: "SSH 密碼驗證失敗，請檢查使用者名稱和密碼，並確認目標主機允許使用密碼登入。"
 
 # 虛擬機
 ErrVMNotFound: "虛擬機不存在"
@@ -850,7 +867,114 @@ ErrProxySubscription403: "訂閱伺服器拒絕訪問 (HTTP 403)：請確認訂�
 ErrProxySubscription401: "訂閱令牌無效 (HTTP 401)：訂閱連結可能已過期或被重置，請到機場後台重新複製"
 ErrProxySubscription429: "訂閱伺服器限流 (HTTP 429)，請稍後再試"
 
+ErrClusterDatabaseEnvironmentInvalid: "無法讀取叢集執行個體儲存的環境設定。"
+ErrClusterInstallDockerUnavailable: "無法連線至 Docker 服務。請檢查服務狀態。"
+ErrClusterInstallContainerInspect: "無法讀取資料庫容器 {{ .name }} 的狀態。"
+ErrClusterInstallDatabaseNotReady: "資料庫未通過就緒檢查。"
+ErrClusterInstallContainerStartup: "資料庫容器 {{ .name }} 啟動後未就緒。請查看容器日誌。"
 ErrClusterAppOnly: "請在「應用高可用」中安裝或升級此應用。"
+ErrClusterUpgradeRequest: "叢集升級請求無效。"
+ErrClusterUpgradeMember: "叢集成員必須處於執行狀態才能升級。"
+ErrClusterUpgradeMultipleContainers: "目前的叢集成員包含多個容器，暫不支援升級。"
+ErrClusterUpgradeRuntime: "無法確認執行中的資料庫版本、角色或複寫識別碼。"
+ErrClusterUpgradeReplicaNotReady: "{{ .name }} 的複寫尚未就緒，請待複寫正常後再試。"
+ErrClusterReplicaStatusRead: "無法取得資料庫複寫狀態，請檢查從庫或副本的執行狀態與連線設定。"
+ErrClusterUpgradeLayout: "升級設定與執行中的容器不一致。請檢查 Compose 檔案、連接埠、掛載與網路。"
+ErrClusterUpgradePersistence: "Redis 主執行個體的資料持久化狀態異常。請檢查持久化設定和磁碟狀態後再試。"
+ErrClusterUpgradeRecoveryRequired: "升級失敗時，叢集成員的資料可能已變更。請使用已驗證的備份還原為新叢集後再恢復服務。"
+ErrClusterUpgradeTarget: "叢集成員版本已變更，或目標版本已不符合升級條件。請重新整理升級計畫。"
+ErrClusterUpgradeImageCleanup: "升級成功，但無法刪除舊映像檔 {{ .name }}。"
+ErrClusterUpgradeImageProbe: "無法校驗目標映像 {{ .image }} 的 {{ .engine }} 版本。請檢查映像和應用程式範本。"
+ErrClusterUpgradeImageVersion: "目標 {{ .engine }} 映像 {{ .image }} 的實際版本為 {{ .actual }}，與升級目標 {{ .expected }} 不一致。請檢查應用程式範本。"
+ErrClusterUpgradeComposePullPolicy: "目前的 Docker Compose 無法只使用已校驗的本機映像啟動應用程式。請更新 Docker Compose，或使用固定的映像標籤。"
+ErrClusterArchivePassphraseRequired: "請輸入備份密碼。"
+ErrClusterArchiveFormat: "不支援此叢集備份檔案格式。"
+ErrClusterArchiveTruncated: "叢集備份檔案不完整。"
+ErrClusterArchiveAuthentication: "備份密碼不正確，或叢集備份檔案已損毀。"
+ErrClusterArchiveEncryption: "無法使用 OpenSSL 加密或解密叢集備份，請檢查伺服器上的 OpenSSL。"
+ErrClusterArchiveTrailingData: "叢集備份檔案結尾包含多餘的資料。"
+ErrClusterArchiveManifest: "叢集備份中繼資料無效。"
+ErrClusterArchiveManifestTooLarge: "叢集備份中繼資料過大。"
+ErrClusterArchiveInvalid: "叢集備份檔案結構無效。"
+ErrClusterArchivePayload: "備份資料與叢集備份中繼資料不符。"
+ErrClusterArchiveChecksum: "叢集備份資料總和檢查碼不符。"
+ErrClusterArchiveImportHeader: "叢集備份匯入請求標頭無效。"
+ErrClusterBackupID: "叢集備份 ID 無效。"
+ErrClusterBackupEngineMismatch: "備份檔案的資料庫類型與所選應用程式不符。"
+ErrClusterBackupSelectFile: "請選擇 .tar.gz 格式的叢集備份檔案。"
+ErrClusterBackupFileInaccessible: "無法存取叢集備份檔案。"
+ErrClusterBackupRegularFile: "叢集備份檔案必須是一般檔案。"
+ErrClusterBackupFileChanged: "叢集備份檔案已變更，請重新選擇。"
+ErrClusterBackupNotPrimary: "所選執行個體不是高可用性叢集的主執行個體。"
+ErrClusterBackupContainerUnavailable: "資料庫容器無法使用。"
+ErrClusterBackupMySQLInnoDB: "MySQL 線上備份要求所有使用者資料表使用 InnoDB。"
+ErrClusterBackupPostgresRecovery: "PostgreSQL 執行個體處於復原模式。"
+ErrClusterBackupPostgresTablespaces: "PostgreSQL 叢集備份僅支援預設資料表空間。"
+ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL 複寫認證無法使用。"
+ErrClusterBackupRedisNotPrimary: "Redis 執行個體不是主執行個體。"
+ErrClusterBackupRedisVersion: "無法取得 Redis 版本。"
+ErrClusterBackupUnsupportedEngine: "此資料庫引擎不支援叢集備份。"
+ErrClusterCommandFailed: "執行 {{ .name }} 失敗"
+ErrClusterPasswordRequestInvalid: "叢集密碼變更請求無效。"
+ErrClusterPasswordMemberUnavailable: "資料庫成員已變更，或其容器未執行。"
+ErrClusterPasswordConfiguration: "無法確認啟動設定與執行中的資料庫一致。"
+ErrClusterPasswordPortBindings: "容器目前的連接埠繫結與儲存的設定不一致。請同步連接埠設定後再試。"
+ErrClusterPasswordSourceMismatch: "資料庫成員的實際複製來源與預期不一致。"
+ErrClusterPasswordApply: "無法套用或確認資料庫憑證變更。"
+ErrClusterPasswordUnconfirmed: "無法確認資料庫密碼變更的結果，請檢查相關執行個體的運作狀態。"
+ErrClusterPasswordSave: "無法儲存已驗證的資料庫憑證。"
+ErrClusterPasswordAuthentication: "資料庫成員的密碼驗證失敗。"
+ErrClusterPasswordAuthenticationNotEnforced: "資料庫的本機連線未要求密碼驗證。"
+ErrClusterPasswordReplicationUnhealthy: "更新或修復憑證前，請確認複製狀態正常。"
+ErrClusterPasswordReplicaSourceUnavailable: "無法連線至副本對應的 Redis 主執行個體。請檢查複製來源的位址、連接埠和網路。"
+ErrClusterPasswordReplicaSourceAuthentication: "Redis 主執行個體拒絕了複製憑證。"
+ErrClusterPasswordMySQLAccounts: "MySQL Root 帳號不一致或無法使用。"
+ErrClusterPasswordMySQLNotWritable: "MySQL 主庫必須可寫入並啟用 Binlog。"
+ErrClusterPasswordRedisPersistence: "Redis 持久化設定無法使用，無法安全套用變更。"
+ErrClusterRestoreCatalogInstance: "還原至新叢集需要使用應用程式目錄範本建立執行個體。"
+ErrClusterRestorePrimaryTemplate: "還原時必須使用備份中記錄的主資料庫或主要執行個體範本。"
+ErrClusterRestoreUnsupportedEngine: "此資料庫引擎不支援叢集還原。"
+ErrClusterRestoreRedisSnapshot: "Redis 快照無效。"
+ErrClusterRestorePostgresMajorVersion: "PostgreSQL 資料的主要版本與備份不符。"
+ErrClusterRestoreSingleContainer: "還原要求執行個體只包含一個資料庫容器。"
+ErrClusterRestoreCatalogDataMount: "還原需要使用應用程式目錄範本中的資料掛載設定。"
+ErrClusterRestoreDataDirectoryNotEmpty: "還原目標的資料目錄並非空白。"
+ErrClusterRestorePostgresUnsafePath: "PostgreSQL 備份包含不安全的路徑。"
+ErrClusterRestorePostgresFileType: "PostgreSQL 備份包含不支援的連結或檔案類型。"
+ErrClusterRestoreRedisCatalogPersistence: "還原 Redis 需要使用應用程式目錄範本中的持久化設定。"
+ErrClusterRestoreRedisCatalogRDB: "還原 Redis 快照需要使用應用程式目錄範本中的 RDB 設定。"
+ErrClusterRestoreMySQLCredentials: "還原後的 MySQL 管理員認證驗證失敗，請使用備份時的認證。"
+ErrClusterRestoreCredentialsInvalid: "還原憑證設定無效。"
+ErrClusterRestoreCredentialsPending: "備份資料已還原，憑證尚待更新。"
+ErrClusterRestoreCredentialsNotPending: "此次還原沒有待更新的憑證。"
+ErrClusterRestoreReplicationCredentials: "無法套用或驗證複寫憑證。"
+ErrClusterRestoreEngineVersion: "資料庫引擎版本 {{ .current }} 與備份版本 {{ .expected }} 不符。"
+ErrClusterRestoreDatabaseNotReady: "還原後的資料庫尚未就緒"
+ErrClusterRestoreOriginalRequest: "還原至原叢集的請求無效。"
+ErrClusterRestoreMemberVersionChanged: "叢集成員的版本在還原前已變更。"
+ErrClusterRestoreMemberChanged: "叢集成員在還原前已變更。"
+ErrClusterRestoreMemberBusy: "此叢集成員已有其他還原工作。"
+ErrClusterRestoreMemberState: "叢集成員目前的還原狀態不允許執行此操作。"
+ErrClusterRestoreRollbackRequiresReview: "還原後的資料可能已有寫入，無法自動回復。還原前的資料已保留。"
+ErrClusterRestoreOriginalAction: "還原至原叢集的操作無效。"
+ErrClusterRestoreDataMountDirectory: "叢集的資料掛載路徑必須是目錄。"
+ErrClusterRestoreMemberRoleMismatch: "資料庫容器設定的複寫角色與面板紀錄不一致。"
+ErrClusterRestoreOriginalCatalogMounts: "還原至原叢集時，必須使用應用程式範本定義的資料庫掛載。"
+ErrClusterRestoreDataMountUnavailable: "資料庫的資料掛載遺失或無法寫入。"
+ErrClusterRestoreOriginalTemplateVersion: "備份與原叢集的應用程式範本或資料庫版本不符。"
+ErrClusterRestoreValidationContainer: "用於驗證還原結果的容器與目前的還原工作不符。"
+ErrClusterRestoreDataOwnership: "無法讀取資料庫資料的擁有者及所屬群組。"
+ErrClusterRestoreConfigFileType: "資料庫設定中包含連結或特殊檔案。"
+ErrClusterRestoreRedisActiveRDB: "還原 Redis 快照時，執行中的執行個體必須使用相容的 RDB 設定。"
+ErrClusterRestoreDataDirectoryMismatch: "執行中的資料庫未使用應用程式範本指定的資料目錄。"
+ErrClusterRestoreReplicaNotReady: "還原後的從節點未就緒"
+ErrClusterRestoreDataPathDirectory: "還原資料所在的路徑必須是目錄。"
+ErrClusterRestoreOriginalDataUnavailable: "原叢集的資料目錄不存在。"
+ErrClusterRestoreDataDirectoryChanged: "叢集資料目錄在還原期間已變更。"
+ErrClusterRestoreDataReplacementIncomplete: "叢集資料取代尚未完成。"
+ErrClusterRestoreRollbackDirectoryChanged: "叢集資料目錄在還原作業回復期間已變更。"
+TaskClusterRestoreCredentials: "設定還原憑證"
+ErrRedisAOFRestoreUnavailable: "目前無法還原此 Redis 版本的 AOF 備份。"
 
 # Scheduled task website selection
 ErrCronjobWebsiteSelection: "無效的網站選擇：{{ .value }}"
@@ -863,3 +987,10 @@ ErrCronjobWebsiteGroupMissing: "網站群組「{{ .group }}」不存在，且無
 CronjobWebsiteGroupFallback: "{{ .name }}：網站群組「{{ .group }}」不存在，已按固定網站名單匯入，不再動態跟隨群組變化"
 CronjobWebsiteMissing: "{{ .name }}：找不到以下網站：{{ .website }}"
 ErrCronjobWebsiteImportEmpty: "無法比對任何所選網站群組或網站"
+
+ProxyCacheClear: "清空反代快取"
+ProxyCacheEmpty: "無需清理"
+ProxyCacheSummary: "已清空 {{ .cleared }} 個，無需清理 {{ .skipped }} 個，失敗 {{ .failed }} 個"
+ProxyCacheReloadFailed: "快取已清空，OpenResty 重新載入失敗"
+
+PartedNotFound: '未偵測到 parted 分割工具，請先安裝'

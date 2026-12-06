@@ -136,16 +136,16 @@ function initChart() {
     const defaultTooltip = {
         trigger: 'axis',
         formatter: function (datas: any) {
-            let res = datas[0].name + '<br/>';
+            let res = echarts.format.encodeHTML(datas[0].name) + '<br/>';
             switch (props.option.formatStr) {
                 case 'KB/s':
                     for (const item of datas) {
                         res +=
                             item.marker +
                             ' ' +
-                            item.seriesName +
+                            echarts.format.encodeHTML(item.seriesName) +
                             i18n.global.t('commons.colon') +
-                            computeSizeFromKBs(item.data) +
+                            echarts.format.encodeHTML(computeSizeFromKBs(item.data)) +
                             '<br/>';
                     }
                     break;
@@ -154,9 +154,9 @@ function initChart() {
                         res +=
                             item.marker +
                             ' ' +
-                            item.seriesName +
+                            echarts.format.encodeHTML(item.seriesName) +
                             i18n.global.t('commons.colon') +
-                            computeSizeFromKB(item.data) +
+                            echarts.format.encodeHTML(computeSizeFromKB(item.data)) +
                             '<br/>';
                     }
                     break;
@@ -165,9 +165,9 @@ function initChart() {
                         res +=
                             item.marker +
                             ' ' +
-                            item.seriesName +
+                            echarts.format.encodeHTML(item.seriesName) +
                             i18n.global.t('commons.colon') +
-                            computeSizeFromMB(item.data) +
+                            echarts.format.encodeHTML(computeSizeFromMB(item.data)) +
                             '<br/>';
                     }
                     break;
@@ -176,10 +176,10 @@ function initChart() {
                         res +=
                             item.marker +
                             ' ' +
-                            item.seriesName +
+                            echarts.format.encodeHTML(item.seriesName) +
                             i18n.global.t('commons.colon') +
-                            item.data +
-                            props.option.formatStr +
+                            echarts.format.encodeHTML(item.data) +
+                            echarts.format.encodeHTML(props.option.formatStr) +
                             '<br/>';
                     }
                     break;

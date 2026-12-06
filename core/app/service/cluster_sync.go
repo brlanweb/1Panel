@@ -1055,7 +1055,7 @@ func (s *ClusterSyncService) downloadRemoteFile(ctx context.Context, node model.
 	// key, sensitive path, missing file). Without this check the JSON
 	// error body would be saved as the file and "synced" as corrupt
 	// content; the local branch already guards the same way.
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
+	if isAgentErrorResponse(resp) {
 		raw, _ := os.ReadFile(tmpPath)
 		_ = os.Remove(tmpPath)
 		var env remoteEnvelope
@@ -1641,7 +1641,7 @@ func (s *ClusterSyncService) downloadLocalFile(ctx context.Context, remotePath s
 		_ = os.Remove(tmpPath)
 		return "", 0, fmt.Errorf("local panel returned HTTP %d while downloading the file", resp.StatusCode)
 	}
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
+	if isAgentErrorResponse(resp) {
 		raw, _ := io.ReadAll(resp.Body)
 		_ = os.Remove(tmpPath)
 		var env remoteEnvelope

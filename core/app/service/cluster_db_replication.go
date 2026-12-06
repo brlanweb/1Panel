@@ -738,7 +738,7 @@ func (s *ClusterDbReplicationService) downloadSnapshotLocal(remotePath string) (
 		_ = os.Remove(tmpPath)
 		return "", fmt.Errorf("local panel returned HTTP %d while downloading the snapshot", resp.StatusCode)
 	}
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
+	if isAgentErrorResponse(resp) {
 		raw, _ := io.ReadAll(resp.Body)
 		_ = os.Remove(tmpPath)
 		var env remoteEnvelope

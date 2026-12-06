@@ -524,6 +524,19 @@ func (u *ClusterNodeService) probeNode(node model.ClusterNode) (latencyMs int64,
 	}
 }
 
+// isAgentErrorResponse reports whether a /api/v2/files/download response is
+// the agent's JSON error envelope rather than file content. The agent answers
+// errors with HTTP 200 + application/json, but http.ServeContent also labels
+// real *.json files (e.g. a model's config.json) as application/json, so the
+// Content-Type alone is ambiguous. A real download always carries
+// Content-Disposition: attachment; the error envelope never does.
+func isAgentErrorResponse(resp *http.Response) bool {
+	if !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
+		return false
+	}
+	return !strings.Contains(strings.ToLower(resp.Header.Get("Content-Disposition")), "attachment")
+}
+
 func truncateErr(msg string) string {
 	msg = strings.TrimSpace(msg)
 	if len(msg) > 500 {

@@ -403,7 +403,7 @@ func (s *ClusterSyncService) downloadModelRange(ctx context.Context, node model.
 		return 0, false, err
 	}
 	defer resp.Body.Close()
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "application/json") {
+	if isAgentErrorResponse(resp) {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		var env remoteEnvelope
 		if json.Unmarshal(raw, &env) == nil && strings.TrimSpace(env.Message) != "" {

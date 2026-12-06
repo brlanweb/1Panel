@@ -56,13 +56,17 @@ func fakeModelTree(files map[string]string) http.HandlerFunc {
 			}
 			envelope(w, map[string]interface{}{"path": dir, "itemTotal": len(items), "items": items})
 		case "/api/v2/files/download":
-			content, ok := files[r.URL.Query().Get("path")]
+			p := r.URL.Query().Get("path")
+			content, ok := files[p]
 			if !ok {
 				envelope(w, nil)
 				return
 			}
-			w.Header().Set("Content-Type", "application/octet-stream")
-			http.ServeContent(w, r, "f", time.Time{}, strings.NewReader(content))
+			// Mirror the agent's Download handler: Content-Type comes from
+			// the file extension (config.json -> application/json) and the
+			// response is marked as an attachment.
+			w.Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+path.Base(p))
+			http.ServeContent(w, r, path.Base(p), time.Time{}, strings.NewReader(content))
 		default:
 			http.NotFound(w, r)
 		}

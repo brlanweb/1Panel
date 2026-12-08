@@ -417,6 +417,28 @@ func TestComputeUsageSniffer(t *testing.T) {
 	}
 }
 
+// Newer vLLM / SGLang put nested *_tokens_details objects inside usage,
+// sometimes before prompt_tokens; the stream chunks also carry "usage":null.
+func TestComputeUsageSnifferNested(t *testing.T) {
+	bodies := []string{
+		"data: {\"choices\":[{\"delta\":{\"content\":\"usage\"}}],\"usage\":null}\n\n" +
+			"data: {\"choices\":[],\"usage\":{\"prompt_tokens_details\":{\"cached_tokens\":0},\"prompt_tokens\":12,\"completion_tokens\":34}}\n\ndata: [DONE]\n\n",
+		"data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":34,\"completion_tokens_details\":{\"reasoning_tokens\":20}}}\n\n",
+		"{\"id\":\"x\",\"usage\":{\"prompt_tokens\":12,\"total_tokens\":46,\"completion_tokens\":34,\"prompt_tokens_details\":{\"cached_tokens\":0}}}",
+	}
+	for _, body := range bodies {
+		for _, step := range []int{1, 7, len(body)} {
+			s := &computeUsageSniffer{}
+			for i := 0; i < len(body); i += step {
+				s.feed([]byte(body[i:min(i+step, len(body))]))
+			}
+			if s.prompt != 12 || s.completion != 34 {
+				t.Fatalf("step %d: usage %d %d for %s", step, s.prompt, s.completion, body)
+			}
+		}
+	}
+}
+
 func TestPromLabel(t *testing.T) {
 	l := `a="1",model_name="x\"y",b="2"`
 	if promLabel(l, "model_name") != `x"y` || promLabel(l, "b") != "2" || promLabel(l, "c") != "" {

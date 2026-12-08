@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -124,6 +125,37 @@ func TestComputeUsageFilter(t *testing.T) {
 	}
 	if _, ok := computeStreamUsage([]byte(`{"model":"m","stream":true,"stream_options":{"include_usage":false}}`)); ok {
 		t.Fatal("explicit stream_options must be kept")
+	}
+}
+
+func TestComputeParseBody(t *testing.T) {
+	// Stream without stream_options: injected, the rest kept byte for byte.
+	in := `{"model":"qwen","stream":true,"max_tokens":12345678901234,"messages":[{"role":"user","content":"\u4f60\u597d"}]}`
+	head, out, ok := computeParseBody([]byte(in))
+	if !ok || head.Model != "qwen" || !head.Stream {
+		t.Fatalf("head %+v ok %v", head, ok)
+	}
+	if string(out) != `{"stream_options":{"include_usage":true},`+in[1:] {
+		t.Fatalf("splice: %s", out)
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(out, &obj); err != nil || string(obj["stream_options"]) != `{"include_usage":true}` {
+		t.Fatalf("invalid json %v: %s", err, out)
+	}
+	// Leading whitespace is fine.
+	if _, out, ok := computeParseBody([]byte(" \n{\"model\":\"m\",\"stream\":true}")); !ok || json.Unmarshal(out, &obj) != nil {
+		t.Fatalf("whitespace: %s", out)
+	}
+	// Explicit stream_options, non stream and invalid json pass untouched.
+	for _, b := range []string{
+		`{"model":"m","stream":true,"stream_options":{"include_usage":false}}`,
+		`{"model":"m","stream":false}`,
+		`{"model":"m"}`,
+		`not json`,
+	} {
+		if _, out, ok := computeParseBody([]byte(b)); ok || string(out) != b {
+			t.Fatalf("must pass through: %s -> %s", b, out)
+		}
 	}
 }
 

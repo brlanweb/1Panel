@@ -65,9 +65,17 @@ func (s *computeStateStore) host(id uint) *computeHostState {
 }
 
 func (s *computeStateStore) inst(id uint) *computeInstState {
+	// Read lock first: the router calls this for every candidate of every
+	// request, the entry almost always exists already.
+	s.mu.RLock()
+	st := s.insts[id]
+	s.mu.RUnlock()
+	if st != nil {
+		return st
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := s.insts[id]
+	st = s.insts[id]
 	if st == nil {
 		st = &computeInstState{}
 		s.insts[id] = st
@@ -96,13 +104,14 @@ func (s *computeStateStore) hostSlow(id uint) *computeSlowRaw {
 func (s *computeStateStore) instMetrics(id uint) dto.ComputeEngineMetrics {
 	s.mu.RLock()
 	st := s.insts[id]
+	var m dto.ComputeEngineMetrics
+	if st != nil {
+		m = st.m
+	}
 	s.mu.RUnlock()
 	if st == nil {
-		return dto.ComputeEngineMetrics{}
+		return m
 	}
-	s.mu.RLock()
-	m := st.m
-	s.mu.RUnlock()
 	m.Inflight = st.inflight.Load()
 	return m
 }

@@ -14,7 +14,6 @@ import (
 	mrand "math/rand/v2"
 	"net"
 	"net/http"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,6 +25,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/buserr"
 	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
+	"gorm.io/gorm"
 )
 
 // Model router: an OpenAI compatible data plane on its own listener.
@@ -47,6 +47,9 @@ const (
 	computeEjectAfter    = 3
 	computeEjectFor      = 30 * time.Second
 	computeUsageFlush    = 10 * time.Second
+	// computeRouterCacheTTL: age after which the instance / consumer cache
+	// is reloaded in the background.
+	computeRouterCacheTTL = 5 * time.Second
 )
 
 type computeRouterConf struct {
@@ -64,6 +67,9 @@ type computeRouterSrv struct {
 	running bool
 	lastErr string
 
+	reloadMu  sync.Mutex   // one cache reload at a time
+	reloading atomic.Bool  // a background reload is running
+	triedAt   atomic.Int64 // unix ms of the last reload attempt
 	cacheMu   sync.RWMutex
 	cacheAt   time.Time
 	insts     []model.ComputeInstance
@@ -75,6 +81,17 @@ type computeRouterSrv struct {
 
 	usageMu sync.Mutex
 	usage   map[uint]*computeUsage
+
+	// live is the config read by requests; r.mu is held while the
+	// listener restarts (up to 10 s) and must not be on the request path.
+	live atomic.Pointer[computeRouterConf]
+}
+
+func (r *computeRouterSrv) liveConf() computeRouterConf {
+	if c := r.live.Load(); c != nil {
+		return *c
+	}
+	return computeDefaultRouterConf()
 }
 
 type computeBucket struct {
@@ -121,6 +138,8 @@ func computeRouterApply() error {
 		r.srv, r.running = nil, false
 	}
 	r.conf = conf
+	live := conf
+	r.live.Store(&live)
 	if !conf.Enabled || r.srv != nil {
 		return nil
 	}
@@ -143,18 +162,65 @@ func computeRouterApply() error {
 	return nil
 }
 
+// refresh keeps the instance / consumer cache current without putting the
+// database on the request path: the periodic reload runs in the
+// background while requests keep using the previous cache. Only the first
+// load and an explicit invalidation (a key, consumer or instance was
+// changed) reload synchronously, so such changes take effect at once.
 func (r *computeRouterSrv) refresh() {
 	r.cacheMu.RLock()
-	fresh := time.Since(r.cacheAt) < 5*time.Second && !computeRouterDirty.Load()
+	at := r.cacheAt
 	r.cacheMu.RUnlock()
-	if fresh {
+	if at.IsZero() || computeRouterDirty.Load() {
+		r.reloadMu.Lock()
+		defer r.reloadMu.Unlock()
+		r.cacheMu.RLock()
+		at = r.cacheAt
+		r.cacheMu.RUnlock()
+		// Another request may have reloaded while this one waited.
+		if at.IsZero() || computeRouterDirty.Load() {
+			r.reload()
+		}
 		return
 	}
+	tried := time.UnixMilli(r.triedAt.Load())
+	if time.Since(at) < computeRouterCacheTTL || time.Since(tried) < computeRouterCacheTTL ||
+		!r.reloading.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer r.reloading.Store(false)
+		defer func() {
+			if e := recover(); e != nil {
+				global.LOG.Errorf("compute router reload panic: %v", e)
+			}
+		}()
+		r.reloadMu.Lock()
+		defer r.reloadMu.Unlock()
+		r.reload()
+	}()
+}
+
+// reload reads instances and consumers; callers hold reloadMu.
+func (r *computeRouterSrv) reload() {
+	// Clear the flag before reading: an invalidation that arrives during
+	// the read sets it again and is not lost. On a database error the
+	// previous cache is kept and the next background attempt waits one TTL
+	// (triedAt), so a broken database is not hit by every request.
+	computeRouterDirty.Store(false)
+	r.triedAt.Store(time.Now().UnixMilli())
 	insts, err := repo.ComputeInstanceRepo.List()
 	if err != nil {
+		global.LOG.Errorf("compute router reload instances: %v", err)
 		return
 	}
-	cons, _ := repo.ComputeConsumerRepo.List()
+	// A failed read must not replace the consumers with an empty set:
+	// that would reject every key until the next reload.
+	cons, err := repo.ComputeConsumerRepo.List()
+	if err != nil {
+		global.LOG.Errorf("compute router reload consumers: %v", err)
+		return
+	}
 	cm := make(map[string]model.ComputeConsumer, len(cons))
 	for _, c := range cons {
 		cm[c.KeyHash] = c
@@ -166,7 +232,6 @@ func (r *computeRouterSrv) refresh() {
 	r.cacheMu.Lock()
 	r.insts, r.consumers, r.keys, r.cacheAt = insts, cm, keys, time.Now()
 	r.cacheMu.Unlock()
-	computeRouterDirty.Store(false)
 }
 
 func computeHashKey(key string) string {
@@ -266,11 +331,9 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 		computeWriteErr(w, http.StatusRequestEntityTooLarge, "invalid_request", "body too large")
 		return
 	}
-	var head struct {
-		Model  string `json:"model"`
-		Stream bool   `json:"stream"`
-	}
-	_ = json.Unmarshal(body, &head)
+	// The body is parsed once here; the stream usage option is injected
+	// once for all attempts instead of re-parsing the body per retry.
+	head, body, injected := computeParseBody(body)
 	if head.Model == "" {
 		computeWriteErr(w, http.StatusBadRequest, "invalid_request", "model is required")
 		return
@@ -286,16 +349,16 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 		computeCallLogs.add(call.log)
 	}()
 	tried := map[uint]bool{}
-	retries := r.conf.MaxRetries
+	conf := r.liveConf()
 	var lastErr string
-	for attempt := 0; attempt <= retries; attempt++ {
+	for attempt := 0; attempt <= conf.MaxRetries; attempt++ {
 		in, ok := r.pick(head.Model, tried)
 		if !ok {
 			break
 		}
 		tried[in.ID] = true
 		call.log.Retries = len(tried) - 1
-		done, retryable, errMsg := r.forward(w, req, in, body, c, head.Stream, call, start)
+		done, retryable, errMsg := r.forward(w, req, in, body, injected, conf, c, head.Stream, call, start)
 		if done {
 			return
 		}
@@ -373,12 +436,17 @@ func (r *computeRouterSrv) pick(modelName string, tried map[uint]bool) (model.Co
 	insts := r.insts
 	r.cacheMu.RUnlock()
 	now := time.Now().UnixMilli()
+	// Candidates are kept as indexes into the cache (no struct copies) and
+	// the best score is found in one pass instead of sorting.
 	type cand struct {
-		in    model.ComputeInstance
+		idx   int
 		score float64
 	}
-	var cands []cand
-	for _, in := range insts {
+	var buf [16]cand
+	cands := buf[:0]
+	best := math.MaxFloat64
+	for i := range insts {
+		in := &insts[i]
 		if in.ServedName != modelName || !in.RouteEnabled || in.Weight <= 0 || tried[in.ID] {
 			continue
 		}
@@ -394,49 +462,55 @@ func (r *computeRouterSrv) pick(modelName string, tried map[uint]bool) (model.Co
 			continue
 		}
 		score := (computeLoadScore(m, st.inflight.Load()) + 1) * 100 / float64(in.Weight)
-		cands = append(cands, cand{in, score})
+		cands = append(cands, cand{i, score})
+		best = min(best, score)
 	}
 	if len(cands) == 0 {
 		return model.ComputeInstance{}, false
 	}
-	sort.Slice(cands, func(i, j int) bool { return cands[i].score < cands[j].score })
-	best := cands[0].score
-	var near []cand
+	near := cands[:0]
 	for _, c := range cands {
 		if c.score <= best*1.1+0.01 {
 			near = append(near, c)
 		}
 	}
-	return near[mrand.IntN(len(near))].in, true
+	return insts[near[mrand.IntN(len(near))].idx], true
 }
 
 var computeUpstream = &http.Transport{
-	Proxy:                 nil,
-	DialContext:           (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
-	MaxIdleConnsPerHost:   64,
+	Proxy:       nil,
+	DialContext: (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+	// Long streams keep many connections busy per engine; beyond the idle
+	// limit every finished request closes its connection and the next one
+	// pays a new TCP handshake.
+	MaxIdleConns:          1024,
+	MaxIdleConnsPerHost:   256,
 	IdleConnTimeout:       90 * time.Second,
 	ResponseHeaderTimeout: 0,
 	DisableCompression:    true,
 }
 
+// computeCopyBufs reuses the 32 KB response copy buffers instead of
+// allocating one per request.
+var computeCopyBufs = sync.Pool{New: func() any {
+	b := make([]byte, 32*1024)
+	return &b
+}}
+
 var computeHopHeaders = []string{"Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization", "Te", "Trailer", "Transfer-Encoding", "Upgrade", "Content-Length"}
 
 // forward returns done (response written), retryable (nothing written yet).
 func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in model.ComputeInstance, body []byte,
-	c model.ComputeConsumer, stream bool, call *computeCall, start time.Time) (bool, bool, string) {
+	injected bool, conf computeRouterConf, c model.ComputeConsumer, stream bool, call *computeCall, start time.Time) (bool, bool, string) {
 	st := computeState.inst(in.ID)
 	st.inflight.Add(1)
 	defer st.inflight.Add(-1)
 
-	ctx, cancel := context.WithTimeout(req.Context(), time.Duration(r.conf.RequestTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(req.Context(), time.Duration(conf.RequestTimeout)*time.Second)
 	defer cancel()
 	// One pool may hold engines serving the model under another name: the
 	// client asks for the pool name, the engine must see its own.
 	body = computeRewriteModel(body, in)
-	injected := false
-	if stream {
-		body, injected = computeStreamUsage(body)
-	}
 	url := strings.TrimRight(in.Endpoint, "/") + req.URL.Path
 	if req.URL.RawQuery != "" {
 		url += "?" + req.URL.RawQuery
@@ -496,7 +570,9 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 		filter = &computeUsageFilter{}
 	}
 	flusher, _ := w.(http.Flusher)
-	buf := make([]byte, 32*1024)
+	bp := computeCopyBufs.Get().(*[]byte)
+	defer computeCopyBufs.Put(bp)
+	buf := *bp
 	var readErr error
 	for {
 		n, rerr := resp.Body.Read(buf)
@@ -535,7 +611,6 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 			_, _ = w.Write(rest)
 		}
 	}
-	_ = stream
 	call.log.PromptTokens, call.log.CompletionTokens = usage.prompt, usage.completion
 	call.log.Success = resp.StatusCode < 400 && readErr == nil
 	switch {
@@ -612,6 +687,45 @@ func computeStreamUsage(body []byte) ([]byte, bool) {
 		return body, false
 	}
 	return out, true
+}
+
+type computeReqHead struct {
+	Model  string `json:"model"`
+	Stream bool   `json:"stream"`
+}
+
+// computeParseBody reads model / stream from a request body in a single
+// parse and, for a stream without stream_options, adds
+// stream_options.include_usage by splicing it in after the opening brace:
+// the rest of the body is forwarded byte for byte, with no re-encoding of
+// a possibly large prompt.
+func computeParseBody(body []byte) (computeReqHead, []byte, bool) {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(body, &obj) != nil {
+		return computeReqHead{}, body, false
+	}
+	var head computeReqHead
+	_ = json.Unmarshal(obj["model"], &head.Model)
+	_ = json.Unmarshal(obj["stream"], &head.Stream)
+	if !head.Stream {
+		return head, body, false
+	}
+	if _, ok := obj["stream_options"]; ok {
+		return head, body, false
+	}
+	i := bytes.IndexByte(body, '{')
+	if i < 0 {
+		return head, body, false
+	}
+	const opt = `"stream_options":{"include_usage":true}`
+	out := make([]byte, 0, len(body)+len(opt)+1)
+	out = append(out, body[:i+1]...)
+	out = append(out, opt...)
+	if len(obj) > 0 {
+		out = append(out, ',')
+	}
+	out = append(out, body[i+1:]...)
+	return head, out, true
 }
 
 // computeUsageFilter removes the usage-only SSE event ("choices": [] plus
@@ -706,25 +820,76 @@ func (s *computeUsageSniffer) feed(b []byte) {
 			}
 			return
 		}
-		j := bytes.IndexByte(s.tail[i:], '}')
-		if j < 0 {
-			if len(s.tail) > 8192 {
-				s.tail = nil
-			}
+		// The value of "usage" may hold nested objects (prompt_tokens_details,
+		// completion_tokens_details), so take the whole balanced object
+		// instead of stopping at the first '}'.
+		k := i + len(`"usage"`)
+		for k < len(s.tail) && (s.tail[k] == ' ' || s.tail[k] == ':' || s.tail[k] == '\t' || s.tail[k] == '\r' || s.tail[k] == '\n') {
+			k++
+		}
+		if k >= len(s.tail) {
+			s.keepFrom(i)
+			return
+		}
+		if s.tail[k] != '{' {
+			// "usage": null, or the word inside a string: skip it.
+			s.tail = s.tail[k:]
+			continue
+		}
+		end := computeJSONObjectEnd(s.tail[k:])
+		if end < 0 {
+			s.keepFrom(i)
 			return
 		}
 		var u struct {
 			Prompt     int64 `json:"prompt_tokens"`
 			Completion int64 `json:"completion_tokens"`
 		}
-		start := bytes.IndexByte(s.tail[i:], '{')
-		if start >= 0 && start < j {
-			if json.Unmarshal(s.tail[i+start:i+j+1], &u) == nil && (u.Prompt > 0 || u.Completion > 0) {
-				s.prompt, s.completion = u.Prompt, u.Completion
+		if json.Unmarshal(s.tail[k:k+end], &u) == nil && (u.Prompt > 0 || u.Completion > 0) {
+			s.prompt, s.completion = u.Prompt, u.Completion
+		}
+		s.tail = s.tail[k+end:]
+	}
+}
+
+// keepFrom holds back an incomplete usage object for the next chunk.
+func (s *computeUsageSniffer) keepFrom(i int) {
+	if len(s.tail)-i > 8192 {
+		s.tail = nil
+		return
+	}
+	s.tail = append([]byte(nil), s.tail[i:]...)
+}
+
+// computeJSONObjectEnd returns the length of the JSON object b starts with
+// (b[0] == '{'), or -1 when it is not complete yet.
+func computeJSONObjectEnd(b []byte) int {
+	depth, inStr, esc := 0, false, false
+	for i, c := range b {
+		if inStr {
+			switch {
+			case esc:
+				esc = false
+			case c == '\\':
+				esc = true
+			case c == '"':
+				inStr = false
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inStr = true
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i + 1
 			}
 		}
-		s.tail = s.tail[i+j+1:]
 	}
+	return -1
 }
 
 func (r *computeRouterSrv) addUsage(id uint, prompt, completion int64, failed bool) {
@@ -748,21 +913,63 @@ func computeUsageFlushLoop() {
 	ticker := time.NewTicker(computeUsageFlush)
 	defer ticker.Stop()
 	for range ticker.C {
-		computeDaily.flush()
-		r := computeRouter
-		r.usageMu.Lock()
-		batch := r.usage
-		r.usage = map[uint]*computeUsage{}
-		r.usageMu.Unlock()
+		computeUsageFlushOnce()
+	}
+}
+
+// computeUsageFlushOnce writes one batch. A panic is contained here: the
+// loop must keep running, otherwise the pending counters grow without
+// bound and nothing is persisted any more.
+func computeUsageFlushOnce() {
+	defer func() {
+		if e := recover(); e != nil {
+			global.LOG.Errorf("compute usage flush panic: %v", e)
+		}
+	}()
+	computeDaily.flush()
+	r := computeRouter
+	r.usageMu.Lock()
+	batch := r.usage
+	r.usage = map[uint]*computeUsage{}
+	r.usageMu.Unlock()
+	if len(batch) == 0 || global.DB == nil {
+		return
+	}
+	// One transaction for all callers: a single commit (one fsync on
+	// SQLite) instead of one per caller.
+	err := global.DB.Transaction(func(tx *gorm.DB) error {
 		for id, u := range batch {
-			_ = global.DB.Model(&model.ComputeConsumer{}).Where("id = ?", id).Updates(map[string]interface{}{
+			if err := tx.Model(&model.ComputeConsumer{}).Where("id = ?", id).Updates(map[string]interface{}{
 				"requests":          computeExpr("requests + ?", u.req),
 				"failures":          computeExpr("failures + ?", u.fail),
 				"prompt_tokens":     computeExpr("prompt_tokens + ?", u.prompt),
 				"completion_tokens": computeExpr("completion_tokens + ?", u.completion),
 				"last_used_at":      u.last,
-			}).Error
+			}).Error; err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		global.LOG.Errorf("compute consumer usage flush: %v", err)
+		// Put the batch back so the counts are delayed, not lost.
+		r.usageMu.Lock()
+		for id, u := range batch {
+			cur := r.usage[id]
+			if cur == nil {
+				r.usage[id] = u
+				continue
+			}
+			cur.req += u.req
+			cur.fail += u.fail
+			cur.prompt += u.prompt
+			cur.completion += u.completion
+			if u.last.After(cur.last) {
+				cur.last = u.last
+			}
+		}
+		r.usageMu.Unlock()
 	}
 }
 

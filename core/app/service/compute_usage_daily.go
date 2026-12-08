@@ -1,12 +1,14 @@
 package service
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/core/app/dto"
 	"github.com/1Panel-dev/1Panel/core/app/model"
 	"github.com/1Panel-dev/1Panel/core/global"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -72,25 +74,31 @@ func (s *computeDailyStore) flush() {
 		s.restore(batch)
 		return
 	}
-	failed := map[computeDailyKey]*computeAgg{}
-	for k, a := range batch {
-		row := model.ComputeUsageDaily{Day: k.day, Model: k.model, Consumer: k.consumer,
-			Requests: a.req, Failures: a.fail, PromptTokens: a.prompt, CompletionTokens: a.completion}
-		err := global.DB.Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "day"}, {Name: "model"}, {Name: "consumer"}},
-			DoUpdates: clause.Assignments(map[string]interface{}{
-				"requests":          computeExpr("requests + ?", a.req),
-				"failures":          computeExpr("failures + ?", a.fail),
-				"prompt_tokens":     computeExpr("prompt_tokens + ?", a.prompt),
-				"completion_tokens": computeExpr("completion_tokens + ?", a.completion),
-			}),
-		}).Create(&row).Error
-		if err != nil {
-			global.LOG.Errorf("compute usage daily flush %s/%s/%s: %v", k.day, k.model, k.consumer, err)
-			failed[k] = a
+	// All rows in one transaction: one commit instead of one per
+	// day × model × caller. On an error nothing is applied and the whole
+	// batch is put back, so no row is counted twice.
+	err := global.DB.Transaction(func(tx *gorm.DB) error {
+		for k, a := range batch {
+			row := model.ComputeUsageDaily{Day: k.day, Model: k.model, Consumer: k.consumer,
+				Requests: a.req, Failures: a.fail, PromptTokens: a.prompt, CompletionTokens: a.completion}
+			if err := tx.Clauses(clause.OnConflict{
+				Columns: []clause.Column{{Name: "day"}, {Name: "model"}, {Name: "consumer"}},
+				DoUpdates: clause.Assignments(map[string]interface{}{
+					"requests":          computeExpr("requests + ?", a.req),
+					"failures":          computeExpr("failures + ?", a.fail),
+					"prompt_tokens":     computeExpr("prompt_tokens + ?", a.prompt),
+					"completion_tokens": computeExpr("completion_tokens + ?", a.completion),
+				}),
+			}).Create(&row).Error; err != nil {
+				return fmt.Errorf("%s/%s/%s: %w", k.day, k.model, k.consumer, err)
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		global.LOG.Errorf("compute usage daily flush: %v", err)
+		s.restore(batch)
 	}
-	s.restore(failed)
 }
 
 func (s *computeDailyStore) restore(batch map[computeDailyKey]*computeAgg) {

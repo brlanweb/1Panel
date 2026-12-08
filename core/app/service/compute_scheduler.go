@@ -64,6 +64,8 @@ var computeSched = &computeSchedState{
 
 func computeExpr(expr string, args ...interface{}) interface{} { return gorm.Expr(expr, args...) }
 
+var computeBackgroundOnce sync.Once
+
 func computeSchedulerLoop() {
 	defer func() {
 		if r := recover(); r != nil {
@@ -72,8 +74,13 @@ func computeSchedulerLoop() {
 			go computeSchedulerLoop()
 		}
 	}()
-	go computeUsageFlushLoop()
-	go computeCallLogJanitor()
+	// Restarted after a panic: the usage flush and log janitor are still
+	// running and must not be started twice (a second flush loop doubled
+	// the database writes).
+	computeBackgroundOnce.Do(func() {
+		go computeUsageFlushLoop()
+		go computeCallLogJanitor()
+	})
 	time.Sleep(45 * time.Second)
 	ticker := time.NewTicker(computeSchedTick)
 	defer ticker.Stop()

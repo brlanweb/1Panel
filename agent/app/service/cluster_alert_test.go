@@ -165,13 +165,19 @@ func TestValidateModelResponse(t *testing.T) {
 		ok       bool
 	}{
 		{"openai", `{"choices":[{"message":{"content":"pong"}}]}`, true, true},
+		{"openai", `{"choices":[{"message":{"content":null,"reasoning":"thinking..."}}]}`, true, true},
+		{"openai", `{"choices":[{"message":{"content":null,"reasoning_content":"thinking..."}}]}`, true, true},
+		{"openai", `{"choices":[{"message":{"content":[{"type":"text","text":"pong"}]}}]}`, true, true},
+		{"openai", `{"choices":[{"message":{"content":null}}]}`, true, false},
 		{"openai", `{"choices":[]}`, false, false},
 		{"openai", `{"choices":[{"message":{"content":""}}]}`, true, false},
 		{"anthropic", `{"type":"message","content":[{"type":"text","text":"hi"}]}`, true, true},
+		{"anthropic", `{"type":"message","content":[{"type":"thinking","thinking":"let me think"}]}`, true, true},
 		{"anthropic", `{"type":"error"}`, false, false},
 		{"gemini", `{"candidates":[{"content":{"parts":[{"text":"hi"}]}}]}`, true, true},
 		{"gemini", `{"candidates":[]}`, false, false},
 		{"openai-responses", `{"status":"completed","output":[{"content":[{"text":"hi"}]}]}`, true, true},
+		{"openai-responses", `{"status":"completed","output":[{"type":"reasoning","summary":[{"text":"thinking..."}]}]}`, true, true},
 		{"openai-responses", `{}`, false, false},
 	}
 	for _, c := range cases {

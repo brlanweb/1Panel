@@ -58,6 +58,13 @@ func VerifyAccount(provider, apiType, authMode, baseURL, apiKey, model string) e
 }
 
 func BuildVerifyRequest(provider, apiType, authMode, baseURL, apiKey, model string) VerifyRequest {
+	return BuildVerifyRequestWithMaxTokens(provider, apiType, authMode, baseURL, apiKey, model, defaultVerifyMaxTokens)
+}
+
+func BuildVerifyRequestWithMaxTokens(provider, apiType, authMode, baseURL, apiKey, model string, maxTokens int) VerifyRequest {
+	if maxTokens <= 0 {
+		maxTokens = defaultVerifyMaxTokens
+	}
 	baseURL = strings.TrimSpace(baseURL)
 	if provider != "custom" || !IsImageAPIType(apiType) {
 		baseURL = strings.TrimRight(baseURL, "/")
@@ -130,7 +137,7 @@ func BuildVerifyRequest(provider, apiType, authMode, baseURL, apiKey, model stri
 		}
 		headers["anthropic-version"] = "2023-06-01"
 		body := map[string]interface{}{
-			"model": model, "max_tokens": defaultVerifyMaxTokens, "stream": false,
+			"model": model, "max_tokens": maxTokens, "stream": false,
 			"messages": []map[string]interface{}{{"role": "user", "content": []map[string]string{{"type": "text", "text": "test"}}}},
 		}
 		if provider == "minimax" && model == "MiniMax-M3.1-Flash" {
@@ -141,14 +148,14 @@ func BuildVerifyRequest(provider, apiType, authMode, baseURL, apiKey, model stri
 	case "openai-responses":
 		request.URL = BuildTextRequestURL(apiType, baseURL, model)
 		headers["Authorization"] = "Bearer " + apiKey
-		request.Body = mustJSON(map[string]interface{}{"model": model, "input": "test", "max_output_tokens": defaultVerifyMaxTokens, "stream": false})
+		request.Body = mustJSON(map[string]interface{}{"model": model, "input": "test", "max_output_tokens": maxTokens, "stream": false})
 	default:
 		request.URL = BuildTextRequestURL(apiType, baseURL, model)
 		if (provider != "ollama" && provider != "llmman") || strings.TrimSpace(apiKey) != "" {
 			headers["Authorization"] = "Bearer " + apiKey
 		}
 		body := map[string]interface{}{
-			"model": model, "messages": []map[string]string{{"role": "user", "content": "test"}}, "max_tokens": defaultVerifyMaxTokens, "stream": false,
+			"model": model, "messages": []map[string]string{{"role": "user", "content": "test"}}, "max_tokens": maxTokens, "stream": false,
 		}
 		if provider == "minimax" && model == "MiniMax-M3.1-Flash" {
 			body["reasoning_effort"] = "max"

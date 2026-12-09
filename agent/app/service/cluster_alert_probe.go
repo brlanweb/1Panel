@@ -374,7 +374,7 @@ func probeModel(params dto.ClusterAlertParams) dto.ClusterAlertTargetResult {
 	if err != nil {
 		return fail("%v", err)
 	}
-	built := providercatalog.BuildVerifyRequest(account.Provider, account.APIType, account.AuthMode, account.BaseURL, apiKey, params.Model)
+	built := providercatalog.BuildVerifyRequestWithMaxTokens(account.Provider, account.APIType, account.AuthMode, account.BaseURL, apiKey, params.Model, params.MaxTokens)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, built.Method, built.URL, bytes.NewReader(built.Body))
@@ -408,6 +408,24 @@ func probeModel(params dto.ClusterAlertParams) dto.ClusterAlertTargetResult {
 	return result
 }
 
+func extractMessageText(content interface{}) string {
+	switch value := content.(type) {
+	case string:
+		return strings.TrimSpace(value)
+	case []interface{}:
+		for _, part := range value {
+			item, ok := part.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if text, ok := item["text"].(string); ok && strings.TrimSpace(text) != "" {
+				return strings.TrimSpace(text)
+			}
+		}
+	}
+	return ""
+}
+
 // validateModelResponse checks the response shape. With strictContent the
 // reply must also contain text.
 func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
@@ -418,6 +436,7 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 				Message struct {
 					Content          interface{} `json:"content"`
 					ReasoningContent string      `json:"reasoning_content"`
+					Reasoning        string      `json:"reasoning"`
 				} `json:"message"`
 			} `json:"choices"`
 		}
@@ -425,8 +444,10 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 			return errors.New("invalid response: no choices")
 		}
 		if params.StrictContent {
-			text, _ := res.Choices[0].Message.Content.(string)
-			if strings.TrimSpace(text) == "" && strings.TrimSpace(res.Choices[0].Message.ReasoningContent) == "" {
+			msg := res.Choices[0].Message
+			if extractMessageText(msg.Content) == "" &&
+				strings.TrimSpace(msg.ReasoningContent) == "" &&
+				strings.TrimSpace(msg.Reasoning) == "" {
 				return errors.New("empty reply content")
 			}
 		}
@@ -438,6 +459,9 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 				Content []struct {
 					Text string `json:"text"`
 				} `json:"content"`
+				Summary []struct {
+					Text string `json:"text"`
+				} `json:"summary"`
 			} `json:"output"`
 		}
 		if err := json.Unmarshal(body, &res); err != nil || (res.Status == "" && len(res.Output) == 0) {
@@ -453,6 +477,11 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 						return nil
 					}
 				}
+				for _, part := range item.Summary {
+					if strings.TrimSpace(part.Text) != "" {
+						return nil
+					}
+				}
 			}
 			return errors.New("empty reply content")
 		}
@@ -460,8 +489,9 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 		var res struct {
 			Type    string `json:"type"`
 			Content []struct {
-				Type string `json:"type"`
-				Text string `json:"text"`
+				Type     string `json:"type"`
+				Text     string `json:"text"`
+				Thinking string `json:"thinking"`
 			} `json:"content"`
 		}
 		if err := json.Unmarshal(body, &res); err != nil || res.Type != "message" {
@@ -469,7 +499,7 @@ func validateModelResponse(params dto.ClusterAlertParams, body []byte) error {
 		}
 		if params.StrictContent {
 			for _, item := range res.Content {
-				if strings.TrimSpace(item.Text) != "" {
+				if strings.TrimSpace(item.Text) != "" || strings.TrimSpace(item.Thinking) != "" {
 					return nil
 				}
 			}

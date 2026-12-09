@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -86,7 +87,21 @@ jobs:
             echo
             echo '已安装的面板请在页脚点击“更新”升级。 / Existing panels: use the Update button in the footer.'
             echo
-            git log --pretty='- %s' "$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || git rev-list --max-parents=0 HEAD)..${TAG}" | head -100
+            echo '### 更新内容 / Changelog'
+            echo
+            if [ "$(git cat-file -t "refs/tags/${TAG}" 2>/dev/null || true)" = "tag" ]; then
+              TAG_NOTE="$(git for-each-ref --format='%(contents)' "refs/tags/${TAG}" | sed '/^[[:space:]]*$/d')"
+              if [ -n "${TAG_NOTE}" ] && [ "${TAG_NOTE}" != "${TAG}" ]; then
+                git for-each-ref --format='%(contents)' "refs/tags/${TAG}"
+                echo
+              fi
+            fi
+            PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+            if [ -n "${PREV_TAG}" ]; then
+              git log --pretty='- %s' "${PREV_TAG}..${TAG}" | head -100
+            else
+              git log -n 20 --pretty='- %s' "${TAG}"
+            fi
           } > /tmp/notes.md
 
       - name: Publish GitHub release

@@ -198,7 +198,6 @@ const setting = reactive<Compute.RouterSetting>({
     logRetentionHours: 24,
     running: false,
     error: '',
-    schedulerPaused: false,
 });
 const retentionLabel = (h: number) => (h < 24 ? t('compute.ana.hours', [h]) : t('compute.ana.days', [h / 24]));
 // Last saved router setting: the status tag must not read "start failed"

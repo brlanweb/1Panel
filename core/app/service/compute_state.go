@@ -33,10 +33,6 @@ type computeInstState struct {
 	failStreak atomic.Int32
 	ejectUntil atomic.Int64
 	busy       bool
-	// idleSince is the first sample with nothing running / waiting.
-	idleSince time.Time
-	// pressure counts consecutive scheduler rounds above the thresholds.
-	pressure int
 }
 
 type computeStateStore struct {

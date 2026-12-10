@@ -554,52 +554,7 @@ func (b *BaseApi) ComputeUpdateSetting(c *gin.Context) {
 }
 
 // @Tags Compute
-// @Summary List scheduling policies
-// @Success 200 {array} model.ComputePolicy
-// @Security ApiKeyAuth
-// @Security Timestamp
-// @Router /core/compute/policies [get]
-func (b *BaseApi) ComputeListPolicies(c *gin.Context) {
-	data, err := computeService.ListPolicies()
-	computeReply(c, data, err)
-}
-
-// @Tags Compute
-// @Summary Create or update a scheduling policy
-// @Accept json
-// @Param request body dto.ComputePolicyReq true "request"
-// @Success 200
-// @Security ApiKeyAuth
-// @Security Timestamp
-// @Router /core/compute/policies [post]
-// @x-panel-log {"bodyKeys":["servedName","mode"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"保存调度策略 [servedName] 模式 [mode]","formatEN":"save scheduling policy [servedName] mode [mode]"}
-func (b *BaseApi) ComputeSavePolicy(c *gin.Context) {
-	req, ok := computeBind[dto.ComputePolicyReq](c)
-	if !ok {
-		return
-	}
-	computeReply(c, nil, computeService.SavePolicy(req))
-}
-
-// @Tags Compute
-// @Summary Delete a scheduling policy
-// @Accept json
-// @Param request body dto.OperateByID true "request"
-// @Success 200
-// @Security ApiKeyAuth
-// @Security Timestamp
-// @Router /core/compute/policies/del [post]
-// @x-panel-log {"bodyKeys":["id"],"paramKeys":[],"BeforeFunctions":[{"input_column":"id","input_value":"id","isList":false,"db":"compute_policies","output_column":"served_name","output_value":"name"}],"formatZH":"删除调度策略 [name]","formatEN":"delete scheduling policy [name]"}
-func (b *BaseApi) ComputeDeletePolicy(c *gin.Context) {
-	req, ok := computeBind[dto.OperateByID](c)
-	if !ok {
-		return
-	}
-	computeReply(c, nil, computeService.DeletePolicy(req.ID))
-}
-
-// @Tags Compute
-// @Summary Current scheduler suggestions
+// @Summary Current fabric alerts
 // @Success 200 {array} dto.ComputeSuggestion
 // @Security ApiKeyAuth
 // @Security Timestamp
@@ -609,21 +564,19 @@ func (b *BaseApi) ComputeSuggestions(c *gin.Context) {
 }
 
 // @Tags Compute
-// @Summary Apply or dismiss a suggestion
+// @Summary Dismiss a fabric alert
 // @Accept json
 // @Param request body dto.ComputeSuggestionOpReq true "request"
 // @Success 200
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /core/compute/suggestions/operate [post]
-// @x-panel-log {"bodyKeys":["id","operation"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"调度建议 [id] 执行 [operation]","formatEN":"scheduler suggestion [id] [operation]"}
 func (b *BaseApi) ComputeOperateSuggestion(c *gin.Context) {
 	req, ok := computeBind[dto.ComputeSuggestionOpReq](c)
 	if !ok {
 		return
 	}
-	id, err := computeService.OperateSuggestion(req)
-	computeReply(c, map[string]uint{"jobId": id}, err)
+	computeReply(c, nil, computeService.DismissSuggestion(req))
 }
 
 // @Tags Compute
@@ -638,7 +591,7 @@ func (b *BaseApi) ComputeListPools(c *gin.Context) {
 }
 
 // @Tags Compute
-// @Summary Create a compute pool (policy + router key + model service)
+// @Summary Create a compute pool (router key + model service)
 // @Accept json
 // @Param request body dto.ComputePoolReq true "request"
 // @Success 200 {object} dto.ComputePoolRes
@@ -656,20 +609,20 @@ func (b *BaseApi) ComputeCreatePool(c *gin.Context) {
 }
 
 // @Tags Compute
-// @Summary Update the scheduling strategy of a compute pool
+// @Summary Get one compute pool
 // @Accept json
-// @Param request body dto.ComputePoolReq true "request"
-// @Success 200
+// @Param request body dto.OperateByID true "request"
+// @Success 200 {object} dto.ComputePoolView
 // @Security ApiKeyAuth
 // @Security Timestamp
-// @Router /core/compute/pools/update [post]
-// @x-panel-log {"bodyKeys":["name","mode"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"更新算力池 [name] 调度模式 [mode]","formatEN":"update compute pool [name] mode [mode]"}
-func (b *BaseApi) ComputeUpdatePool(c *gin.Context) {
-	req, ok := computeBind[dto.ComputePoolReq](c)
+// @Router /core/compute/pools/get [post]
+func (b *BaseApi) ComputeGetPool(c *gin.Context) {
+	req, ok := computeBind[dto.OperateByID](c)
 	if !ok {
 		return
 	}
-	computeReply(c, nil, computeService.UpdatePool(req))
+	data, err := computeService.GetPool(req.ID)
+	computeReply(c, data, err)
 }
 
 // @Tags Compute

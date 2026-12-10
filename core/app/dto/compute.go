@@ -361,36 +361,17 @@ type ComputeRouterSetting struct {
 	LogRetentionHours int    `json:"logRetentionHours" validate:"min=0,max=72"`
 	Running           bool   `json:"running"`
 	Error             string `json:"error"`
-	// Scheduler switches live here as well (one "settings" form).
-	SchedulerPaused bool `json:"schedulerPaused"`
-	WatchFast       bool `json:"watchFast"`
+	WatchFast         bool   `json:"watchFast"`
 }
 
-// ---- scheduler ------------------------------------------------------------
+// ---- pools -----------------------------------------------------------------
 
-type ComputePolicyReq struct {
-	ID            uint    `json:"id"`
-	ServedName    string  `json:"servedName" validate:"required"`
-	ProfileID     uint    `json:"profileId"`
-	Mode          string  `json:"mode" validate:"required,oneof=off suggest auto"`
-	MinInstances  int     `json:"minInstances" validate:"min=0"`
-	MaxInstances  int     `json:"maxInstances" validate:"min=0"`
-	HotSpare      int     `json:"hotSpare" validate:"min=0"`
-	Priority      int     `json:"priority" validate:"min=0,max=100"`
-	Preemptible   bool    `json:"preemptible"`
-	QueueHigh     float64 `json:"queueHigh"`
-	KVHigh        float64 `json:"kvHigh"`
-	TTFTHigh      float64 `json:"ttftHigh" validate:"min=0"`
-	SustainRounds int     `json:"sustainRounds"`
-	IdleMinutes   int     `json:"idleMinutes"`
-	CooldownSec   int     `json:"cooldownSec"`
-}
-
-// ComputePoolReq creates / updates a compute pool: a policy plus (on
-// create) a router key and an AI → Model Services entry named Name.
+// ComputePoolReq creates a compute pool: one served model plus a router
+// key and an AI → Model Services entry named Name. Replicas are deployed
+// by hand; the pool never scales on its own.
 type ComputePoolReq struct {
-	ComputePolicyReq
-	Name string `json:"name" validate:"required,max=64"`
+	ServedName string `json:"servedName" validate:"required"`
+	Name       string `json:"name" validate:"required,max=64"`
 }
 
 type ComputePoolDeleteReq struct {
@@ -405,48 +386,48 @@ type ComputePoolRes struct {
 }
 
 type ComputePoolView struct {
-	model.ComputePolicy
-	ProfileName string `json:"profileName"`
-	NodeCount   int    `json:"nodeCount"`
-	Instances   int    `json:"instances"`
-	Healthy     int    `json:"healthy"`
+	ID         uint   `json:"id"`
+	Name       string `json:"name"`
+	ServedName string `json:"servedName"`
+	AccountID  uint   `json:"accountId"`
+	ConsumerID uint   `json:"consumerId"`
+	CreatedAt  string `json:"createdAt"`
+	Instances  int    `json:"instances"`
+	Healthy    int    `json:"healthy"`
 	// ServiceMissing: AccountID is set but the model service was deleted.
 	ServiceMissing bool   `json:"serviceMissing"`
 	BaseURL        string `json:"baseUrl"`
 }
 
+// ComputeSuggestion is an alert of the background watcher (today only
+// "fabric": RDMA errors / link down under a multi-host instance).
 type ComputeSuggestion struct {
 	ID         string `json:"id"`
-	Kind       string `json:"kind"` // scaleUp / scaleDown / preempt / minViolation / hotSpare / fabric
+	Kind       string `json:"kind"`
 	ServedName string `json:"servedName"`
-	ProfileID  uint   `json:"profileId"`
 	InstanceID uint   `json:"instanceId"`
 	HostIDs    []uint `json:"hostIds"`
 	Reason     string `json:"reason"`
 	Severity   string `json:"severity"` // info / warning / critical
 	CreatedAt  int64  `json:"createdAt"`
-	Actionable bool   `json:"actionable"`
 }
 
 type ComputeSuggestionOpReq struct {
 	ID        string `json:"id" validate:"required"`
-	Operation string `json:"operation" validate:"required,oneof=apply dismiss"`
+	Operation string `json:"operation" validate:"required,oneof=dismiss"`
 }
 
 // ---- overview ------------------------------------------------------------
 
 type ComputeModelSummary struct {
-	ServedName   string  `json:"servedName"`
-	Instances    int     `json:"instances"`
-	Healthy      int     `json:"healthy"`
-	Running      float64 `json:"running"`
-	Waiting      float64 `json:"waiting"`
-	KVUsage      float64 `json:"kvUsage"`
-	TTFTMs       float64 `json:"ttftMs"`
-	GenTPS       float64 `json:"genTps"`
-	PolicyMode   string  `json:"policyMode"`
-	MinInstances int     `json:"minInstances"`
-	MaxInstances int     `json:"maxInstances"`
+	ServedName string  `json:"servedName"`
+	Instances  int     `json:"instances"`
+	Healthy    int     `json:"healthy"`
+	Running    float64 `json:"running"`
+	Waiting    float64 `json:"waiting"`
+	KVUsage    float64 `json:"kvUsage"`
+	TTFTMs     float64 `json:"ttftMs"`
+	GenTPS     float64 `json:"genTps"`
 }
 
 type ComputeOverview struct {

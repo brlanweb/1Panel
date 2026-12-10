@@ -372,52 +372,39 @@ export namespace Compute {
         logRetentionHours: number;
         running: boolean;
         error: string;
-        schedulerPaused: boolean;
+        watchFast?: boolean;
     }
-    export interface Pool extends Policy {
+    export interface Pool {
+        id: number;
         name: string;
+        servedName: string;
         accountId: number;
         consumerId: number;
-        profileName: string;
-        nodeCount: number;
+        createdAt: string;
         instances: number;
         healthy: number;
         serviceMissing: boolean;
         baseUrl: string;
+    }
+    export interface PoolReq {
+        name: string;
+        servedName: string;
     }
     export interface PoolRes {
         id: number;
         accountId: number;
         key: string;
     }
-    export interface Policy {
-        ttftHigh: number;
-        id: number;
-        servedName: string;
-        profileId: number;
-        mode: string;
-        minInstances: number;
-        maxInstances: number;
-        hotSpare: number;
-        priority: number;
-        preemptible: boolean;
-        queueHigh: number;
-        kvHigh: number;
-        sustainRounds: number;
-        idleMinutes: number;
-        cooldownSec: number;
-    }
+    // Background alert (today only "fabric": RDMA errors / link down).
     export interface Suggestion {
         id: string;
         kind: string;
         servedName: string;
-        profileId: number;
         instanceId: number;
         hostIds: number[] | null;
         reason: string;
         severity: string;
         createdAt: number;
-        actionable: boolean;
     }
     export interface ModelSummary {
         servedName: string;
@@ -428,9 +415,6 @@ export namespace Compute {
         kvUsage: number;
         ttftMs: number;
         genTps: number;
-        policyMode: string;
-        minInstances: number;
-        maxInstances: number;
     }
     export interface Overview {
         hosts: number;

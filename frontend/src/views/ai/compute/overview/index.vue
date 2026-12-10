@@ -70,10 +70,7 @@
                     <el-tag v-else-if="data.router.enabled" type="danger">{{ $t('compute.access.failed') }}</el-tag>
                     <el-tag v-else type="info">{{ $t('compute.access.disabled') }}</el-tag>
                 </div>
-                <div class="stat-note">
-                    {{ data.router.listen }}
-                    <span v-if="data.router.schedulerPaused">· {{ $t('compute.overview.autoPaused') }}</span>
-                </div>
+                <div class="stat-note">{{ data.router.listen }}</div>
             </el-card>
         </div>
 
@@ -83,8 +80,8 @@
                     <template #header>
                         <div class="card-head">
                             <span>{{ $t('compute.overview.models') }}</span>
-                            <el-button link type="primary" @click="emit('goto', 'policy')">
-                                {{ $t('compute.overview.editPolicy') }}
+                            <el-button link type="primary" @click="emit('goto', 'pools')">
+                                {{ $t('compute.pool.title') }}
                             </el-button>
                         </div>
                     </template>
@@ -92,12 +89,9 @@
                         <el-table-column :label="$t('compute.servedName')" min-width="200" prop="servedName" />
                         <el-table-column :label="$t('compute.overview.healthy')" width="110">
                             <template #default="{ row }">
-                                <span :class="row.healthy < Math.max(row.minInstances, 1) ? 'stat-danger' : ''">
+                                <span :class="row.healthy < 1 ? 'stat-danger' : ''">
                                     {{ row.healthy }} / {{ row.instances }}
                                 </span>
-                                <div class="sub" v-if="row.policyMode !== 'off'">
-                                    {{ row.minInstances }}–{{ row.maxInstances }}
-                                </div>
                             </template>
                         </el-table-column>
                         <el-table-column :label="$t('compute.metric.running')" width="90">
@@ -123,13 +117,6 @@
                         <el-table-column :label="$t('compute.metric.genTps')" width="110">
                             <template #default="{ row }">{{ num(row.genTps) }}</template>
                         </el-table-column>
-                        <el-table-column :label="$t('compute.policy.mode')" width="100">
-                            <template #default="{ row }">
-                                <el-tag size="small" :type="row.policyMode === 'auto' ? 'success' : 'info'">
-                                    {{ $t('compute.policy.mode_' + row.policyMode) }}
-                                </el-tag>
-                            </template>
-                        </el-table-column>
                     </el-table>
                 </el-card>
             </el-col>
@@ -150,16 +137,6 @@
                         </div>
                         <div class="sub">{{ s.reason }}</div>
                         <div class="sug-actions">
-                            <el-button
-                                v-if="s.actionable"
-                                size="small"
-                                type="primary"
-                                link
-                                :loading="acting === s.id"
-                                @click="onApply(s)"
-                            >
-                                {{ $t('compute.suggest.apply') }}
-                            </el-button>
                             <el-button size="small" link @click="onDismiss(s)">
                                 {{ $t('compute.suggest.dismiss') }}
                             </el-button>
@@ -181,17 +158,14 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 import { WarningFilled } from '@element-plus/icons-vue';
-import { ElMessageBox } from 'element-plus';
 import { Compute } from '@/api/interface/compute';
-import { getComputeOverview, listComputeSuggestions, operateComputeSuggestion } from '@/api/modules/compute';
-import { MsgSuccess } from '@/utils/message';
-import { barColor, ms, num, pct, size, t, warningText } from '../helper';
+import { dismissComputeSuggestion, getComputeOverview, listComputeSuggestions } from '@/api/modules/compute';
+import { barColor, ms, num, pct, size, warningText } from '../helper';
 
 const emit = defineEmits(['goto']);
 const loading = ref(false);
 const data = ref<Compute.Overview>();
 const suggestions = ref<Compute.Suggestion[]>([]);
-const acting = ref('');
 const warnings = computed(() => (data.value?.warnings || []).slice(0, 30));
 
 const sevType = (s: string) => (s === 'critical' ? 'danger' : s === 'warning' ? 'warning' : 'info');
@@ -207,24 +181,8 @@ const refresh = async (force = false) => {
     }
 };
 
-const onApply = async (s: Compute.Suggestion) => {
-    await ElMessageBox.confirm(
-        `${t('compute.suggest.' + s.kind)} · ${s.servedName}\n${s.reason}`,
-        t('compute.suggest.applyConfirm'),
-        { type: 'warning' },
-    );
-    acting.value = s.id;
-    try {
-        const res = await operateComputeSuggestion(s.id, 'apply');
-        MsgSuccess(t('compute.job.started', [res.data?.jobId || '']));
-        await refresh();
-    } finally {
-        acting.value = '';
-    }
-};
-
 const onDismiss = async (s: Compute.Suggestion) => {
-    await operateComputeSuggestion(s.id, 'dismiss');
+    await dismissComputeSuggestion(s.id);
     suggestions.value = suggestions.value.filter((x) => x.id !== s.id);
 };
 

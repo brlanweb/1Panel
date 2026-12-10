@@ -684,14 +684,8 @@ func computeCollectEngine(in model.ComputeInstance, st *computeInstState, path s
 			m.LastActiveAt = now.UnixMilli()
 		}
 	} else if m.LastActiveAt == 0 {
-		// Unknown history: treat the first sample as activity so a freshly
-		// observed instance is not scaled down right away.
+		// Unknown history: treat the first sample as activity.
 		m.LastActiveAt = now.UnixMilli()
-	}
-	if sample.Running > 0 || sample.Waiting > 0 {
-		st.idleSince = time.Time{}
-	} else if st.idleSince.IsZero() {
-		st.idleSince = now
 	}
 	st.m = m
 	s := sample

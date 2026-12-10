@@ -94,6 +94,31 @@ const aiRouter = {
             meta: { title: 'compute.pool.title', activeMenu: '/ai/model-services', permission: 'ai_model_view' },
         },
         {
+            path: '/ai/model-services/pools/cluster',
+            name: 'ComputePoolCluster',
+            component: () => import('@/views/ai/compute/pool/cluster.vue'),
+            hidden: true,
+            meta: { title: 'compute.pool.cluster', activeMenu: '/ai/model-services', permission: 'ai_model_view' },
+        },
+        {
+            path: '/ai/model-services/pools/router',
+            name: 'ComputePoolRouter',
+            component: () => import('@/views/ai/compute/pool/router.vue'),
+            hidden: true,
+            meta: {
+                title: 'compute.pool.routerSetting',
+                activeMenu: '/ai/model-services',
+                permission: 'ai_model_view',
+            },
+        },
+        {
+            path: '/ai/model-services/pools/:id(\\d+)',
+            name: 'ComputePoolDetail',
+            component: () => import('@/views/ai/compute/pool/detail.vue'),
+            hidden: true,
+            meta: { title: 'compute.pool.detail', activeMenu: '/ai/model-services', permission: 'ai_model_view' },
+        },
+        {
             path: '/ai/model-services/analytics',
             name: 'ComputeAnalytics',
             component: () => import('@/views/ai/compute/analytics/index.vue'),

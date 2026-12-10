@@ -22,9 +22,9 @@ import (
 //   - an AI → Model Services entry ("custom", OpenAI compatible) whose base
 //     URL is the local model router and whose key is that router key,
 // so agents and apps use the pool like any other model service while the
-// router spreads requests over the replicas and the scheduler adds /
-// removes replicas (one profile = one replica, e.g. two GB10 over the
-// optical link).
+// router spreads requests over the replicas. Replicas are deployed and
+// removed by hand (vLLM → cluster deployment or adopting a running
+// engine); the pool never scales on its own.
 
 const computePoolProvider = "custom"
 
@@ -100,55 +100,71 @@ func computeEnsureRouter() (computeRouterConf, error) {
 }
 
 func (u *ComputeService) ListPools() ([]dto.ComputePoolView, error) {
-	policies, err := repo.ComputePolicyRepo.List(repo.WithComputeOrder("priority desc, served_name asc"))
+	policies, err := repo.ComputePolicyRepo.List(repo.WithComputeOrder("served_name asc"))
 	if err != nil {
 		return nil, err
 	}
 	insts, _ := repo.ComputeInstanceRepo.List()
-	profiles, _ := repo.ComputeProfileRepo.List()
-	profMap := map[uint]model.ComputeProfile{}
-	for _, p := range profiles {
-		profMap[p.ID] = p
-	}
 	accounts, accErr := computePoolAccounts()
 	base := computeRouterPublicURL(computeLoadRouterConf())
 	res := make([]dto.ComputePoolView, 0, len(policies))
 	for _, p := range policies {
-		v := dto.ComputePoolView{ComputePolicy: p, BaseURL: base}
-		if prof, ok := profMap[p.ProfileID]; ok {
-			v.ProfileName, v.NodeCount = prof.Name, prof.NodeCount
-		}
-		for _, in := range insts {
-			if in.ServedName != p.ServedName || in.Status == model.ComputeInstStopped {
-				continue
-			}
-			v.Instances++
-			if m := computeState.instMetrics(in.ID); m.Healthy && in.Status == model.ComputeInstRunning {
-				v.Healthy++
-			}
-		}
-		if p.AccountID > 0 && accErr == nil {
-			_, ok := accounts[p.AccountID]
-			v.ServiceMissing = !ok
-		}
-		res = append(res, v)
+		res = append(res, computePoolView(p, insts, accounts, accErr, base))
 	}
 	return res, nil
 }
 
+// GetPool is the detail page of one pool.
+func (u *ComputeService) GetPool(id uint) (dto.ComputePoolView, error) {
+	p, err := repo.ComputePolicyRepo.Get(repo.WithByID(id))
+	if err != nil {
+		return dto.ComputePoolView{}, buserr.New("ErrRecordNotFound")
+	}
+	insts, _ := repo.ComputeInstanceRepo.List()
+	accounts, accErr := computePoolAccounts()
+	return computePoolView(p, insts, accounts, accErr, computeRouterPublicURL(computeLoadRouterConf())), nil
+}
+
+func computePoolView(p model.ComputePolicy, insts []model.ComputeInstance, accounts map[uint]computeAgentAccount,
+	accErr error, base string) dto.ComputePoolView {
+	v := dto.ComputePoolView{ID: p.ID, Name: p.Name, ServedName: p.ServedName, AccountID: p.AccountID,
+		ConsumerID: p.ConsumerID, CreatedAt: p.CreatedAt.Format(time.DateTime), BaseURL: base}
+	for _, in := range insts {
+		if in.ServedName != p.ServedName || in.Status == model.ComputeInstStopped {
+			continue
+		}
+		v.Instances++
+		if m := computeState.instMetrics(in.ID); m.Healthy && in.Status == model.ComputeInstRunning {
+			v.Healthy++
+		}
+	}
+	if p.AccountID > 0 && accErr == nil {
+		_, ok := accounts[p.AccountID]
+		v.ServiceMissing = !ok
+	}
+	return v
+}
+
 func (u *ComputeService) CreatePool(req dto.ComputePoolReq) (dto.ComputePoolRes, error) {
-	req.ID = 0
 	req.Name = strings.TrimSpace(req.Name)
+	req.ServedName = strings.TrimSpace(req.ServedName)
+	if req.ServedName == "" {
+		return dto.ComputePoolRes{}, buserr.WithDetail("ErrInvalidParams", "servedName", nil)
+	}
+	if req.Name == "" {
+		req.Name = req.ServedName
+	}
 	if dup, err := repo.ComputePolicyRepo.Get(repo.WithComputeField("served_name", req.ServedName)); err == nil && dup.ID > 0 {
 		return dto.ComputePoolRes{}, buserr.WithDetail("ErrInvalidParams", "model "+req.ServedName+" already has a pool", nil)
 	}
-	id, err := computeSavePolicy(req.ComputePolicyReq, &model.ComputePolicy{Name: req.Name})
-	if err != nil {
+	// Scaling columns stay at neutral values: nothing reads them any more.
+	p := model.ComputePolicy{Name: req.Name, ServedName: req.ServedName, Mode: "off"}
+	if err := repo.ComputePolicyRepo.Create(&p); err != nil {
 		return dto.ComputePoolRes{}, err
 	}
-	res, err := u.bindPoolService(id)
+	res, err := u.bindPoolService(p.ID)
 	if err != nil {
-		_ = repo.ComputePolicyRepo.Delete(repo.WithByID(id))
+		_ = repo.ComputePolicyRepo.Delete(repo.WithByID(p.ID))
 		return dto.ComputePoolRes{}, err
 	}
 	return res, nil
@@ -201,7 +217,7 @@ func (u *ComputeService) bindPoolService(id uint) (dto.ComputePoolRes, error) {
 		"baseURL": computeRouterLocalURL(conf), "apiType": "openai-completions", "authMode": "bearer",
 		"models":      []map[string]string{{"id": p.ServedName, "name": p.ServedName}},
 		"verifyModel": p.ServedName, "validateAvailability": &validate,
-		"remark":      "XPanel compute pool: requests are load-balanced over the replicas of " + p.ServedName,
+		"remark": "XPanel compute pool: requests are load-balanced over the replicas of " + p.ServedName,
 	}
 	if err := computeLocalCall(http.MethodPost, "/api/v2/ai/accounts", body, nil, time.Minute); err != nil {
 		_ = u.DeleteConsumer(key.ID)
@@ -220,16 +236,6 @@ func (u *ComputeService) bindPoolService(id uint) (dto.ComputePoolRes, error) {
 	}
 	global.LOG.Infof("compute pool %s (%s) bound to model service #%d", name, p.ServedName, accountID)
 	return dto.ComputePoolRes{ID: p.ID, AccountID: accountID, Key: key.Key}, nil
-}
-
-func (u *ComputeService) UpdatePool(req dto.ComputePoolReq) error {
-	p, err := repo.ComputePolicyRepo.Get(repo.WithByID(req.ID))
-	if err != nil || req.ID == 0 {
-		return buserr.New("ErrRecordNotFound")
-	}
-	req.ServedName = p.ServedName // the model of a pool is fixed
-	_, err = computeSavePolicy(req.ComputePolicyReq, nil)
-	return err
 }
 
 func (u *ComputeService) DeletePool(req dto.ComputePoolDeleteReq) error {

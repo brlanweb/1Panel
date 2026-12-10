@@ -1,5 +1,5 @@
 <template>
-    <DrawerPro v-model="visible" :header="$t('compute.pool.create')" size="large" @close="visible = false">
+    <DrawerPro v-model="visible" :header="$t('compute.pool.create')" size="normal" @close="visible = false">
         <el-alert type="info" :closable="false" show-icon class="mb-3" :title="$t('compute.pool.createHelper')" />
         <el-form v-loading="loading" label-position="top" :model="form">
             <el-form-item :label="$t('compute.pool.model')" required>
@@ -23,16 +23,15 @@
                 <span class="input-help">{{ $t('compute.pool.serviceNameHelper') }}</span>
             </el-form-item>
             <el-alert
-                v-if="form.servedName && !planCount"
-                type="warning"
+                v-if="form.servedName && !running"
+                type="info"
                 :closable="false"
                 show-icon
                 class="mb-3"
-                :title="$t('compute.pool.noPlan')"
+                :title="$t('compute.pool.noRunning')"
             >
-                <el-button link type="primary" @click="gotoPlans">{{ $t('compute.pool.gotoPlans') }}</el-button>
+                <el-button link type="primary" @click="gotoCluster">{{ $t('compute.pool.gotoCluster') }}</el-button>
             </el-alert>
-            <PolicyForm :form="form" :profiles="profiles" />
         </el-form>
         <template #footer>
             <el-button @click="visible = false">{{ $t('commons.button.cancel') }}</el-button>
@@ -46,12 +45,12 @@
 <script lang="ts" setup>
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessageBox } from 'element-plus';
 import { Compute } from '@/api/interface/compute';
 import { createComputePool, listComputeInstances, listComputePools, listComputeProfiles } from '@/api/modules/compute';
 import { t } from '../helper';
-import PolicyForm from './policy-form.vue';
 
+// A pool only names a model and publishes it as a model service; replicas
+// are deployed by hand in vLLM → cluster deployment (or adopted).
 const emit = defineEmits(['created']);
 const router = useRouter();
 const visible = ref(false);
@@ -59,50 +58,26 @@ const loading = ref(false);
 const profiles = ref<Compute.Profile[]>([]);
 const instances = ref<Compute.Instance[]>([]);
 const taken = ref<string[]>([]);
-
-// Defaults follow a DGX GB10 fleet: one replica = two hosts over the
-// optical link, 1–2 replicas, scale up on queue or slow first token.
-const empty = (): Partial<Compute.Pool> & { name: string } => ({
-    id: 0,
-    name: '',
-    servedName: '',
-    profileId: 0,
-    mode: 'suggest',
-    minInstances: 1,
-    maxInstances: 2,
-    hotSpare: 0,
-    priority: 50,
-    preemptible: false,
-    queueHigh: 4,
-    ttftHigh: 3000,
-    kvHigh: 0.92,
-    sustainRounds: 3,
-    idleMinutes: 30,
-    cooldownSec: 900,
-});
-const form = reactive(empty());
+const form = reactive<Compute.PoolReq>({ name: '', servedName: '' });
 
 const modelOptions = computed(() => {
     const names = new Map<string, string>();
-    for (const p of profiles.value) names.set(p.servedName, t('compute.pool.hintPlan', [p.name]));
     for (const i of instances.value) if (!names.has(i.servedName)) names.set(i.servedName, i.name);
+    for (const p of profiles.value)
+        if (!names.has(p.servedName)) names.set(p.servedName, t('compute.pool.hintPlan', [p.name]));
     return [...names.entries()]
         .filter(([n]) => !taken.value.includes(n))
         .map(([name, hint]) => ({ name, hint }))
         .sort((a, b) => a.name.localeCompare(b.name));
 });
-const planCount = computed(() => profiles.value.filter((p) => p.servedName === form.servedName).length);
+const running = computed(() => instances.value.some((i) => i.servedName === form.servedName));
 
 const onModel = () => {
-    const plans = profiles.value.filter((p) => p.servedName === form.servedName);
-    // Prefer the plan with the most hosts per replica (the GB10 pair).
-    plans.sort((a, b) => b.nodeCount - a.nodeCount);
-    form.profileId = plans[0]?.id || 0;
     if (!form.name) form.name = form.servedName;
 };
 
 const open = async () => {
-    Object.assign(form, empty());
+    Object.assign(form, { name: '', servedName: '' });
     visible.value = true;
     loading.value = true;
     try {
@@ -115,19 +90,16 @@ const open = async () => {
     }
 };
 
-const gotoPlans = () => {
+const gotoCluster = () => {
     visible.value = false;
     router.push('/ai/vllm/cluster');
 };
 
 const onSubmit = async () => {
     if (!form.name) form.name = form.servedName;
-    if (form.mode === 'auto') {
-        await ElMessageBox.confirm(t('compute.policy.autoConfirm'), t('compute.policy.mode_auto'), { type: 'warning' });
-    }
     loading.value = true;
     try {
-        const res = await createComputePool({ ...form, profileId: form.profileId || 0 });
+        const res = await createComputePool({ ...form });
         visible.value = false;
         emit('created', res.data, { ...form });
     } finally {

@@ -42,7 +42,6 @@ import (
 
 const (
 	computeSettingRouter = "ComputeRouter"
-	computeSettingSched  = "ComputeScheduler"
 	computeMaxBody       = 32 << 20
 	computeEjectAfter    = 3
 	computeEjectFor      = 30 * time.Second
@@ -1018,14 +1017,13 @@ func (u *ComputeService) DeleteConsumer(id uint) error {
 
 func (u *ComputeService) GetRouterSetting() (dto.ComputeRouterSetting, error) {
 	conf := computeLoadRouterConf()
-	sched := computeLoadSchedConf()
 	r := computeRouter
 	r.mu.Lock()
 	running, lastErr := r.running, r.lastErr
 	r.mu.Unlock()
 	return dto.ComputeRouterSetting{Enabled: conf.Enabled, Listen: conf.Listen, MaxRetries: conf.MaxRetries,
 		RequestTimeout: conf.RequestTimeout, LogRetentionHours: int(computeLogRetention().Hours()), Running: running,
-		Error: lastErr, SchedulerPaused: sched.Paused}, nil
+		Error: lastErr}, nil
 }
 
 func (u *ComputeService) UpdateRouterSetting(req dto.ComputeRouterSetting) error {
@@ -1040,10 +1038,6 @@ func (u *ComputeService) UpdateRouterSetting(req dto.ComputeRouterSetting) error
 		LogRetentionHours: min(retention, computeLogMaxHours)}
 	b, _ := json.Marshal(conf)
 	if err := settingRepo.UpdateOrCreate(computeSettingRouter, string(b)); err != nil {
-		return err
-	}
-	sb, _ := json.Marshal(computeSchedConf{Paused: req.SchedulerPaused})
-	if err := settingRepo.UpdateOrCreate(computeSettingSched, string(sb)); err != nil {
 		return err
 	}
 	computeCallLogs.prune(time.Now())

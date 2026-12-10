@@ -15,7 +15,6 @@ func (u *ComputeService) Overview() (dto.ComputeOverview, error) {
 		return res, err
 	}
 	insts, _ := repo.ComputeInstanceRepo.List()
-	policies, _ := repo.ComputePolicyRepo.List()
 	busy := map[uint]bool{}
 	for _, in := range insts {
 		if in.Status == model.ComputeInstStopped {
@@ -63,17 +62,13 @@ func (u *ComputeService) Overview() (dto.ComputeOverview, error) {
 		res.GPUUtilAvg = computeRound(gpuUtil / float64(gpuN))
 	}
 	models := map[string]*dto.ComputeModelSummary{}
-	for _, p := range policies {
-		models[p.ServedName] = &dto.ComputeModelSummary{ServedName: p.ServedName, PolicyMode: p.Mode,
-			MinInstances: p.MinInstances, MaxInstances: p.MaxInstances}
-	}
 	ttftW := map[string]float64{}
 	for _, in := range insts {
 		res.Instances++
 		m := computeState.instMetrics(in.ID)
 		s := models[in.ServedName]
 		if s == nil {
-			s = &dto.ComputeModelSummary{ServedName: in.ServedName, PolicyMode: "off"}
+			s = &dto.ComputeModelSummary{ServedName: in.ServedName}
 			models[in.ServedName] = s
 		}
 		s.Instances++

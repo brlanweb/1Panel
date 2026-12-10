@@ -477,15 +477,6 @@ func computePlace(prof model.ComputeProfile, runtime model.ComputeRuntime, hosts
 	return nil
 }
 
-// computeCanPlace reports whether one more replica of the plan fits.
-func computeCanPlace(prof model.ComputeProfile) bool {
-	rt, err := repo.ComputeRuntimeRepo.Get(repo.WithByID(prof.RuntimeID))
-	if err != nil {
-		return false
-	}
-	return len(computePlace(prof, rt, computeHostMap(), computeHostUsage(0))) > 0
-}
-
 // computeReplicaName is "<model>@<head host>", numbered when the host
 // already runs a replica with that name.
 func computeReplicaName(served, host string) string {

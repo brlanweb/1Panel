@@ -492,23 +492,6 @@ func TestComputeSampleScriptsInSync(t *testing.T) {
 	}
 }
 
-func TestComputePressuredTTFT(t *testing.T) {
-	p := model.ComputePolicy{QueueHigh: 4, KVHigh: 0.92}
-	if computePressured(p, 1, 0.5, 9000) {
-		t.Fatal("TTFT must be ignored when TTFTHigh is 0")
-	}
-	p.TTFTHigh = 3000
-	if !computePressured(p, 1, 0.5, 3200) {
-		t.Fatal("TTFT above the threshold must count as pressure")
-	}
-	if computePressured(p, 1, 0.5, 800) {
-		t.Fatal("no threshold exceeded")
-	}
-	if !computePressured(p, 4, 0, 0) || !computePressured(p, 0, 0.95, 0) {
-		t.Fatal("queue / KV thresholds")
-	}
-}
-
 func TestComputeLoadScoreTTFT(t *testing.T) {
 	fast := computeLoadScore(dto.ComputeEngineMetrics{Running: 2, TTFTMs: 300}, 0)
 	slow := computeLoadScore(dto.ComputeEngineMetrics{Running: 2, TTFTMs: 4000}, 0)

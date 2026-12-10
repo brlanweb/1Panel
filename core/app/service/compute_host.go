@@ -64,17 +64,14 @@ type IComputeService interface {
 	PageCallLogs(req dto.ComputeCallLogSearch) dto.ComputeCallLogPage
 	Analytics(req dto.ComputeAnalyticsReq) dto.ComputeAnalytics
 
-	// scheduler
-	ListPolicies() ([]model.ComputePolicy, error)
-	SavePolicy(req dto.ComputePolicyReq) error
-	DeletePolicy(id uint) error
+	// fabric alerts
 	Suggestions() []dto.ComputeSuggestion
-	OperateSuggestion(req dto.ComputeSuggestionOpReq) (uint, error)
+	DismissSuggestion(req dto.ComputeSuggestionOpReq) error
 
-	// pools (policy + router key + AI → Model Services entry)
+	// pools (served model + router key + AI → Model Services entry)
 	ListPools() ([]dto.ComputePoolView, error)
+	GetPool(id uint) (dto.ComputePoolView, error)
 	CreatePool(req dto.ComputePoolReq) (dto.ComputePoolRes, error)
-	UpdatePool(req dto.ComputePoolReq) error
 	DeletePool(req dto.ComputePoolDeleteReq) error
 	BindPoolService(id uint) (dto.ComputePoolRes, error)
 

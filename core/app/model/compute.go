@@ -252,10 +252,11 @@ type ComputeConsumer struct {
 
 func (ComputeConsumer) TableName() string { return "compute_consumers" }
 
-// ComputePolicy is the slow-scheduling policy of one served model. With
-// AccountID set it is a "compute pool": an AI → Model Services entry (on
-// the local agent) that points at the model router, so the pool is used
-// like any other model service.
+// ComputePolicy is a "compute pool": one served model with an AI → Model
+// Services entry (on the local agent) that points at the model router, so
+// the pool is used like any other model service. Replicas are deployed by
+// hand. The scaling columns below are no longer used (automatic scaling
+// was removed); they are kept so existing databases need no migration.
 type ComputePolicy struct {
 	BaseModel
 	// Name is the model service name of the pool (empty for plain policies).

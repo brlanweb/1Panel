@@ -332,7 +332,27 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	}
 	// The body is parsed once here; the stream usage option is injected
 	// once for all attempts instead of re-parsing the body per retry.
-	head, body, injected := computeParseBody(body)
+	// JSON, multipart (audio transcription, image edits, video references)
+	// and form bodies are understood.
+	head, body, injected := computeParseRequest(req.Header.Get("Content-Type"), body)
+	// Follow-up requests of an async job (GET /v1/videos/{id}, .../content,
+	// DELETE ...) carry no model: they go to the instance that created it.
+	var pinned *model.ComputeInstance
+	if head.Model == "" || req.Method != http.MethodPost {
+		if t, ok := computeTasks.lookup(req.URL.Path, req.URL.Query(), c.ID); ok {
+			if head.Model == "" {
+				head.Model = t.model
+			}
+			if t.model == head.Model {
+				in, ok := r.pickByID(t.instID, head.Model)
+				if !ok {
+					computeWriteErr(w, http.StatusNotFound, "task_not_found", "the instance that ran this task is gone")
+					return
+				}
+				pinned = &in
+			}
+		}
+	}
 	if head.Model == "" {
 		computeWriteErr(w, http.StatusBadRequest, "invalid_request", "model is required")
 		return
@@ -351,9 +371,18 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	conf := r.liveConf()
 	var lastErr string
 	for attempt := 0; attempt <= conf.MaxRetries; attempt++ {
-		in, ok := r.pick(head.Model, tried)
-		if !ok {
-			break
+		var in model.ComputeInstance
+		if pinned != nil {
+			// A job lives on one instance only: no retry elsewhere.
+			if attempt > 0 {
+				break
+			}
+			in = *pinned
+		} else {
+			var ok bool
+			if in, ok = r.pick(head.Model, tried); !ok {
+				break
+			}
 		}
 		tried[in.ID] = true
 		call.log.Retries = len(tried) - 1
@@ -509,7 +538,7 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 	defer cancel()
 	// One pool may hold engines serving the model under another name: the
 	// client asks for the pool name, the engine must see its own.
-	body = computeRewriteModel(body, in)
+	body = computeRewriteBody(body, req.Header.Get("Content-Type"), in)
 	url := strings.TrimRight(in.Endpoint, "/") + req.URL.Path
 	if req.URL.RawQuery != "" {
 		url += "?" + req.URL.RawQuery
@@ -564,6 +593,7 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 	call.log.Instance, call.log.Status = in.Name, resp.StatusCode
 	usage := &computeUsageSniffer{}
 	errTail := &computeErrTail{on: resp.StatusCode >= 400}
+	task := &computeTaskSniffer{on: resp.StatusCode < 400 && computeTaskTracked(req.Method, req.URL.Path, stream)}
 	var filter *computeUsageFilter
 	if injected && resp.StatusCode < 400 {
 		filter = &computeUsageFilter{}
@@ -586,6 +616,7 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 			}
 			usage.feed(chunk)
 			errTail.feed(chunk)
+			task.feed(chunk)
 			if filter != nil {
 				chunk = filter.feed(chunk)
 			}
@@ -612,6 +643,9 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 	}
 	call.log.PromptTokens, call.log.CompletionTokens = usage.prompt, usage.completion
 	call.log.Success = resp.StatusCode < 400 && readErr == nil
+	if call.log.Success && task.on && !task.overflow {
+		computeTasks.remember(task.buf, in.ID, call.log.Model, c.ID)
+	}
 	switch {
 	case resp.StatusCode >= 400:
 		call.log.Error = computeTrim(errTail.String(), 300)

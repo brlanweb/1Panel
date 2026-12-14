@@ -253,10 +253,7 @@ func computeWriteErr(w http.ResponseWriter, code int, typ, msg string) {
 }
 
 func (r *computeRouterSrv) auth(req *http.Request) (model.ComputeConsumer, bool) {
-	key := strings.TrimSpace(strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer "))
-	if key == "" {
-		key = req.Header.Get("x-api-key")
-	}
+	key := computeRequestKey(req)
 	if key == "" {
 		return model.ComputeConsumer{}, false
 	}
@@ -304,6 +301,15 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 		return
 	}
+	// Browser based clients (web chat UIs fetching the model list) send a
+	// CORS preflight without credentials: answer it before auth.
+	computeSetCORS(w, req)
+	if req.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	// Clients configured with the bare host call /models, /chat/completions.
+	req.URL.Path = computeNormalizePath(req.URL.Path)
 	r.refresh()
 	c, ok := r.auth(req)
 	if !ok {
@@ -312,6 +318,10 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	}
 	if req.Method == http.MethodGet && req.URL.Path == "/v1/models" {
 		r.listModels(w, c)
+		return
+	}
+	if req.Method == http.MethodGet && strings.HasPrefix(req.URL.Path, "/v1/models/") {
+		r.getModel(w, c, strings.TrimPrefix(req.URL.Path, "/v1/models/"))
 		return
 	}
 	if !strings.HasPrefix(req.URL.Path, "/v1/") {
@@ -823,17 +833,29 @@ func (r *computeRouterSrv) listModels(w http.ResponseWriter, c model.ComputeCons
 	r.cacheMu.RLock()
 	insts := r.insts
 	r.cacheMu.RUnlock()
-	seen := map[string]bool{}
-	var data []map[string]interface{}
-	for _, in := range insts {
-		if seen[in.ServedName] || !in.RouteEnabled || !computeModelAllowed(c, in.ServedName) {
-			continue
-		}
-		seen[in.ServedName] = true
-		data = append(data, map[string]interface{}{"id": in.ServedName, "object": "model", "owned_by": "xpanel"})
+	// Always an array (never null): several clients reject "data": null.
+	data := []map[string]interface{}{}
+	for _, name := range computeVisibleModels(insts, c) {
+		data = append(data, computeModelObject(name))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{"object": "list", "data": data})
+}
+
+// getModel answers GET /v1/models/{id} (OpenAI "retrieve model"), used by
+// some clients to validate a configured model.
+func (r *computeRouterSrv) getModel(w http.ResponseWriter, c model.ComputeConsumer, id string) {
+	r.cacheMu.RLock()
+	insts := r.insts
+	r.cacheMu.RUnlock()
+	for _, name := range computeVisibleModels(insts, c) {
+		if name == id {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(computeModelObject(name))
+			return
+		}
+	}
+	computeWriteErr(w, http.StatusNotFound, "model_not_found", "model not found")
 }
 
 // computeUsageSniffer finds the last "usage" object in a JSON or SSE body

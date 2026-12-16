@@ -896,12 +896,22 @@ func (s *computeUsageSniffer) feed(b []byte) {
 			s.keepFrom(i)
 			return
 		}
+		// Chat/completions report prompt_/completion_tokens; audio
+		// transcriptions (OpenAI style) and the Responses API report
+		// input_/output_tokens instead.
 		var u struct {
 			Prompt     int64 `json:"prompt_tokens"`
 			Completion int64 `json:"completion_tokens"`
+			Input      int64 `json:"input_tokens"`
+			Output     int64 `json:"output_tokens"`
 		}
-		if json.Unmarshal(s.tail[k:k+end], &u) == nil && (u.Prompt > 0 || u.Completion > 0) {
-			s.prompt, s.completion = u.Prompt, u.Completion
+		if json.Unmarshal(s.tail[k:k+end], &u) == nil {
+			if u.Prompt == 0 && u.Completion == 0 {
+				u.Prompt, u.Completion = u.Input, u.Output
+			}
+			if u.Prompt > 0 || u.Completion > 0 {
+				s.prompt, s.completion = u.Prompt, u.Completion
+			}
 		}
 		s.tail = s.tail[k+end:]
 	}

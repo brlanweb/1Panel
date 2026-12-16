@@ -212,7 +212,8 @@ func (u *ComputeService) Analytics(req dto.ComputeAnalyticsReq) dto.ComputeAnaly
 
 	type acc struct {
 		computeAgg
-		byModel map[string]int64
+		byModel      map[string]int64
+		callsByModel map[string]int64
 	}
 	firstBucket := start / 1000 / bucket * bucket
 	buckets := map[int64]*acc{}
@@ -240,11 +241,12 @@ func (u *ComputeService) Analytics(req dto.ComputeAnalyticsReq) dto.ComputeAnaly
 			b := minute * 60 / bucket * bucket
 			ba := buckets[b]
 			if ba == nil {
-				ba = &acc{byModel: map[string]int64{}}
+				ba = &acc{byModel: map[string]int64{}, callsByModel: map[string]int64{}}
 				buckets[b] = ba
 			}
 			computeAggAdd(&ba.computeAgg, a)
 			ba.byModel[k.model] += a.prompt + a.completion
+			ba.callsByModel[k.model] += a.req
 			for _, pair := range []struct {
 				m   map[string]*computeAgg
 				key string
@@ -262,13 +264,14 @@ func (u *ComputeService) Analytics(req dto.ComputeAnalyticsReq) dto.ComputeAnaly
 	s.mu.RUnlock()
 
 	for b := firstBucket; b*1000 <= end; b += bucket {
-		item := dto.ComputeAnalyticsBucket{Time: b * 1000, ByModel: map[string]int64{}}
+		item := dto.ComputeAnalyticsBucket{Time: b * 1000, ByModel: map[string]int64{}, CallsByModel: map[string]int64{}}
 		if a := buckets[b]; a != nil {
 			item.Requests, item.Failures = a.req, a.fail
 			item.Tokens = a.prompt + a.completion
 			item.AvgTTFTMs = computeAvg(a.ttftSum, a.ttftN)
 			item.AvgLatencyMs = computeAvg(a.latSum, a.req)
 			item.ByModel = a.byModel
+			item.CallsByModel = a.callsByModel
 		}
 		res.Buckets = append(res.Buckets, item)
 	}

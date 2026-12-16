@@ -221,24 +221,28 @@ const axisLabel = (ts: number) => {
     return range.value > 24 ? `${d.getMonth() + 1}-${d.getDate()} ${hm}` : hm;
 };
 
-const tokenSeries = () => {
+// Stacked bars per model, top 8 + 「其他」. pick reads tokens or calls of a bucket;
+// zero totals are dropped so token-less models (ASR) don't add empty legend items.
+const modelSeries = (stack: string, pick: (b: Compute.AnalyticsBucket) => Record<string, number> | undefined) => {
     const totals: Record<string, number> = {};
     for (const b of buckets.value) {
-        for (const [m, v] of Object.entries(b.byModel || {})) totals[m] = (totals[m] || 0) + v;
+        for (const [m, v] of Object.entries(pick(b) || {})) totals[m] = (totals[m] || 0) + v;
     }
-    const names = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+    const names = Object.keys(totals)
+        .filter((m) => totals[m] > 0)
+        .sort((a, b) => totals[b] - totals[a]);
     const top = names.slice(0, 8);
     const bar = (name: string, values: number[]) => ({
         name,
         type: 'bar',
-        stack: 'tokens',
+        stack,
         barMaxWidth: 24,
         data: values,
     });
-    const series = top.map((m) =>
+    const series: any[] = top.map((m) =>
         bar(
-            m,
-            buckets.value.map((b) => b.byModel?.[m] || 0),
+            m || '—',
+            buckets.value.map((b) => pick(b)?.[m] || 0),
         ),
     );
     if (names.length > 8) {
@@ -246,7 +250,7 @@ const tokenSeries = () => {
             bar(
                 t('compute.ana.other'),
                 buckets.value.map((b) =>
-                    Object.entries(b.byModel || {})
+                    Object.entries(pick(b) || {})
                         .filter(([m]) => !top.includes(m))
                         .reduce((a, [, v]) => a + v, 0),
                 ),
@@ -255,39 +259,52 @@ const tokenSeries = () => {
     }
     return series;
 };
+const tokenSeries = () => modelSeries('tokens', (b) => b.byModel);
+// Older backends without callsByModel fall back to a single 「成功」 stack.
+const hasCallsByModel = computed(() => buckets.value.some((b) => b.callsByModel));
+const callSeries = () =>
+    hasCallsByModel.value
+        ? modelSeries('req', (b) => b.callsByModel)
+        : [
+              {
+                  name: t('compute.ana.ok'),
+                  type: 'bar',
+                  stack: 'req',
+                  barMaxWidth: 24,
+                  data: buckets.value.map((b) => b.requests - b.failures),
+              },
+          ];
 
 const trendOption = computed(() => {
     const x = buckets.value.map((b) => axisLabel(b.time));
     const grid = { left: 56, right: 50, top: 40, bottom: 30 };
     const base = { legend: { top: 0 }, grid, xAxis: { type: 'category', data: x } };
-    if (trendMetric.value === 'tokens') {
+    // Token-less windows (e.g. only Fun-ASR transcriptions) would draw an empty
+    // token chart: show calls instead so the traffic is still visible.
+    const tokens = trendMetric.value === 'tokens' ? tokenSeries() : [];
+    if (trendMetric.value === 'tokens' && (tokens.length || !buckets.value.some((b) => b.requests))) {
         return {
             ...base,
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => fmt(v) },
             yAxis: { type: 'value', name: 'Token', axisLabel: { formatter: (v: number) => fmt(v) } },
-            series: tokenSeries(),
+            series: tokens,
         };
     }
-    if (trendMetric.value === 'requests') {
+    if (trendMetric.value !== 'latency') {
         return {
             ...base,
-            tooltip: { trigger: 'axis' },
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
             yAxis: [
                 { type: 'value', name: t('compute.ana.calls'), minInterval: 1 },
                 { type: 'value', name: '%', min: 0, max: 100, splitLine: { show: false } },
             ],
             series: [
-                {
-                    name: t('compute.ana.ok'),
-                    type: 'bar',
-                    stack: 'req',
-                    barMaxWidth: 24,
-                    data: buckets.value.map((b) => b.requests - b.failures),
-                },
+                ...callSeries(),
                 {
                     name: t('compute.ana.failed'),
                     type: 'bar',
-                    stack: 'req',
+                    // Per-model stacks already include failures: draw them beside, not on top.
+                    stack: hasCallsByModel.value ? 'fail' : 'req',
                     barMaxWidth: 24,
                     itemStyle: { color: '#ef4444' },
                     data: buckets.value.map((b) => b.failures),

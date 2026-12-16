@@ -248,6 +248,7 @@ export namespace Compute {
         avgTtftMs: number;
         avgLatencyMs: number;
         byModel: Record<string, number>;
+        callsByModel?: Record<string, number>;
     }
     export interface AnalyticsShare {
         name: string;

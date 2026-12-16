@@ -82,12 +82,17 @@ func TestComputeAnalytics(t *testing.T) {
 	if len(res.ByModel) != 2 || res.ByModel[0].Name != "ds" || res.ByModel[0].Tokens != 420 {
 		t.Fatalf("by model: %+v", res.ByModel)
 	}
-	var reqs int64
+	var reqs, qwenCalls int64
 	for _, b := range res.Buckets {
 		reqs += b.Requests
+		qwenCalls += b.CallsByModel["qwen"]
 	}
 	if reqs != 4 || res.BucketSec != 60 {
 		t.Fatalf("buckets: %d reqs, %ds", reqs, res.BucketSec)
+	}
+	// Token-less models (ASR such as Fun-ASR-Nano) must still show up per bucket.
+	if qwenCalls != 1 {
+		t.Fatalf("calls by model: qwen=%d", qwenCalls)
 	}
 	f := (&ComputeService{}).Analytics(dto.ComputeAnalyticsReq{Start: now.Add(-time.Hour).UnixMilli(), Consumer: "agent"})
 	if f.Summary.Requests != 2 || len(f.Consumers) != 2 {

@@ -523,7 +523,8 @@ type ComputeAnalyticsBucket struct {
 	Tokens       int64            `json:"tokens"`
 	AvgTTFTMs    float64          `json:"avgTtftMs"`
 	AvgLatencyMs float64          `json:"avgLatencyMs"`
-	ByModel      map[string]int64 `json:"byModel"` // tokens per model
+	ByModel      map[string]int64 `json:"byModel"`      // tokens per model
+	CallsByModel map[string]int64 `json:"callsByModel"` // requests per model (models without token usage, e.g. ASR)
 }
 
 // ComputeAnalyticsShare is one slice of a distribution (by model / caller).

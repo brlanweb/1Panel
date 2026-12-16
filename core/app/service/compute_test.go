@@ -425,6 +425,8 @@ func TestComputeUsageSnifferNested(t *testing.T) {
 			"data: {\"choices\":[],\"usage\":{\"prompt_tokens_details\":{\"cached_tokens\":0},\"prompt_tokens\":12,\"completion_tokens\":34}}\n\ndata: [DONE]\n\n",
 		"data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":34,\"completion_tokens_details\":{\"reasoning_tokens\":20}}}\n\n",
 		"{\"id\":\"x\",\"usage\":{\"prompt_tokens\":12,\"total_tokens\":46,\"completion_tokens\":34,\"prompt_tokens_details\":{\"cached_tokens\":0}}}",
+		// OpenAI-style audio transcription usage (input_/output_tokens).
+		"{\"text\":\"hi\",\"usage\":{\"type\":\"tokens\",\"input_tokens\":12,\"input_token_details\":{\"audio_tokens\":12},\"output_tokens\":34,\"total_tokens\":46}}",
 	}
 	for _, body := range bodies {
 		for _, step := range []int{1, 7, len(body)} {

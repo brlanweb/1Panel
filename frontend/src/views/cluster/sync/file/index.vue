@@ -30,7 +30,7 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue';
+import { onActivated, onMounted, ref } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
 import { executeClusterSync } from '@/api/modules/cluster';
@@ -87,9 +87,16 @@ const onTransfer = (side: 'left' | 'right', row: Cluster.SyncResource) => {
 };
 
 onMounted(async () => {
+    // A transfer started before leaving the page is still running on the
+    // server: show its progress again.
+    void progressRef.value?.openRunning('file');
     await loadNodes();
     leftNode.value = LOCAL_KEY;
     const other = nodes.value.find((node) => node.key !== LOCAL_KEY && node.status !== 'offline');
     if (other) rightNode.value = other.key;
+});
+
+onActivated(() => {
+    void progressRef.value?.openRunning('file');
 });
 </script>

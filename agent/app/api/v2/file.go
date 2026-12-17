@@ -1488,6 +1488,70 @@ func (b *BaseApi) StopChunkUpload(c *gin.Context) {
 	helper.Success(c)
 }
 
+type chunkUploadRange struct {
+	Offset int64 `json:"offset"`
+	Length int64 `json:"length"`
+}
+
+// chunkUploadStatus is what this agent holds of one resumable upload.
+type chunkUploadStatus struct {
+	// Parallel: this agent accepts out-of-order chunks.
+	Parallel  bool               `json:"parallel"`
+	Active    bool               `json:"active"`
+	Completed bool               `json:"completed"`
+	Cancelled bool               `json:"cancelled"`
+	DstDir    string             `json:"dstDir"`
+	Filename  string             `json:"filename"`
+	FileSize  int64              `json:"fileSize"`
+	Ranges    []chunkUploadRange `json:"ranges"`
+}
+
+func loadChunkUploadStatus(uploadID string) chunkUploadStatus {
+	unlock := lockChunkUpload(uploadID)
+	defer unlock()
+	status := chunkUploadStatus{Parallel: true, Ranges: []chunkUploadRange{}}
+	if chunkUploadCancelled(uploadID) {
+		status.Cancelled = true
+		return status
+	}
+	if completed, ok := loadCompletedChunkUpload(uploadID); ok {
+		status.Completed = true
+		status.DstDir, status.Filename, status.FileSize = completed.dstDir, completed.filename, completed.fileSize
+		return status
+	}
+	active, ok := loadActiveChunkUpload(uploadID)
+	if !ok {
+		return status
+	}
+	if _, err := os.Stat(resumableUploadPartPath(active.dstDir, uploadID)); err != nil {
+		return status
+	}
+	status.Active = true
+	status.DstDir, status.Filename, status.FileSize = active.dstDir, active.filename, active.fileSize
+	parallelChunkUploads.Lock()
+	for offset, length := range parallelChunkUploads.items[uploadID] {
+		status.Ranges = append(status.Ranges, chunkUploadRange{Offset: offset, Length: length})
+	}
+	parallelChunkUploads.Unlock()
+	return status
+}
+
+// ChunkUploadStatus reports the chunks of a resumable upload this agent
+// already holds, so a cluster master can resume an interrupted transfer
+// instead of sending the whole file again.
+func (b *BaseApi) ChunkUploadStatus(c *gin.Context) {
+	var req request.FileProcessReq
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	uploadID := strings.TrimSpace(req.Key)
+	if uploadID == "" || filepath.Base(uploadID) != uploadID || strings.ContainsAny(uploadID, `/\\`) {
+		helper.BadRequest(c, errors.New("invalid upload ID"))
+		return
+	}
+	helper.SuccessWithData(c, loadChunkUploadStatus(uploadID))
+}
+
 func chunkUploadCancelled(uploadID string) bool {
 	cancelledChunkUploads.RLock()
 	_, ok := cancelledChunkUploads.ids[uploadID]

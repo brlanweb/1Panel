@@ -728,11 +728,36 @@ func (s *ClusterSyncService) waitNodeTaskCtx(ctx context.Context, node model.Clu
 // errSyncCancelled marks a transfer stopped by the user.
 var errSyncCancelled = errors.New("cancelled by user")
 
-// Running task registry: cancel funcs by task id.
+// Running task registry: cancel funcs by task id, and the running task of
+// each request signature (see syncTaskSignature).
 var syncRunning = struct {
 	sync.Mutex
 	cancel map[uint]context.CancelFunc
-}{cancel: map[uint]context.CancelFunc{}}
+	bySig  map[string]uint
+}{cancel: map[uint]context.CancelFunc{}, bySig: map[string]uint{}}
+
+// syncTaskSignature identifies "the same transfer": same kind, source,
+// targets, resources and options. Submitting it again while it still runs
+// (e.g. after leaving the page and coming back) returns the running task
+// instead of starting a second copy of the transfer.
+func syncTaskSignature(req dto.ClusterSyncExecuteReq) string {
+	targets := append([]uint(nil), req.TargetNodeIDs...)
+	sort.Slice(targets, func(i, j int) bool { return targets[i] < targets[j] })
+	keys := append([]string(nil), req.ResourceKeys...)
+	sort.Strings(keys)
+	raw, _ := json.Marshal([]interface{}{req.Kind, req.SourceNodeID, targets, keys, req.Path, req.TargetPath, req.AppDBHost, req.OverwriteConflicts})
+	return string(raw)
+}
+
+func forgetRunningSignature(taskID uint) {
+	syncRunning.Lock()
+	defer syncRunning.Unlock()
+	for sig, id := range syncRunning.bySig {
+		if id == taskID {
+			delete(syncRunning.bySig, sig)
+		}
+	}
+}
 
 // CancelTask stops a running sync task. In-flight downloads / uploads are
 // aborted; every temporary archive already created (source, master,
@@ -1143,11 +1168,49 @@ func (s *ClusterSyncService) uploadRemoteFileChunked(ctx context.Context, node m
 		},
 	}
 	defer client.CloseIdleConnections()
-	uploadID := "cluster-sync-" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	// A stable id (target + destination + content) lets a retried or
+	// re-sent transfer continue the partial file left on the target.
+	uploadID, err := resumeUploadID(node, dir, fileName, f, total)
+	if err != nil {
+		return err
+	}
+	parallelChunk := syncChunkStart
+	count := int((total + parallelChunk - 1) / parallelChunk)
+	held := map[int]bool{}
+	var heldBytes int64
+	resumable := false
+	if syncUploadParallel > 1 {
+		if status, statusErr := s.remoteChunkStatus(node, uploadID); statusErr == nil && status.Parallel {
+			resumable = true
+			if status.Completed || status.Cancelled {
+				// The agent remembers a finished or cancelled id for a few
+				// minutes and would ignore / reject its chunks: this is a
+				// new send of the same file, so start a fresh upload.
+				uploadID += "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
+			} else if status.Active && path.Clean(status.DstDir) == path.Clean(dir) && status.Filename == fileName && status.FileSize == total {
+				for _, r := range status.Ranges {
+					if r.Offset%parallelChunk != 0 {
+						continue
+					}
+					index := int(r.Offset / parallelChunk)
+					want := parallelChunk
+					if r.Offset+want > total {
+						want = total - r.Offset
+					}
+					// The last chunk is always re-sent: it is what makes
+					// the target finalize the file.
+					if index < count-1 && r.Length == want && !held[index] {
+						held[index] = true
+						heldBytes += want
+					}
+				}
+			}
+		}
+	}
 
 	// Progress: bytes confirmed + bytes in flight per worker.
 	var progMu sync.Mutex
-	var confirmed int64
+	confirmed := heldBytes
 	inflight := map[int]int64{}
 	report := func() {
 		if progress == nil {
@@ -1289,7 +1352,12 @@ func (s *ClusterSyncService) uploadRemoteFileChunked(ctx context.Context, node m
 
 	completed := false
 	defer func() {
-		if !completed {
+		// The partial file on the target is discarded on a user cancel,
+		// or when the target cannot resume it anyway (older agent). A
+		// failed resumable upload keeps it: the next attempt of the same
+		// file continues from the chunks already there (the target expires
+		// an untouched partial file after a day).
+		if !completed && (ctx.Err() != nil || !resumable) {
 			s.stopRemoteChunkUpload(node, uploadID)
 		}
 	}()
@@ -1300,17 +1368,27 @@ func (s *ClusterSyncService) uploadRemoteFileChunked(ctx context.Context, node m
 		}
 		return data, nil
 	}
+	if progress != nil && heldBytes > 0 {
+		progress(heldBytes, total)
+	}
 
 	// Fixed parallel chunk size: small enough that one chunk finishes well
 	// inside the agent's 600 s request window even at ~10 KB/s per flow.
-	parallelChunk := syncChunkStart
+	if resumable && len(held) > 0 {
+		// Resume: the target already confirmed parallel mode; send only
+		// the chunks it does not hold yet.
+		if err := s.uploadChunksParallel(ctx, total, parallelChunk, count, 0, held, readChunk, sendChunk); err != nil {
+			return err
+		}
+		completed = true
+		return nil
+	}
 	if syncUploadParallel > 1 {
 		// Probe with the first chunk, asking for parallel mode.
 		first := parallelChunk
 		if first > total {
 			first = total
 		}
-		count := int((total + parallelChunk - 1) / parallelChunk)
 		data, err := readChunk(0, first)
 		if err != nil {
 			return err
@@ -1327,12 +1405,13 @@ func (s *ClusterSyncService) uploadRemoteFileChunked(ctx context.Context, node m
 			return nil
 		}
 		if res.parallelOK {
-			if err := s.uploadChunksParallel(ctx, total, parallelChunk, count, readChunk, sendChunk); err != nil {
+			if err := s.uploadChunksParallel(ctx, total, parallelChunk, count, 1, nil, readChunk, sendChunk); err != nil {
 				return err
 			}
 			completed = true
 			return nil
 		}
+		resumable = false
 		// Old agent: it treated the probe as a sequential first chunk
 		// (offset 0 written). Continue sequentially after it.
 		return s.uploadChunksSequential(ctx, total, first, 1, readChunk, sendChunk, &completed)
@@ -1349,9 +1428,11 @@ type syncChunkResult struct {
 // syncChunkSender uploads one chunk (with retries).
 type syncChunkSender func(worker, index, count int, offset int64, data []byte, parallel bool) (syncChunkResult, error)
 
-// uploadChunksParallel sends chunks 1..count-1 with syncUploadParallel
-// workers. Any chunk failing (after its own retries) or a cancel stops all.
-func (s *ClusterSyncService) uploadChunksParallel(ctx context.Context, total, chunkSize int64, count int,
+// uploadChunksParallel sends chunks from..count-1, except the ones the target
+// already holds, with syncUploadParallel workers. Any chunk failing (after
+// its own retries) or a cancel stops all.
+func (s *ClusterSyncService) uploadChunksParallel(ctx context.Context, total, chunkSize int64, count, from int,
+	held map[int]bool,
 	readChunk func(offset, size int64) ([]byte, error),
 	send syncChunkSender) error {
 	ctx, cancel := context.WithCancel(ctx)
@@ -1387,7 +1468,10 @@ func (s *ClusterSyncService) uploadChunksParallel(ctx context.Context, total, ch
 		}(w)
 	}
 feed:
-	for index := 1; index < count; index++ {
+	for index := from; index < count; index++ {
+		if held[index] {
+			continue
+		}
 		select {
 		case jobs <- index:
 		case <-ctx.Done():
@@ -1536,11 +1620,9 @@ func (s *ClusterSyncService) uploadRemoteFileSingle(ctx context.Context, node mo
 // downloadNodeFile / uploadNodeFile dispatch file transfers by node: the
 // local panel goes over the unix socket, registered nodes use the signed
 // remote calls.
+// Both resume after a dropped connection (Range requests).
 func (s *ClusterSyncService) downloadNodeFile(ctx context.Context, node model.ClusterNode, remotePath string, maxBytes int64, progress func(done, total int64)) (string, int64, error) {
-	if isLocalNode(node) {
-		return s.downloadLocalFile(ctx, remotePath, maxBytes)
-	}
-	return s.downloadRemoteFile(ctx, node, remotePath, maxBytes, progress)
+	return s.downloadNodeFileResumable(ctx, node, remotePath, maxBytes, progress)
 }
 
 func (s *ClusterSyncService) uploadNodeFile(ctx context.Context, node model.ClusterNode, dir, fileName, tmpPath string, overwrite bool, progress func(sent, total int64)) error {
@@ -2100,16 +2182,27 @@ func (s *ClusterSyncService) Execute(req dto.ClusterSyncExecuteReq) (uint, error
 		TargetNodeIDs: string(targetIDsJSON), Status: model.ClusterSyncTaskRunning,
 		OverwriteConflicts: req.OverwriteConflicts,
 	}
+	sig := syncTaskSignature(req)
+	syncRunning.Lock()
+	if running, ok := syncRunning.bySig[sig]; ok {
+		syncRunning.Unlock()
+		return running, nil
+	}
 	if err := s.syncRepo.CreateTask(task); err != nil {
+		syncRunning.Unlock()
 		return 0, err
 	}
+	syncRunning.bySig[sig] = task.ID
+	syncRunning.Unlock()
 	if syncExecuteAsync {
 		// Image transfers and app migrations take minutes; the task id is
-		// returned at once and the page polls the task.
+		// returned at once and the page polls the task. The transfer runs
+		// on the server: leaving or closing the page does not stop it.
 		go func() {
 			defer func() {
 				if r := recover(); r != nil {
 					global.LOG.Errorf("cluster sync task %d panicked: %v", task.ID, r)
+					forgetRunningSignature(task.ID)
 					_ = s.syncRepo.UpdateTask(task.ID, map[string]interface{}{"status": model.ClusterSyncTaskFailed})
 				}
 			}()
@@ -2130,6 +2223,26 @@ func (s *ClusterSyncService) failStaleTasks() {
 	_ = global.DB.Model(&model.ClusterSyncTask{}).
 		Where("status = ? AND updated_at < ?", model.ClusterSyncTaskRunning, cutoff).
 		Updates(map[string]interface{}{"status": model.ClusterSyncTaskFailed, "step": "interrupted (panel restarted or task stalled)"}).Error
+	// A running task that no goroutine of this process owns was cut off by
+	// a panel restart: close it at once instead of showing it as running
+	// for hours. Sending it again resumes the partial file on the target.
+	var running []model.ClusterSyncTask
+	if err := global.DB.Where("status = ? AND updated_at < ?", model.ClusterSyncTaskRunning, time.Now().Add(-2*time.Minute)).
+		Find(&running).Error; err != nil {
+		return
+	}
+	for _, task := range running {
+		syncRunning.Lock()
+		_, owned := syncRunning.cancel[task.ID]
+		syncRunning.Unlock()
+		if owned {
+			continue
+		}
+		_ = s.syncRepo.UpdateTask(task.ID, map[string]interface{}{
+			"status": model.ClusterSyncTaskFailed, "step": "interrupted (panel restarted); send it again to resume",
+			"progress_done": 0, "progress_total": 0, "progress_rate": 0,
+		})
+	}
 }
 
 // syncExecuteAsync runs Execute's transfers in the background. Tests turn
@@ -2145,6 +2258,7 @@ func (s *ClusterSyncService) runTask(task *model.ClusterSyncTask, req dto.Cluste
 		syncRunning.Lock()
 		delete(syncRunning.cancel, task.ID)
 		syncRunning.Unlock()
+		forgetRunningSignature(task.ID)
 		cancel()
 	}()
 	opts := syncTransferOpts{Path: req.Path, TargetPath: req.TargetPath, Overwrite: req.OverwriteConflicts, AppDBHost: req.AppDBHost, Ctx: ctx}

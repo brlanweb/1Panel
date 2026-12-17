@@ -71,6 +71,9 @@ const sourceName = computed(() => sourceNode.value?.name || globalStore.currentN
 const candidates = computed(() => nodes.value.filter((n) => n.key !== sourceNode.value?.key && n.status !== 'offline'));
 
 const acceptParams = async (model: Vllm.Model) => {
+    // A model send started earlier keeps running on the server after the
+    // page was left: show its progress instead of a new send form.
+    if (await progressRef.value?.openRunning('model')) return;
     row.value = model;
     targets.value = [];
     visible.value = true;

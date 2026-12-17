@@ -251,9 +251,25 @@ const onClose = () => {
     visible.value = false;
 };
 
+// Transfers run on the server and keep going when the page is left. When
+// the page is opened again, show the progress of the newest running task
+// of this kind (if any) so it can be followed or cancelled.
+const openRunning = async (kind: string) => {
+    if (visible.value) return false;
+    try {
+        const res = await searchClusterSyncTasks({ page: 1, pageSize: 1, kind, status: 'running' });
+        const running = (res.data.items || [])[0];
+        if (!running || visible.value) return false;
+        open(running.id, running);
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 onBeforeUnmount(stopPolling);
 
-defineExpose({ open });
+defineExpose({ open, openRunning });
 </script>
 
 <style scoped>

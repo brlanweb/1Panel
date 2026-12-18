@@ -39,16 +39,29 @@
                 <el-divider v-if="showClusterOverview" class="divider" />
 
                 <div v-if="showNodes()">
+                    <div v-if="nodeOptions.length > defaultNodeLimit" class="node-search" @click.stop>
+                        <el-input
+                            ref="nodeSearchRef"
+                            v-model="nodeKeyword"
+                            size="small"
+                            clearable
+                            :placeholder="$t('xpack.node.searchNodePlaceholder')"
+                            @keydown.enter="pickFirstNode"
+                        />
+                    </div>
                     <el-scrollbar max-height="288px" :noresize="true">
                         <div
                             class="dropdown-item"
+                            :class="{ 'is-current': isCurrentNode(item) }"
                             @click="changeNode(item.name)"
                             :disabled="item.source === 'cluster' ? false : item.status !== 'Healthy'"
                             v-for="item in visibleNodeOptions"
                             :key="item.name"
+                            :title="item.addr"
                         >
-                            <SvgIcon class="icon" iconName="p-zhuji" />
+                            <span class="node-dot" :class="nodeDotClass(item)" />
                             <span class="node-name">{{ displayNodeName(item) }}</span>
+                            <el-icon v-if="isCurrentNode(item)" class="icon-current"><Check /></el-icon>
                             <el-tooltip
                                 v-if="item.status !== 'Healthy' || !item.isBound"
                                 :content="item.isBound ? $t('xpack.node.nodeUnhealthy') : $t('xpack.node.nodeUnbind')"
@@ -59,10 +72,13 @@
                                 </el-icon>
                             </el-tooltip>
                         </div>
+                        <div v-if="!visibleNodeOptions.length" class="node-empty">
+                            {{ $t('commons.msg.noneData') }}
+                        </div>
                     </el-scrollbar>
                     <div v-if="showMoreNodes" class="dropdown-item more-node-button" @click.stop="openNodeDrawer">
                         <span class="more-node-label">{{ $t('tabs.more') }}</span>
-                        <span class="more-node-count">+{{ nodeOptions.length - defaultNodeLimit }}</span>
+                        <span class="more-node-count">+{{ hiddenNodeCount }}</span>
                         <el-icon class="more-node-arrow">
                             <ArrowRight />
                         </el-icon>
@@ -87,7 +103,8 @@ import { countExecutingTask } from '@/api/modules/log';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import i18n from '@/lang';
 import { getAgentSettingInfo } from '@/api/modules/setting';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { Check } from '@element-plus/icons-vue';
 import bus from '@/global/bus';
 import { logOutApi } from '@/api/modules/auth';
 import { submitSAML2Navigation } from '@/utils/saml2';
@@ -134,15 +151,51 @@ const loadCurrentName = () => {
     return globalStore.getMasterAlias();
 };
 
-const visibleNodeOptions = computed(() => {
-    return nodeOptions.value.slice(0, defaultNodeLimit);
+const nodeKeyword = ref('');
+const nodeSearchRef = ref();
+const isCurrentNode = (item) => (currentNode.value || 'local') === item.name;
+const nodeDotClass = (item) => {
+    if (item.status === 'Healthy') return 'is-healthy';
+    if (item.status === 'Unhealthy' || !item.isBound) return 'is-unhealthy';
+    return 'is-unknown';
+};
+// Master first, then the current node, then the rest in list order, so the
+// node you are on is always visible even with dozens of nodes.
+const matchedNodeOptions = computed(() => {
+    const kw = nodeKeyword.value.trim().toLowerCase();
+    const list = nodeOptions.value.filter((item) => {
+        if (!kw) return true;
+        return [displayNodeName(item), item.addr, item.groupBelong].some((v) =>
+            String(v || '')
+                .toLowerCase()
+                .includes(kw),
+        );
+    });
+    const rank = (item) => (item.name === 'local' ? 0 : isCurrentNode(item) ? 1 : 2);
+    return [...list].sort((a, b) => rank(a) - rank(b));
 });
+// While searching, show every match in the scroll area instead of the
+// first 8 only.
+const visibleNodeOptions = computed(() => {
+    if (nodeKeyword.value.trim()) return matchedNodeOptions.value;
+    return matchedNodeOptions.value.slice(0, defaultNodeLimit);
+});
+const hiddenNodeCount = computed(() => matchedNodeOptions.value.length - visibleNodeOptions.value.length);
 const showMoreNodes = computed(() => {
     return nodeOptions.value.length > defaultNodeLimit;
 });
+const pickFirstNode = () => {
+    const first = visibleNodeOptions.value[0];
+    if (first) {
+        popoverVisible.value = false;
+        changeNode(first.name);
+    }
+};
 
 const showPopover = async () => {
+    nodeKeyword.value = '';
     await loadNodes();
+    nextTick(() => nodeSearchRef.value?.focus?.());
 };
 
 const displayNodeName = (item) => {
@@ -308,9 +361,7 @@ const changeToClusterNode = async (item) => {
     try {
         await loadGlobalSetting(item.name, true);
     } catch (e: any) {
-        MsgError(
-            e?.response?.data?.message || e?.message || i18n.global.t('cluster.switchTestFailed'),
-        );
+        MsgError(e?.response?.data?.message || e?.message || i18n.global.t('cluster.switchTestFailed'));
         return;
     }
     localStorage.removeItem('dashboardCache');
@@ -470,6 +521,40 @@ onMounted(() => {
             color: var(--el-color-primary);
         }
     }
+}
+.node-search {
+    padding: 4px 8px;
+}
+.node-empty {
+    padding: 8px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    text-align: center;
+}
+.node-dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-left: 2px;
+    border-radius: 50%;
+    &.is-healthy {
+        background: var(--el-color-success);
+    }
+    &.is-unhealthy {
+        background: var(--el-color-danger);
+    }
+    &.is-unknown {
+        background: var(--el-color-info);
+    }
+}
+.dropdown-item.is-current {
+    color: var(--el-color-primary);
+    font-weight: 500;
+}
+.icon-current {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--el-color-primary);
 }
 .node-name {
     flex: 1;

@@ -45,102 +45,192 @@
                                 </el-button>
                                 <el-input
                                     v-model="searchKeyword"
-                                    :placeholder="$t('commons.button.search')"
+                                    :placeholder="$t('cluster.searchNodePlaceholder')"
                                     clearable
                                     class="mt-2"
                                 />
+                                <div class="node-filter-row mt-2">
+                                    <el-radio-group v-model="statusFilter" size="small">
+                                        <el-radio-button value="all">
+                                            {{ $t('commons.table.all') }} {{ statusCounts.all }}
+                                        </el-radio-button>
+                                        <el-radio-button value="online">
+                                            {{ $t('cluster.online') }} {{ statusCounts.online }}
+                                        </el-radio-button>
+                                        <el-radio-button value="abnormal">
+                                            {{ $t('cluster.abnormal') }} {{ statusCounts.abnormal }}
+                                        </el-radio-button>
+                                    </el-radio-group>
+                                    <el-select v-model="sortBy" size="small" class="node-sort-select">
+                                        <el-option :label="$t('cluster.sortDefault')" value="default" />
+                                        <el-option :label="$t('cluster.sortName')" value="name" />
+                                        <el-option :label="$t('cluster.sortCpu')" value="cpu" />
+                                        <el-option :label="$t('cluster.sortMem')" value="mem" />
+                                        <el-option :label="$t('cluster.sortDisk')" value="disk" />
+                                    </el-select>
+                                </div>
                             </template>
-                            <div
-                                v-for="node in filteredNodes"
-                                :key="node.key"
-                                class="node-card"
-                                :class="{ 'node-card-selected': selectedKey === node.key }"
-                                @click="selectNode(node)"
-                            >
-                                <div class="node-card-title">
-                                    <span class="node-card-name">{{ node.displayName }}</span>
-                                    <el-tag :type="statusTagType(node.status)" size="small">
-                                        {{ statusLabel(node.status) }}
-                                    </el-tag>
+                            <!-- Compact rows in their own scroll area: with dozens of
+                            nodes the old full cards (3 bars + 3 buttons each)
+                            stretched the page to thousands of pixels. -->
+                            <el-scrollbar class="node-list-scroll" ref="nodeScrollRef">
+                                <div
+                                    v-for="node in filteredNodes"
+                                    :key="node.key"
+                                    :data-key="node.key"
+                                    class="node-row"
+                                    :class="{ 'node-row-selected': selectedKey === node.key }"
+                                    @click="selectNode(node)"
+                                >
+                                    <div class="node-row-title">
+                                        <span class="status-dot" :class="'status-dot-' + statusTagType(node.status)" />
+                                        <span class="node-row-name" :title="node.displayName">
+                                            {{ node.displayName }}
+                                        </span>
+                                        <el-tooltip v-if="node.fetchError" :content="node.fetchError" placement="top">
+                                            <el-icon class="node-row-warn"><Warning /></el-icon>
+                                        </el-tooltip>
+                                        <el-tag
+                                            v-if="upgradeStates[node.key]"
+                                            size="small"
+                                            type="warning"
+                                            class="node-row-tag"
+                                        >
+                                            {{ upgradeStageText(upgradeStates[node.key]) }}
+                                        </el-tag>
+                                        <el-tag
+                                            v-else-if="canUpgrade(node)"
+                                            size="small"
+                                            type="primary"
+                                            class="node-row-tag"
+                                        >
+                                            {{ $t('cluster.upgradeAvailable') }}
+                                        </el-tag>
+                                    </div>
+                                    <div class="node-row-metrics">
+                                        <div
+                                            v-for="m in rowMetrics(node)"
+                                            :key="m.label"
+                                            class="mini-metric"
+                                            :title="m.title"
+                                        >
+                                            <span class="mini-metric-label">{{ m.label }}</span>
+                                            <div class="mini-bar">
+                                                <div
+                                                    class="mini-bar-fill"
+                                                    :class="metricLevel(m.value)"
+                                                    :style="{ width: Math.min(100, m.value) + '%' }"
+                                                />
+                                            </div>
+                                            <span class="mini-metric-value">{{ m.text }}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="node-card-addr">{{ node.addr }}</div>
-                                <div class="node-card-version" @click.stop>
-                                    <span>{{ $t('cluster.panelVersion') }}: {{ node.version || '—' }}</span>
-                                    <el-tag v-if="upgradeStates[node.key]" size="small" type="warning">
-                                        {{ upgradeStageText(upgradeStates[node.key]) }}
-                                    </el-tag>
-                                    <el-button
-                                        v-else-if="canUpgrade(node)"
-                                        size="small"
-                                        type="primary"
-                                        link
-                                        @click="onUpgradeNode(node)"
-                                    >
-                                        {{ $t('cluster.upgradeTo', [latestVersion]) }}
-                                    </el-button>
-                                    <el-text v-else-if="isLatest(node)" size="small" type="success">
-                                        {{ $t('cluster.latestVersion') }}
-                                    </el-text>
-                                </div>
-                                <div class="node-card-metric">
-                                    <span>
-                                        {{ $t('cluster.cpu') }} {{ node.cpuUsedPercent.toFixed(1) }}% /
-                                        {{ node.cpuTotal || '—' }}{{ $t('cluster.cores') }}
-                                    </span>
-                                    <el-progress
-                                        :percentage="node.cpuUsedPercent"
-                                        :show-text="false"
-                                        :stroke-width="8"
-                                    />
-                                </div>
-                                <div class="node-card-metric">
-                                    <span>
-                                        {{ $t('cluster.memory') }} {{ node.memUsedPercent.toFixed(1) }}% /
-                                        {{ formatMem(node.memTotal) }}
-                                    </span>
-                                    <el-progress
-                                        :percentage="node.memUsedPercent"
-                                        :show-text="false"
-                                        :stroke-width="8"
-                                    />
-                                </div>
-                                <div class="node-card-metric">
-                                    <span>
-                                        {{ $t('cluster.disk') }}
-                                        {{ node.diskTotal ? node.diskUsedPercent.toFixed(1) + '%' : '—' }} /
-                                        {{ formatBytes(node.diskTotal) }}
-                                    </span>
-                                    <el-progress
-                                        :percentage="Math.min(100, node.diskUsedPercent)"
-                                        :status="node.diskUsedPercent >= 90 ? 'exception' : undefined"
-                                        :show-text="false"
-                                        :stroke-width="8"
-                                    />
-                                </div>
-                                <el-text v-if="node.fetchError" type="danger" size="small">
-                                    {{ $t('cluster.fetchError') }}: {{ node.fetchError }}
-                                </el-text>
-                                <div class="node-card-actions" @click.stop>
-                                    <el-button size="small" @click="openTerminal(node)">
-                                        {{ $t('cluster.openTerminal') }}
-                                    </el-button>
-                                    <el-button size="small" @click="openNodeLog(node)">
-                                        {{ $t('cluster.openLogs') }}
-                                    </el-button>
-                                    <el-tooltip :content="$t('cluster.restartUnsupported')" placement="top">
-                                        <el-button size="small" disabled>
-                                            {{ $t('commons.button.restart') }}
-                                        </el-button>
-                                    </el-tooltip>
-                                </div>
-                            </div>
-                            <el-empty v-if="!filteredNodes.length" :description="$t('commons.msg.noneData')" />
+                                <el-empty
+                                    v-if="!filteredNodes.length"
+                                    :image-size="60"
+                                    :description="$t('commons.msg.noneData')"
+                                />
+                            </el-scrollbar>
                         </el-card>
                     </el-col>
 
                     <!-- Right: summary cards of the selected node -->
                     <el-col :span="18">
                         <div v-if="selectedNode">
+                            <!-- Selected node header: the details and actions that
+                            used to be repeated inside every node card. -->
+                            <el-card shadow="never" class="mb-4 node-detail">
+                                <div class="node-detail-head">
+                                    <div class="node-detail-title">
+                                        <span class="node-detail-name">{{ selectedNode.displayName }}</span>
+                                        <el-tag :type="statusTagType(selectedNode.status)" size="small">
+                                            {{ statusLabel(selectedNode.status) }}
+                                        </el-tag>
+                                        <span class="node-detail-addr">{{ selectedNode.addr }}</span>
+                                    </div>
+                                    <div class="node-detail-actions">
+                                        <el-button size="small" @click="openTerminal(selectedNode)">
+                                            {{ $t('cluster.openTerminal') }}
+                                        </el-button>
+                                        <el-button size="small" @click="openNodeLog(selectedNode)">
+                                            {{ $t('cluster.openLogs') }}
+                                        </el-button>
+                                        <el-tooltip :content="$t('cluster.restartUnsupported')" placement="top">
+                                            <el-button size="small" disabled>
+                                                {{ $t('commons.button.restart') }}
+                                            </el-button>
+                                        </el-tooltip>
+                                    </div>
+                                </div>
+                                <div class="node-detail-version">
+                                    <span>{{ $t('cluster.panelVersion') }}: {{ selectedNode.version || '—' }}</span>
+                                    <el-tag v-if="upgradeStates[selectedNode.key]" size="small" type="warning">
+                                        {{ upgradeStageText(upgradeStates[selectedNode.key]) }}
+                                    </el-tag>
+                                    <el-button
+                                        v-else-if="canUpgrade(selectedNode)"
+                                        size="small"
+                                        type="primary"
+                                        link
+                                        @click="onUpgradeNode(selectedNode)"
+                                    >
+                                        {{ $t('cluster.upgradeTo', [latestVersion]) }}
+                                    </el-button>
+                                    <el-text v-else-if="isLatest(selectedNode)" size="small" type="success">
+                                        {{ $t('cluster.latestVersion') }}
+                                    </el-text>
+                                </div>
+                                <el-alert
+                                    v-if="selectedNode.fetchError"
+                                    class="mt-2"
+                                    type="error"
+                                    :closable="false"
+                                    :title="`${$t('cluster.fetchError')}: ${selectedNode.fetchError}`"
+                                />
+                                <div class="node-detail-metrics">
+                                    <div>
+                                        <span>
+                                            {{ $t('cluster.cpu') }} {{ selectedNode.cpuUsedPercent.toFixed(1) }}% /
+                                            {{ selectedNode.cpuTotal || '—' }}{{ $t('cluster.cores') }}
+                                        </span>
+                                        <el-progress
+                                            :percentage="Math.min(100, selectedNode.cpuUsedPercent)"
+                                            :show-text="false"
+                                            :stroke-width="8"
+                                        />
+                                    </div>
+                                    <div>
+                                        <span>
+                                            {{ $t('cluster.memory') }} {{ selectedNode.memUsedPercent.toFixed(1) }}% /
+                                            {{ formatMem(selectedNode.memTotal) }}
+                                        </span>
+                                        <el-progress
+                                            :percentage="Math.min(100, selectedNode.memUsedPercent)"
+                                            :show-text="false"
+                                            :stroke-width="8"
+                                        />
+                                    </div>
+                                    <div>
+                                        <span>
+                                            {{ $t('cluster.disk') }}
+                                            {{
+                                                selectedNode.diskTotal
+                                                    ? selectedNode.diskUsedPercent.toFixed(1) + '%'
+                                                    : '—'
+                                            }}
+                                            / {{ formatBytes(selectedNode.diskTotal) }}
+                                        </span>
+                                        <el-progress
+                                            :percentage="Math.min(100, selectedNode.diskUsedPercent)"
+                                            :status="selectedNode.diskUsedPercent >= 90 ? 'exception' : undefined"
+                                            :show-text="false"
+                                            :stroke-width="8"
+                                        />
+                                    </div>
+                                </div>
+                            </el-card>
+
                             <!-- Three equal-height stat cards: every card has the same
                             title / number / note structure, and the note line is
                             always rendered (empty or not) so a hint under one
@@ -414,9 +504,9 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { FolderAdd, Setting } from '@element-plus/icons-vue';
+import { FolderAdd, Setting, Warning } from '@element-plus/icons-vue';
 import i18n from '@/lang';
 import {
     getClusterAggregateOverview,
@@ -562,12 +652,82 @@ const localExtras = (aggRes: PromiseSettledResult<any>) => {
         disks: (local?.disks || []) as Cluster.DiskInfo[],
     };
 };
-const filteredNodes = computed(() => {
+// ---- Node list filtering / sorting (scales to dozens of nodes) ---------
+const statusFilter = ref<'all' | 'online' | 'abnormal'>('all');
+const sortBy = ref<'default' | 'name' | 'cpu' | 'mem' | 'disk'>('default');
+const nodeScrollRef = ref();
+const isAbnormal = (node: OverviewNode) => node.status !== 'online' || !!node.fetchError;
+// Group + keyword narrowing; the status chips count within this set.
+const scopedNodes = computed(() => {
+    const kw = searchKeyword.value.trim().toLowerCase();
     return nodes.value.filter((item) => {
-        if (groupFilter.value && item.groupId !== groupFilter.value) return false;
-        if (searchKeyword.value && !item.displayName.includes(searchKeyword.value)) return false;
+        if (groupFilter.value && item.key !== 'local' && item.groupId !== groupFilter.value) return false;
+        if (kw && ![item.displayName, item.addr, item.version].some((v) => (v || '').toLowerCase().includes(kw))) {
+            return false;
+        }
         return true;
     });
+});
+const statusCounts = computed(() => {
+    const list = scopedNodes.value;
+    const abnormal = list.filter(isAbnormal).length;
+    return { all: list.length, online: list.length - abnormal, abnormal };
+});
+const filteredNodes = computed(() => {
+    let list = scopedNodes.value.filter((item) => {
+        if (statusFilter.value === 'online') return !isAbnormal(item);
+        if (statusFilter.value === 'abnormal') return isAbnormal(item);
+        return true;
+    });
+    if (sortBy.value !== 'default') {
+        const key = sortBy.value;
+        const metric = (n: OverviewNode) =>
+            key === 'cpu' ? n.cpuUsedPercent : key === 'mem' ? n.memUsedPercent : n.diskUsedPercent;
+        list = [...list].sort((a, b) => {
+            // The master panel always stays on top.
+            if (a.key === 'local') return -1;
+            if (b.key === 'local') return 1;
+            if (key === 'name') return a.displayName.localeCompare(b.displayName);
+            return metric(b) - metric(a);
+        });
+    } else {
+        // Default: master first, then abnormal nodes so problems surface.
+        list = [...list].sort((a, b) => {
+            if (a.key === 'local') return -1;
+            if (b.key === 'local') return 1;
+            return Number(isAbnormal(b)) - Number(isAbnormal(a));
+        });
+    }
+    return list;
+});
+const metricLevel = (value: number) => (value >= 90 ? 'level-danger' : value >= 70 ? 'level-warning' : 'level-ok');
+const rowMetrics = (node: OverviewNode) => [
+    {
+        label: 'CPU',
+        value: node.cpuUsedPercent,
+        text: `${node.cpuUsedPercent.toFixed(0)}%`,
+        title: `CPU ${node.cpuUsedPercent.toFixed(1)}% / ${node.cpuTotal || '—'}`,
+    },
+    {
+        label: i18n.global.t('cluster.memShort'),
+        value: node.memUsedPercent,
+        text: `${node.memUsedPercent.toFixed(0)}%`,
+        title: `${i18n.global.t('cluster.memory')} ${node.memUsedPercent.toFixed(1)}% / ${formatMem(node.memTotal)}`,
+    },
+    {
+        label: i18n.global.t('cluster.diskShort'),
+        value: node.diskTotal ? node.diskUsedPercent : 0,
+        text: node.diskTotal ? `${node.diskUsedPercent.toFixed(0)}%` : '—',
+        title: `${i18n.global.t('cluster.disk')} ${
+            node.diskTotal ? node.diskUsedPercent.toFixed(1) + '%' : '—'
+        } / ${formatBytes(node.diskTotal)}`,
+    },
+];
+// Keep the selection on a visible node when the filter hides it.
+watch(filteredNodes, (list) => {
+    if (list.length && !list.some((item) => item.key === selectedKey.value)) {
+        selectNode(list[0]);
+    }
 });
 const terminalTitle = computed(() => `${i18n.global.t('cluster.openTerminal')} - ${terminalNodeName.value}`);
 const nodeLogTitle = computed(() => `${i18n.global.t('cluster.openLogs')} - ${nodeLogNodeName.value}`);
@@ -915,6 +1075,9 @@ const loadSelectedNodeData = async () => {
             ),
             pageAgents({ page: 1, pageSize: 1, info: '' }, param),
         ]);
+        // Another node was clicked while these requests were in flight:
+        // do not paint this node's data under the newer selection.
+        if (selectedKey.value !== node.key) return;
         apps.value = appsRes.status === 'fulfilled' ? appsRes.value.data.items || [] : [];
         websites.value = sitesRes.status === 'fulfilled' ? sitesRes.value.data.items || [] : [];
         certs.value = certsRes.status === 'fulfilled' ? certsRes.value.data.items || [] : [];
@@ -1164,6 +1327,187 @@ onBeforeUnmount(() => {
 .node-list-card {
     position: sticky;
     top: 12px;
+}
+
+.node-list-card :deep(.el-card__body) {
+    padding: 4px 6px 8px;
+}
+
+/* The list scrolls inside the card instead of stretching the page. */
+.node-list-scroll {
+    height: calc(100vh - 380px);
+    min-height: 260px;
+}
+
+.node-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.node-sort-select {
+    width: 110px;
+}
+
+.node-row {
+    padding: 6px 8px;
+    margin: 2px 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+}
+
+.node-row:hover {
+    background: var(--el-fill-color-light);
+}
+
+.node-row-selected {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+}
+
+.node-row-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.node-row-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.node-row-warn {
+    color: var(--el-color-danger);
+    flex-shrink: 0;
+}
+
+.node-row-tag {
+    flex-shrink: 0;
+}
+
+.status-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--el-color-info);
+}
+
+.status-dot-success {
+    background: var(--el-color-success);
+}
+
+.status-dot-danger {
+    background: var(--el-color-danger);
+}
+
+.node-row-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.mini-metric {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+    min-width: 0;
+}
+
+.mini-metric-label {
+    flex-shrink: 0;
+}
+
+.mini-bar {
+    flex: 1;
+    min-width: 12px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--el-fill-color-darker);
+    overflow: hidden;
+}
+
+.mini-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+}
+
+.level-ok {
+    background: var(--el-color-success);
+}
+
+.level-warning {
+    background: var(--el-color-warning);
+}
+
+.level-danger {
+    background: var(--el-color-danger);
+}
+
+.mini-metric-value {
+    flex-shrink: 0;
+    min-width: 26px;
+    text-align: right;
+    color: var(--el-text-color-regular);
+}
+
+.node-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.node-detail-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.node-detail-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.node-detail-addr {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+}
+
+.node-detail-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.node-detail-version {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+}
+
+.node-detail-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12px;
 }
 
 .node-list-header {

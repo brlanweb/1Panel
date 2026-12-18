@@ -45,6 +45,11 @@ type WebsiteRes struct {
 	RuntimeType       string    `json:"runtimeType"`
 	Favorite          bool      `json:"favorite"`
 	IPV6              bool      `json:"IPV6"`
+	// Access / error log switches, so list consumers (cluster website
+	// monitor) do not need one /websites/log/search call per site just to
+	// learn whether the log is enabled — that call scans the whole file.
+	AccessLog bool `json:"accessLog"`
+	ErrorLog  bool `json:"errorLog"`
 }
 
 type WebsiteOption struct {

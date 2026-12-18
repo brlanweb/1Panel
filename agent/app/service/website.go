@@ -248,6 +248,8 @@ func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []respons
 			RuntimeType:       runtimeType,
 			Favorite:          web.Favorite,
 			IPV6:              web.IPV6,
+			AccessLog:         web.AccessLog,
+			ErrorLog:          web.ErrorLog,
 		}
 
 		if siteDTO.Type == constant.Subsite {

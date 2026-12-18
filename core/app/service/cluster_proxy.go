@@ -64,6 +64,12 @@ func (u *ClusterNodeService) ListOptions() ([]dto.ClusterNodeOption, error) {
 	if err != nil {
 		return nil, err
 	}
+	groupNames := make(map[uint]string)
+	if groups, err := groupRepo.GetList(repo.WithByType("cluster_node")); err == nil {
+		for _, group := range groups {
+			groupNames[group.ID] = group.Name
+		}
+	}
 	options := make([]dto.ClusterNodeOption, 0, len(nodes))
 	for _, node := range nodes {
 		status := "Unknown"
@@ -81,6 +87,8 @@ func (u *ClusterNodeService) ListOptions() ([]dto.ClusterNodeOption, error) {
 			IsBound: true,
 
 			TerminalHostID: node.TerminalHostID,
+			GroupID:        node.GroupID,
+			GroupBelong:    groupNames[node.GroupID],
 		})
 	}
 	return options, nil

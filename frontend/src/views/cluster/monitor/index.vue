@@ -5,7 +5,7 @@
                 <el-card shadow="never" class="mb-4">
                     <el-form :inline="true">
                         <el-form-item :label="$t('cluster.nodeName')">
-                            <el-select v-model="nodeName" class="p-w-200" @change="onNodeChange">
+                            <el-select v-model="nodeName" class="p-w-200" filterable @change="onNodeChange">
                                 <el-option :label="masterAlias" value="local" />
                                 <el-option
                                     v-for="item in onlineNodes"
@@ -19,6 +19,7 @@
                             <el-select
                                 v-model="websiteId"
                                 class="p-w-300"
+                                filterable
                                 :placeholder="$t('cluster.selectWebsite')"
                                 @change="loadSite"
                             >
@@ -242,8 +243,34 @@
                     </el-tab-pane>
 
                     <el-tab-pane :label="$t('cluster.monitorSites')" name="sites">
-                        <el-table :data="siteRows" style="width: 100%" v-loading="sitesLoading">
-                            <el-table-column :label="$t('menu.website')" prop="domain" min-width="180px" />
+                        <div class="sites-toolbar mb-4">
+                            <el-input
+                                v-model="siteKeyword"
+                                class="p-w-200"
+                                clearable
+                                :placeholder="$t('commons.button.search')"
+                            />
+                            <el-button :loading="sitesLoading" @click="loadSiteRows">
+                                {{ $t('commons.button.refresh') }}
+                            </el-button>
+                            <el-text v-if="failedSiteCount" type="danger" size="small">
+                                {{ $t('cluster.monitorSitesFailed', [failedSiteCount]) }}
+                            </el-text>
+                        </div>
+                        <el-table :data="pagedSiteRows" style="width: 100%" v-loading="sitesLoading">
+                            <el-table-column :label="$t('menu.website')" prop="domain" min-width="180px">
+                                <template #default="{ row }">
+                                    <span>{{ row.domain }}</span>
+                                    <el-tag v-if="row.state === 'disabled'" size="small" type="info" class="ml-2">
+                                        {{ $t('cluster.monitorLogOff') }}
+                                    </el-tag>
+                                    <el-tooltip v-else-if="row.state === 'failed'" :content="row.error" placement="top">
+                                        <el-tag size="small" type="danger" class="ml-2">
+                                            {{ $t('cluster.fetchError') }}
+                                        </el-tag>
+                                    </el-tooltip>
+                                </template>
+                            </el-table-column>
                             <el-table-column :label="$t('cluster.monitorPv')" prop="pv" sortable align="right" />
                             <el-table-column :label="$t('cluster.monitorUv')" prop="uv" sortable align="right" />
                             <el-table-column :label="$t('cluster.monitorIps')" prop="ips" sortable align="right" />
@@ -259,15 +286,36 @@
                             <el-table-column :label="$t('cluster.monitorReqs')" prop="reqs" sortable align="right" />
                             <el-table-column :label="$t('cluster.monitor4xx')" prop="e4xx" sortable align="right" />
                             <el-table-column :label="$t('cluster.monitor5xx')" prop="e5xx" sortable align="right" />
-                            <el-table-column :label="$t('commons.table.operate')" width="110px" align="center">
+                            <el-table-column :label="$t('commons.table.operate')" width="140px" align="center">
                                 <template #default="{ row }">
                                     <el-button link type="primary" @click="selectSite(row.id)">
                                         {{ $t('cluster.monitorViewSite') }}
                                     </el-button>
+                                    <el-button
+                                        v-if="row.state === 'failed' || row.state === 'loading'"
+                                        link
+                                        type="primary"
+                                        :loading="row.state === 'loading'"
+                                        @click="retrySiteRow(row.id)"
+                                    >
+                                        {{ $t('commons.button.retry') }}
+                                    </el-button>
                                 </template>
                             </el-table-column>
                         </el-table>
-                        <el-empty v-if="!siteRows.length && !sitesLoading" :description="$t('commons.msg.noneData')" />
+                        <el-empty
+                            v-if="!filteredSiteRows.length && !sitesLoading"
+                            :description="$t('commons.msg.noneData')"
+                        />
+                        <el-pagination
+                            v-if="filteredSiteRows.length > sitePageSize"
+                            v-model:current-page="sitePage"
+                            v-model:page-size="sitePageSize"
+                            class="mt-2"
+                            layout="total, sizes, prev, pager, next"
+                            :page-sizes="[20, 50, 100]"
+                            :total="filteredSiteRows.length"
+                        />
                     </el-tab-pane>
 
                     <el-tab-pane :label="$t('cluster.monitorSettings')" name="settings">
@@ -461,7 +509,10 @@ const logFilterUrl = ref('');
 const logFilterIp = ref('');
 const logFilterMethod = ref('');
 const logFilterRange = ref<[Date, Date] | null>(null);
-const siteRows = ref<Array<{ id: number; domain: string } & ReturnType<typeof aggregateRows>>>([]);
+// state: ok / disabled (access log off) / failed (request error) / loading
+const siteRows = ref<
+    Array<{ id: number; domain: string; state: string; error: string } & ReturnType<typeof aggregateRows>>
+>([]);
 
 const selectedWebsite = computed(() => websites.value.find((item) => item.id === websiteId.value));
 const todayKey = computed(() => {
@@ -619,6 +670,10 @@ const onNodeChange = async () => {
     websites.value = [];
     reqRows.value = [];
     siteRows.value = [];
+    // Drop any site-list load still running for the previous node.
+    siteRowsSeq++;
+    sitesLoading.value = false;
+    sitePage.value = 1;
     parsedLines.value = 0;
     totalLines.value = 0;
     logEnabled.value = false;
@@ -634,9 +689,11 @@ const loadWebsites = async () => {
     const param = nodeName.value;
     try {
         const res = await searchWebsites(
-            { page: 1, pageSize: 100, name: '', orderBy: 'created_at', order: 'descending', websiteGroupId: 0 },
+            { page: 1, pageSize: 500, name: '', orderBy: 'created_at', order: 'descending', websiteGroupId: 0 },
             param,
         );
+        // The node was switched while this request was in flight.
+        if (param !== nodeName.value) return;
         websites.value = res.data.items || [];
         loadError.value = websites.value.length ? '' : i18n.global.t('cluster.monitorNoWebsite');
         if (websites.value.length && !websiteId.value) {
@@ -644,6 +701,7 @@ const loadWebsites = async () => {
             await loadSite();
         }
     } catch (e: any) {
+        if (param !== nodeName.value) return;
         websites.value = [];
         loadError.value = e?.message || i18n.global.t('cluster.monitorLoadError');
     }
@@ -665,26 +723,26 @@ const loadSite = async () => {
     loadError.value = '';
     try {
         const param = nodeName.value;
-        const meta = await getWebsiteLog({ id: site.id, logType: 'access.log', page: 1, pageSize: 1 }, param);
-        logEnabled.value = !!meta.data?.enable;
+        logEnabled.value = await isAccessLogEnabled(site, param);
         logEnabledSwitch.value = logEnabled.value;
-        // Error-log switch state was never initialised from the server.
-        try {
-            const errMeta = await getWebsiteLog({ id: site.id, logType: 'error.log', page: 1, pageSize: 1 }, param);
-            errorLogSwitch.value = !!errMeta.data?.enable;
-        } catch {
-            errorLogSwitch.value = false;
+        if (typeof site.errorLog === 'boolean') {
+            errorLogSwitch.value = site.errorLog;
+        } else {
+            try {
+                const errMeta = await getWebsiteLog({ id: site.id, logType: 'error.log', page: 1, pageSize: 1 }, param);
+                errorLogSwitch.value = !!errMeta.data?.enable;
+            } catch {
+                errorLogSwitch.value = false;
+            }
         }
         if (!logEnabled.value) {
             return;
         }
-        // Newest lines first, capped: stats cover only this window.
-        const res = await readByLine(
-            { id: site.id, type: 'website', name: 'access.log', page: 1, pageSize: 2000, latest: true },
-            param,
-        );
-        const lines: string[] = res.data?.lines || [];
-        totalLines.value = res.data?.totalLines || 0;
+        // Newest lines, capped: stats cover only this window.
+        const recent = await readRecentAccessLog(site, 2000, param);
+        if (param !== nodeName.value || site.id !== websiteId.value) return;
+        const lines: string[] = recent.lines;
+        totalLines.value = recent.totalLines;
         const rows: ReqRow[] = [];
         for (const line of lines) {
             const row = parseLine(line, site.primaryDomain);
@@ -701,7 +759,9 @@ const loadSite = async () => {
     } finally {
         loading.value = false;
         loadTrend();
-        if (activeTab.value === 'sites') {
+        // Switching the selected site does not change the per-site list;
+        // only fill it when it has not been loaded for this node yet.
+        if (activeTab.value === 'sites' && !siteRows.value.length) {
             loadSiteRows();
         }
     }
@@ -790,45 +850,121 @@ const exportLogCsv = () => {
     URL.revokeObjectURL(url);
 };
 
+// Runs `worker` over `items` with at most `limit` requests in flight. Every
+// site request goes through the cluster proxy and makes the node agent scan
+// the whole access log; firing them all at once timed out on busy nodes.
+const runLimited = async <T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> => {
+    const results: R[] = new Array(items.length);
+    let next = 0;
+    const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (next < items.length) {
+            const idx = next++;
+            results[idx] = await worker(items[idx]);
+        }
+    });
+    await Promise.all(lanes);
+    return results;
+};
+
+// Whether the site's access log is on. Newer agents return the switch in
+// the website list; older nodes need the (whole-file-scanning) log search.
+const isAccessLogEnabled = async (site: Website.WebsiteRes, param: string) => {
+    if (typeof site.accessLog === 'boolean') return site.accessLog;
+    const meta = await getWebsiteLog({ id: site.id, logType: 'access.log', page: 1, pageSize: 1 }, param);
+    return !!meta.data?.enable;
+};
+
+// Reads the newest `count` access-log lines. The agent's `latest` mode
+// returns the LAST PAGE, which is only `totalLines % count` lines long
+// (301 lines -> 1 line), so the previous full page is added when needed.
+const readRecentAccessLog = async (site: Website.WebsiteRes, count: number, param: string) => {
+    const base = { id: site.id, type: 'website', name: 'access.log', pageSize: count };
+    const res = await readByLine({ ...base, page: 1, latest: true }, param);
+    let lines: string[] = res.data?.lines || [];
+    const pages = res.data?.total || 0;
+    if (res.data?.scope !== 'tail' && lines.length < count && pages > 1) {
+        const prev = await readByLine({ ...base, page: pages - 1, latest: false }, param);
+        lines = [...(prev.data?.lines || []).slice(lines.length - count), ...lines];
+    }
+    return { lines, totalLines: res.data?.totalLines || lines.length };
+};
+
+let siteRowsSeq = 0;
 const loadSiteRows = async () => {
     const param = nodeName.value;
+    const seq = ++siteRowsSeq;
     sitesLoading.value = true;
     try {
-        const list = websites.value.slice(0, 20);
-        const results = await Promise.all(
-            list.map(async (site) => {
-                try {
-                    const meta = await getWebsiteLog(
-                        { id: site.id, logType: 'access.log', page: 1, pageSize: 1 },
-                        param,
-                    );
-                    if (!meta.data?.enable) {
-                        return { id: site.id, domain: site.primaryDomain, ...aggregateRows([]) };
-                    }
-                    const res = await readByLine(
-                        { id: site.id, type: 'website', name: 'access.log', page: 1, pageSize: 300, latest: true },
-                        param,
-                    );
-                    const rows: ReqRow[] = [];
-                    for (const line of res.data?.lines || []) {
-                        const row = parseLine(line, site.primaryDomain);
-                        if (row) rows.push(row);
-                    }
-                    const today = rows.filter((row) => row.dateKey === todayKey.value);
-                    return { id: site.id, domain: site.primaryDomain, ...aggregateRows(today) };
-                } catch {
-                    return { id: site.id, domain: site.primaryDomain, ...aggregateRows([]) };
+        const results = await runLimited(websites.value, 4, async (site) => {
+            const base = { id: site.id, domain: site.primaryDomain };
+            try {
+                if (!(await isAccessLogEnabled(site, param))) {
+                    return { ...base, ...aggregateRows([]), state: 'disabled', error: '' };
                 }
-            }),
-        );
+                const { lines } = await readRecentAccessLog(site, 300, param);
+                const rows: ReqRow[] = [];
+                for (const line of lines) {
+                    const row = parseLine(line, site.primaryDomain);
+                    if (row) rows.push(row);
+                }
+                const today = rows.filter((row) => row.dateKey === todayKey.value);
+                return { ...base, ...aggregateRows(today), state: 'ok', error: '' };
+            } catch (e: any) {
+                const error = e?.message || i18n.global.t('cluster.monitorLoadError');
+                return { ...base, ...aggregateRows([]), state: 'failed', error };
+            }
+        });
+        // A newer load (node / tab switch, refresh) started meanwhile.
+        if (seq !== siteRowsSeq) return;
         siteRows.value = results;
     } finally {
-        sitesLoading.value = false;
+        if (seq === siteRowsSeq) sitesLoading.value = false;
     }
 };
 
+const retrySiteRow = async (id: number) => {
+    const site = websites.value.find((item) => item.id === id);
+    const idx = siteRows.value.findIndex((item) => item.id === id);
+    if (!site || idx < 0) return;
+    const param = nodeName.value;
+    siteRows.value[idx] = { ...siteRows.value[idx], state: 'loading', error: '' };
+    try {
+        let row = { id, domain: site.primaryDomain, ...aggregateRows([]), state: 'disabled', error: '' };
+        if (await isAccessLogEnabled(site, param)) {
+            const { lines } = await readRecentAccessLog(site, 300, param);
+            const parsed = lines.map((l) => parseLine(l, site.primaryDomain)).filter(Boolean) as ReqRow[];
+            row = { ...row, ...aggregateRows(parsed.filter((r) => r.dateKey === todayKey.value)), state: 'ok' };
+        }
+        if (param === nodeName.value) siteRows.value[idx] = row;
+    } catch (e: any) {
+        if (param === nodeName.value) {
+            siteRows.value[idx] = {
+                ...siteRows.value[idx],
+                state: 'failed',
+                error: e?.message || i18n.global.t('cluster.monitorLoadError'),
+            };
+        }
+    }
+};
+
+const failedSiteCount = computed(() => siteRows.value.filter((row) => row.state === 'failed').length);
+const siteKeyword = ref('');
+const sitePage = ref(1);
+const sitePageSize = ref(20);
+const filteredSiteRows = computed(() => {
+    const kw = siteKeyword.value.trim().toLowerCase();
+    return kw ? siteRows.value.filter((row) => row.domain.toLowerCase().includes(kw)) : siteRows.value;
+});
+const pagedSiteRows = computed(() => {
+    const start = (sitePage.value - 1) * sitePageSize.value;
+    return filteredSiteRows.value.slice(start, start + sitePageSize.value);
+});
+watch(siteKeyword, () => {
+    sitePage.value = 1;
+});
+
 watch(activeTab, (tab) => {
-    if (tab === 'sites' && websites.value.length) {
+    if (tab === 'sites' && websites.value.length && !siteRows.value.length && !sitesLoading.value) {
         loadSiteRows();
     }
     if (tab === 'overview' || tab === 'trends') {
@@ -849,6 +985,16 @@ onMounted(async () => {
 
 .ml-2 {
     margin-left: 8px;
+}
+
+.mt-2 {
+    margin-top: 8px;
+}
+
+.sites-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .card-header-with-select {

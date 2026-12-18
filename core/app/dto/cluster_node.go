@@ -79,6 +79,9 @@ type ClusterNodeOption struct {
 	Version string `json:"version"`
 	// Terminal → Hosts entry the node was joined from (0 = added by hand).
 	TerminalHostID uint `json:"terminalHostId"`
+	// Cluster node group, so the bottom switcher can group / search nodes.
+	GroupID     uint   `json:"groupID"`
+	GroupBelong string `json:"groupBelong"`
 }
 
 // ClusterNodeSnapshot is one node's last aggregate refresh: live CPU/memory

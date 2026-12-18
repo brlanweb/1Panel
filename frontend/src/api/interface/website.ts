@@ -66,6 +66,10 @@ export namespace Website {
         appName: string;
         runtimeName: string;
         sslExpireDate: Date;
+        // Present on agents that include the log switches in the list
+        // response; undefined on older nodes.
+        accessLog?: boolean;
+        errorLog?: boolean;
     }
 
     export interface NewAppInstall {

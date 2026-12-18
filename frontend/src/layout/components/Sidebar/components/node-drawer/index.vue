@@ -2,12 +2,26 @@
     <DrawerPro v-model="drawerVisible" :header="$t('setting.selectNode')" @close="handleClose">
         <template #content>
             <div class="node-drawer">
-                <el-input
-                    v-model="keyword"
-                    :placeholder="$t('xpack.node.searchNodePlaceholder')"
-                    class="node-search-input"
-                    clearable
-                />
+                <div class="node-toolbar">
+                    <el-input
+                        ref="searchRef"
+                        v-model="keyword"
+                        :placeholder="$t('xpack.node.searchNodePlaceholder')"
+                        class="node-search-input"
+                        clearable
+                        @keydown.enter="pickFirst"
+                    />
+                    <el-radio-group v-model="statusFilter" size="small">
+                        <el-radio-button value="all">{{ $t('commons.table.all') }} {{ counts.all }}</el-radio-button>
+                        <el-radio-button value="healthy">
+                            {{ $t('cluster.online') }} {{ counts.healthy }}
+                        </el-radio-button>
+                        <el-radio-button value="abnormal">
+                            {{ $t('cluster.abnormal') }} {{ counts.abnormal }}
+                        </el-radio-button>
+                    </el-radio-group>
+                </div>
+                <el-empty v-if="!nodeGroups.length" :image-size="60" :description="$t('commons.msg.noneData')" />
                 <div class="node-grid">
                     <section v-for="group in nodeGroups" :key="group.key" class="node-section">
                         <div class="node-table">
@@ -18,7 +32,13 @@
                                 </div>
                                 <div class="node-table__cell node-table__cell--addr">{{ $t('home.ip') }}</div>
                             </div>
-                            <div v-for="row in group.items" :key="row.name" class="node-table__row">
+                            <div
+                                v-for="row in group.items"
+                                :key="row.name"
+                                class="node-table__row"
+                                :class="{ 'is-current': isCurrent(row) }"
+                                @click="selectNode(row.name)"
+                            >
                                 <div class="node-table__cell node-table__cell--node">
                                     <el-tooltip
                                         :content="row.isFavorite ? $t('commons.table.unpin') : $t('commons.table.pin')"
@@ -41,7 +61,7 @@
                                             class="node-name-button"
                                             link
                                             type="primary"
-                                            @click="selectNode(row.name)"
+                                            @click.stop="selectNode(row.name)"
                                         >
                                             {{ displayNodeName(row) }}
                                         </el-button>
@@ -79,10 +99,10 @@ import { Setting } from '@/api/interface/setting';
 import { updateNodeFavorite } from '@/api/modules/setting';
 import DrawerPro from '@/components/drawer-pro/index.vue';
 import i18n from '@/lang';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 
-const { isAdmin } = useGlobalStore();
+const { isAdmin, currentNode } = useGlobalStore();
 
 type NodeItem = Setting.NodeItem & {
     group?: string;
@@ -105,25 +125,42 @@ const emit = defineEmits<{
 }>();
 
 const keyword = ref('');
+const statusFilter = ref<'all' | 'healthy' | 'abnormal'>('all');
+const searchRef = ref();
 const favoriteLoadingIDs = ref<number[]>([]);
+const isAbnormal = (item: NodeItem) => item.status !== 'Healthy' || !item.isBound;
+const isCurrent = (item: NodeItem) => (currentNode.value || 'local') === item.name;
 
 const drawerVisible = computed({
     get: () => props.modelValue,
     set: (value: boolean) => emit('update:modelValue', value),
 });
 
-const filteredNodes = computed(() => {
+const keywordNodes = computed(() => {
     const searchValue = keyword.value.trim().toLowerCase();
     return props.nodes.filter((item) => {
         const group = displayGroupName(item);
         if (!searchValue) {
             return true;
         }
-        return [item.name, group, item.addr].some((value) =>
+        return [displayNodeName(item), item.name, group, item.addr].some((value) =>
             String(value || '')
                 .toLowerCase()
                 .includes(searchValue),
         );
+    });
+});
+
+const counts = computed(() => {
+    const abnormal = keywordNodes.value.filter(isAbnormal).length;
+    return { all: keywordNodes.value.length, healthy: keywordNodes.value.length - abnormal, abnormal };
+});
+
+const filteredNodes = computed(() => {
+    return keywordNodes.value.filter((item) => {
+        if (statusFilter.value === 'healthy') return !isAbnormal(item);
+        if (statusFilter.value === 'abnormal') return isAbnormal(item);
+        return true;
     });
 });
 
@@ -133,9 +170,22 @@ const sortedNodes = computed(() => {
 
 const commonNodeLimit = 8;
 
+// "Common nodes" are the pinned favourites of the official multi-node
+// edition. Cluster panel nodes cannot be pinned, so slicing the first 8 of
+// them only duplicated arbitrary nodes; for them the section shows just the
+// master and the current node.
+const isClusterList = computed(() => props.nodes.some((item) => item.source === 'cluster'));
 const commonNodes = computed(() => {
+    if (isClusterList.value) {
+        return sortedNodes.value.filter((item) => item.name === 'local' || isCurrent(item));
+    }
     return sortedNodes.value.slice(0, commonNodeLimit);
 });
+
+const pickFirst = () => {
+    const first = nodeGroups.value[0]?.items[0];
+    if (first) selectNode(first.name);
+};
 
 const nodeGroups = computed(() => {
     const groupMap = new Map<string, { key: string; label: string; items: NodeItem[] }>();
@@ -150,6 +200,9 @@ const nodeGroups = computed(() => {
             });
         }
         groupMap.get(label)!.items.push(item);
+    }
+    for (const group of groupMap.values()) {
+        group.items.sort((a, b) => displayNodeName(a).localeCompare(displayNodeName(b)));
     }
     const groups = Array.from(groupMap.values()).sort((a, b) => a.label.localeCompare(b.label));
     if (commonNodes.value.length > 0) {
@@ -197,6 +250,8 @@ watch(
     (value) => {
         if (value) {
             keyword.value = '';
+            statusFilter.value = 'all';
+            nextTick(() => searchRef.value?.focus?.());
         }
     },
 );
@@ -212,8 +267,29 @@ watch(
     box-sizing: border-box;
 }
 
-.node-search-input {
+.node-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
+}
+
+.node-search-input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.node-table__row {
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--el-fill-color-light);
+    }
+
+    &.is-current {
+        background-color: var(--el-color-primary-light-9);
+    }
 }
 
 .node-grid {

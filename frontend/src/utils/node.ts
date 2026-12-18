@@ -1,5 +1,6 @@
 import { Setting } from '@/api/interface/setting';
 import { listNodeOptions } from '@/api/modules/setting';
+import { listClusterNodeOptions } from '@/api/modules/cluster';
 import { GlobalStore } from '@/store';
 
 export const changeToLocal = async () => {
@@ -23,11 +24,48 @@ export const changeToLocal = async () => {
 };
 
 export async function listNodes(type: string): Promise<Array<Setting.NodeItem>> {
+    const globalStore = GlobalStore();
+    if (!globalStore.isXpackOrEE) {
+        return listClusterPanelNodes();
+    }
     try {
         const res = await listNodeOptions(type);
         return res.data || [];
     } catch (error) {
         return [];
+    }
+}
+
+// Without the commercial multi-node module /core/nodes/list does not exist
+// (the request fails and every node dropdown came up empty). Nodes are then
+// the master panel plus the panel nodes registered under Cluster — the same
+// list the bottom node switcher shows.
+async function listClusterPanelNodes(): Promise<Array<Setting.NodeItem>> {
+    const local: Setting.NodeItem = {
+        id: 0,
+        name: 'local',
+        addr: '127.0.0.1',
+        status: 'Healthy',
+        version: '',
+        isXpack: false,
+        isBound: true,
+    };
+    try {
+        const res = await listClusterNodeOptions();
+        const clusterNodes = (res.data || []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            addr: item.addr,
+            status: item.status,
+            version: item.version,
+            isXpack: false,
+            isBound: item.isBound,
+            groupID: item.groupID,
+            groupBelong: item.groupBelong,
+        }));
+        return [local, ...clusterNodes];
+    } catch (error) {
+        return [local];
     }
 }
 

@@ -3,6 +3,7 @@
         :model-value="modelValue"
         @update:model-value="handleChange"
         class="p-w-200"
+        filterable
         :placeholder="$t('setting.selectNode')"
     >
         <template #prefix>{{ $t('xpack.node.node') }}</template>

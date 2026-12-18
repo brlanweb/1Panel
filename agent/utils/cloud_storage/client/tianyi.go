@@ -100,6 +100,24 @@ var (
 	tianyiClients = map[string]*tianyiEntry{}
 )
 
+// tianyiSecurityError 是天翼云盘内容安全检查拒绝上传（文件 MD5 命中黑名单等），
+// 不是登录问题，重新登录或输入验证码都没有用。
+type tianyiSecurityError struct{ err error }
+
+func (e *tianyiSecurityError) Error() string {
+	return "天翼云盘内容安全检查未通过（文件 MD5 命中黑名单），该文件被拒绝上传；这不是登录或验证码问题: " + e.err.Error()
+}
+
+func (e *tianyiSecurityError) Unwrap() error { return e.err }
+
+func explainTianYiError(err error) error {
+	var ae *cloud189.APIError
+	if errors.As(err, &ae) && ae.Code == "InfoSecurityErrorCode" {
+		return &tianyiSecurityError{err: err}
+	}
+	return err
+}
+
 func NewTianYiClient(vars map[string]interface{}) (*tianyiClient, error) {
 	return NewTianYiClientWithContext(context.Background(), vars)
 }
@@ -446,7 +464,7 @@ func (t *tianyiClient) Upload(ctx context.Context, src, target string) (bool, er
 
 	if t.partSize <= 0 || size <= t.partSize {
 		if _, err := t.api.Upload(ctx, dir.ID, name, f, size, &cloud189.UploadOptions{Overwrite: true}); err != nil {
-			return false, fmt.Errorf("上传到天翼云盘失败: %w", err)
+			return false, fmt.Errorf("上传到天翼云盘失败: %w", explainTianYiError(err))
 		}
 		// 同名旧分卷组已被整文件取代，清掉避免读到旧数据。
 		if err := t.deleteFiles(ctx, setMembers(idx, name)); err != nil {
@@ -483,7 +501,7 @@ func (t *tianyiClient) Upload(ctx context.Context, src, target string) (bool, er
 		}
 		uf, err := t.api.Upload(ctx, dir.ID, pname, sec, n, &cloud189.UploadOptions{Overwrite: true})
 		if err != nil {
-			return false, fmt.Errorf("上传分卷 %d/%d（%s）到天翼云盘失败，已上传的分卷重试时会自动跳过: %w", i+1, parts, pname, err)
+			return false, fmt.Errorf("上传分卷 %d/%d（%s）到天翼云盘失败，已上传的分卷重试时会自动跳过: %w", i+1, parts, pname, explainTianYiError(err))
 		}
 		sum := strings.ToUpper(uf.MD5)
 		if sum == "" {

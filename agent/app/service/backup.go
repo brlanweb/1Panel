@@ -23,6 +23,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage"
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage/client"
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage/client/cloud189"
+	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/encrypt"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/jinzhu/copier"
@@ -377,7 +378,7 @@ func (u *BackupService) checkBackupConn(backup *model.BackupAccount) (bool, erro
 			return false, err
 		}
 	}
-	file, err := os.OpenFile(fileItem, os.O_WRONLY|os.O_CREATE, constant.FilePerm)
+	file, err := os.OpenFile(fileItem, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, constant.FilePerm)
 	if err != nil {
 		return false, err
 	}
@@ -387,6 +388,12 @@ func (u *BackupService) checkBackupConn(backup *model.BackupAccount) (bool, erro
 	_, _ = write.WriteString("1Panel 備份賬號測試文件。\n")
 	_, _ = write.WriteString("1Panel Backs up account test files.\n")
 	_, _ = write.WriteString("1Panelアカウントのテストファイルをバックアップします。\n")
+	if backup.Type == constant.TianYi {
+		// The fixed text above has the same MD5 on every 1Panel install,
+		// and TianYi rejects it as a blacklisted file MD5
+		// (InfoSecurityErrorCode). A random line makes each test file unique.
+		_, _ = write.WriteString(fmt.Sprintf("%s %s\n", time.Now().Format(time.RFC3339Nano), common.RandStrAndNum(16)))
+	}
 	write.Flush()
 
 	targetPath := path.Join(backup.BackupPath, "test/1panel")

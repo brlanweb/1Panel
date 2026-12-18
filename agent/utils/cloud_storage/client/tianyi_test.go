@@ -334,6 +334,22 @@ func TestTianYiPartSize(t *testing.T) {
 	}
 }
 
+func TestExplainTianYiSecurityError(t *testing.T) {
+	raw := &cloud189.APIError{Code: "InfoSecurityErrorCode", Msg: "file md5 is in black list,security check not pass"}
+	err := explainTianYiError(raw)
+	var se *tianyiSecurityError
+	if !errors.As(err, &se) || !strings.Contains(err.Error(), "内容安全检查") {
+		t.Fatalf("security error not explained: %v", err)
+	}
+	if !errors.Is(err, raw) {
+		t.Fatal("original error must stay wrapped")
+	}
+	other := &cloud189.APIError{Code: "InvalidSessionKey"}
+	if explainTianYiError(other) != other {
+		t.Fatal("other errors must pass through unchanged")
+	}
+}
+
 func TestTianYiNoSplitUploadsWholeFile(t *testing.T) {
 	drive := newFakeDrive()
 	partSize, _ := tianyiPartSize(map[string]interface{}{"split": false})

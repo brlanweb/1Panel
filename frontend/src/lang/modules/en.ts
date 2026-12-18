@@ -4445,6 +4445,17 @@ const message = {
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV connect Alist can refer to the official documentation',
         UPYUN: 'UPYUN',
+        TIANYI: 'TianYi Cloud (189)',
+        tianyiAccount: 'TianYi account (phone)',
+        tianyiSplit: 'Split upload',
+        tianyiSplitOn: 'On (1.9 GB per part)',
+        tianyiSplitOff: 'Off (upload whole file)',
+        tianyiSplitOnHelper:
+            'Backups/snapshots larger than 1.9 GB are uploaded as parts (.001, .002 … plus a .c189parts manifest). The panel downloads and merges them on restore; a retry skips parts already uploaded.',
+        tianyiSplitOffHelper:
+            'Each file is uploaded in one piece. Suits small files; a failed upload of a large file has to start over.',
+        tianyiCaptcha: 'TianYi captcha',
+        tianyiCaptchaHelper: 'TianYi login requires a captcha. Enter the characters shown in the image.',
         ALIYUN: 'Aliyun Drive',
         ALIYUNHelper:
             'The current maximum limit for non-client downloads on Aliyun Drive is 100 MB. Exceeding this limit requires downloading through the client.',

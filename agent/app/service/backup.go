@@ -22,6 +22,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage"
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage/client"
+	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage/client/cloud189"
 	"github.com/1Panel-dev/1Panel/agent/utils/encrypt"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/jinzhu/copier"
@@ -164,10 +165,28 @@ func (u *BackupService) CheckConn(req dto.BackupOperate) dto.BackupCheckRes {
 	isOk, err := u.checkBackupConn(&backup)
 	if err != nil {
 		res.Msg = err.Error()
+		if img, ok := cloud189.IsCaptchaRequired(err); ok {
+			res.Captcha = base64.StdEncoding.EncodeToString(img)
+		}
 		return res
 	}
 	res.IsOk = isOk
 	return res
+}
+
+// stripOneTimeVars removes values that are only meaningful for a single
+// connection test (the TianYi captcha answer) before an account is stored.
+func stripOneTimeVars(vars string) string {
+	if !strings.Contains(vars, "captcha_code") {
+		return vars
+	}
+	varMap := make(map[string]interface{})
+	if err := json.Unmarshal([]byte(vars), &varMap); err != nil {
+		return vars
+	}
+	delete(varMap, "captcha_code")
+	itemVars, _ := json.Marshal(varMap)
+	return string(itemVars)
 }
 
 func (u *BackupService) Create(req dto.BackupOperate) error {
@@ -184,6 +203,7 @@ func (u *BackupService) Create(req dto.BackupOperate) error {
 	if err := copier.Copy(&backup, &req); err != nil {
 		return buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
+	backup.Vars = stripOneTimeVars(backup.Vars)
 	itemAccessKey, err := base64.StdEncoding.DecodeString(backup.AccessKey)
 	if err != nil {
 		return err
@@ -225,7 +245,7 @@ func (u *BackupService) GetBuckets(req dto.ForBuckets) ([]interface{}, error) {
 		return nil, err
 	}
 	switch req.Type {
-	case constant.Sftp, constant.WebDAV:
+	case constant.Sftp, constant.WebDAV, constant.TianYi:
 		varMap["username"] = req.AccessKey
 		varMap["password"] = req.Credential
 	case constant.OSS, constant.S3, constant.MinIo, constant.Cos, constant.Kodo:
@@ -265,6 +285,7 @@ func (u *BackupService) Update(req dto.BackupOperate) error {
 	if err := copier.Copy(&newBackup, &req); err != nil {
 		return buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
+	newBackup.Vars = stripOneTimeVars(newBackup.Vars)
 	itemAccessKey, err := base64.StdEncoding.DecodeString(newBackup.AccessKey)
 	if err != nil {
 		return err
@@ -592,7 +613,7 @@ func newClientWithContext(ctx context.Context, account *model.BackupAccount, isE
 		account.Credential, _ = encrypt.StringDecrypt(account.Credential)
 	}
 	switch account.Type {
-	case constant.Sftp, constant.WebDAV:
+	case constant.Sftp, constant.WebDAV, constant.TianYi:
 		varMap["username"] = account.AccessKey
 		varMap["password"] = account.Credential
 	case constant.OSS, constant.S3, constant.MinIo, constant.Cos, constant.Kodo:

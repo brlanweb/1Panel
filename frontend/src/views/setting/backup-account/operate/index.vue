@@ -38,6 +38,7 @@
                     <el-option :label="$t('setting.SFTP')" value="SFTP"></el-option>
                     <el-option :label="$t('setting.KODO')" value="KODO"></el-option>
                     <el-option :label="$t('setting.UPYUN')" value="UPYUN"></el-option>
+                    <el-option :label="$t('setting.TIANYI')" value="TIANYI"></el-option>
                 </el-select>
                 <span v-if="isALIYUNYUN()" class="input-help">{{ $t('setting.ALIYUNHelper') }}</span>
                 <span v-if="dialogData.rowData?.type === 'GoogleDrive'" class="input-help">
@@ -75,6 +76,24 @@
                 </el-form-item>
                 <el-form-item :label="$t('commons.login.password')" prop="credential" :rules="Rules.requiredInput">
                     <el-input show-password clearable v-model.trim="dialogData.rowData!.credential" />
+                </el-form-item>
+            </div>
+            <div v-if="isTianYi()">
+                <el-form-item :label="$t('setting.tianyiAccount')" prop="accessKey" :rules="Rules.requiredInput">
+                    <el-input clearable v-model.trim="dialogData.rowData!.accessKey" />
+                </el-form-item>
+                <el-form-item :label="$t('commons.login.password')" prop="credential" :rules="Rules.requiredInput">
+                    <el-input type="password" show-password clearable v-model="dialogData.rowData!.credential" />
+                </el-form-item>
+                <el-form-item :label="$t('setting.tianyiSplit')" prop="varsJson.split">
+                    <el-switch v-model="dialogData.rowData!.varsJson['split']" />
+                    <span class="input-help">
+                        {{
+                            dialogData.rowData!.varsJson['split']
+                                ? $t('setting.tianyiSplitOnHelper')
+                                : $t('setting.tianyiSplitOffHelper')
+                        }}
+                    </span>
                 </el-form-item>
             </div>
             <el-form-item
@@ -417,6 +436,25 @@
         </template>
     </DrawerPro>
     <FileList ref="fileRef" @choose="loadDir" />
+    <el-dialog
+        v-model="captchaVisible"
+        :title="$t('setting.tianyiCaptcha')"
+        width="360px"
+        :close-on-click-modal="false"
+        append-to-body
+    >
+        <div class="flex flex-col items-center gap-3">
+            <img v-if="captchaImage" :src="captchaImage" alt="captcha" class="tianyi-captcha" />
+            <span class="input-help">{{ $t('setting.tianyiCaptchaHelper') }}</span>
+            <el-input v-model.trim="captchaCode" @keyup.enter="submitCaptcha" />
+        </div>
+        <template #footer>
+            <el-button @click="captchaVisible = false">{{ $t('commons.button.cancel') }}</el-button>
+            <el-button type="primary" :disabled="!captchaCode || loading" @click="submitCaptcha">
+                {{ $t('commons.button.confirm') }}
+            </el-button>
+        </template>
+    </el-dialog>
 </template>
 
 <script lang="ts" setup>
@@ -447,6 +485,10 @@ const isOK = ref();
 const stopWatch = ref();
 
 const regionInput = ref();
+
+const captchaVisible = ref(false);
+const captchaImage = ref('');
+const captchaCode = ref('');
 
 const domainProto = ref('http');
 const emit = defineEmits(['search']);
@@ -531,6 +573,9 @@ const acceptParams = (params: DialogProps): void => {
     }
     if (dialogData.value.rowData!.varsJson['timeout'] === undefined) {
         dialogData.value.rowData!.varsJson['timeout'] = 1;
+    }
+    if (isTianYi() && dialogData.value.rowData!.varsJson['split'] === undefined) {
+        dialogData.value.rowData!.varsJson['split'] = true;
     }
     drawerVisible.value = true;
 };
@@ -617,6 +662,9 @@ const isALIYUNYUN = () => {
     let itemType = dialogData.value.rowData!.type;
     return itemType === 'ALIYUN';
 };
+const isTianYi = () => {
+    return dialogData.value.rowData!.type === 'TIANYI';
+};
 const hasAccessKey = () => {
     let itemType = dialogData.value.rowData!.type;
     return itemType === 'COS' || itemType === 'KODO' || itemType === 'MINIO' || itemType === 'OSS' || itemType === 'S3';
@@ -667,6 +715,9 @@ const changeType = async () => {
         case 'SFTP':
             dialogData.value.rowData.varsJson['port'] = 22;
             dialogData.value.rowData.varsJson['authMode'] = 'password';
+            break;
+        case 'TIANYI':
+            dialogData.value.rowData.varsJson['split'] = true;
             break;
     }
 };
@@ -758,34 +809,61 @@ const onCheck = async (formEl: FormInstance | undefined) => {
         if (isALIYUNYUN()) {
             dialogData.value.rowData!.varsJson['token'] = undefined;
         }
-        dialogData.value.rowData.vars = JSON.stringify(dialogData.value.rowData!.varsJson);
-        loading.value = true;
-        await checkBackup(dialogData.value.rowData)
-            .then((res) => {
-                loading.value = false;
-                if (res.data.isOk) {
-                    isOK.value = true;
-                    MsgSuccess(i18n.global.t('terminal.connTestOk'));
-                    if (hasClient()) {
-                        dialogData.value.rowData!.varsJson['refresh_token'] = Base64.decode(res.data.token);
-                        dialogData.value.rowData!.varsJson['refresh_status'] = 'Success';
-                        dialogData.value.rowData!.varsJson['refresh_time'] = dateFormat(null, null, new Date());
-                    }
-                    if (isALIYUNYUN()) {
-                        dialogData.value.rowData!.varsJson['refresh_status'] = 'Success';
-                        dialogData.value.rowData!.varsJson['refresh_time'] = dateFormat(null, null, new Date());
-                    }
-                    startWatcher();
-                    return;
-                }
-                isOK.value = false;
-                MsgError(i18n.global.t('terminal.connTestFailed') + ':' + res.data.msg);
-            })
-            .catch(() => {
-                loading.value = false;
-                isOK.value = false;
-            });
+        await runCheck();
     });
+};
+
+// runCheck tests the connection; captcha is the TianYi captcha answer (only
+// sent with this one request, never saved with the account).
+const runCheck = async (captcha?: string) => {
+    const vars = { ...dialogData.value.rowData!.varsJson };
+    if (captcha) {
+        vars['captcha_code'] = captcha;
+    }
+    const request = { ...dialogData.value.rowData!, vars: JSON.stringify(vars) };
+    dialogData.value.rowData!.vars = JSON.stringify(dialogData.value.rowData!.varsJson);
+    loading.value = true;
+    await checkBackup(request)
+        .then((res) => {
+            loading.value = false;
+            if (res.data.captcha) {
+                isOK.value = false;
+                captchaImage.value = 'data:image/png;base64,' + res.data.captcha;
+                captchaCode.value = '';
+                captchaVisible.value = true;
+                if (captcha) {
+                    MsgError(res.data.msg);
+                }
+                return;
+            }
+            captchaVisible.value = false;
+            if (res.data.isOk) {
+                isOK.value = true;
+                MsgSuccess(i18n.global.t('terminal.connTestOk'));
+                if (hasClient()) {
+                    dialogData.value.rowData!.varsJson['refresh_token'] = Base64.decode(res.data.token);
+                    dialogData.value.rowData!.varsJson['refresh_status'] = 'Success';
+                    dialogData.value.rowData!.varsJson['refresh_time'] = dateFormat(null, null, new Date());
+                }
+                if (isALIYUNYUN()) {
+                    dialogData.value.rowData!.varsJson['refresh_status'] = 'Success';
+                    dialogData.value.rowData!.varsJson['refresh_time'] = dateFormat(null, null, new Date());
+                }
+                startWatcher();
+                return;
+            }
+            isOK.value = false;
+            MsgError(i18n.global.t('terminal.connTestFailed') + ':' + res.data.msg);
+        })
+        .catch(() => {
+            loading.value = false;
+            isOK.value = false;
+        });
+};
+
+const submitCaptcha = async () => {
+    if (!captchaCode.value) return;
+    await runCheck(captchaCode.value);
 };
 
 const onSubmit = async () => {
@@ -824,6 +902,10 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+.tianyi-captcha {
+    height: 48px;
+    image-rendering: pixelated;
+}
 .option-help {
     float: right;
     font-size: 12px;

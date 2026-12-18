@@ -45,6 +45,8 @@ func NewCloudStorageClient(backupType string, vars map[string]interface{}) (Clou
 		return client.NewALIClient(vars)
 	case constant.GoogleDrive:
 		return client.NewGoogleDriveClient(vars)
+	case constant.TianYi:
+		return client.NewTianYiClient(vars)
 	default:
 		return nil, buserr.WithName("ErrNotSupportType", backupType)
 	}
@@ -56,6 +58,8 @@ func NewCloudStorageClientWithContext(ctx context.Context, backupType string, va
 		return client.NewSftpClientWithContext(ctx, vars)
 	case constant.WebDAV:
 		return client.NewWebDAVClientWithContext(ctx, vars)
+	case constant.TianYi:
+		return client.NewTianYiClientWithContext(ctx, vars)
 	default:
 		return NewCloudStorageClient(backupType, vars)
 	}

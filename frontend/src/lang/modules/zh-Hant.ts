@@ -3788,6 +3788,16 @@ const message = {
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV 連接 Alist 參考官方文件',
         UPYUN: '又拍雲',
+        TIANYI: '天翼雲盤',
+        tianyiAccount: '天翼帳號（手機號）',
+        tianyiSplit: '分片上傳',
+        tianyiSplitOn: '開啟（每片 1.9 GB）',
+        tianyiSplitOff: '關閉（整包上傳）',
+        tianyiSplitOnHelper:
+            '開啟後，超過 1.9 GB 的備份/快照會切成多個分片上傳（檔名 .001、.002…，另有 .c189parts 清單）；恢復時面板自動下載合併，上傳失敗重試會跳過已傳完的分片。',
+        tianyiSplitOffHelper: '關閉後整包上傳，適合單一檔案較小的情況；大檔案上傳失敗需整包重傳。',
+        tianyiCaptcha: '天翼雲盤驗證碼',
+        tianyiCaptchaHelper: '天翼雲盤登入需要驗證碼，請輸入圖片中的字元',
         ALIYUN: '阿里雲端硬碟',
         ALIYUNHelper: '目前阿里雲端硬碟非用戶端下載最大限制為 100 MB，超過限制需要透過用戶端下載',
         ALIYUNRecover:

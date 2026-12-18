@@ -29,6 +29,7 @@ export namespace Backup {
         isOk: boolean;
         msg: string;
         token: string;
+        captcha?: string;
     }
     export interface ClientInfo {
         client_id: string;

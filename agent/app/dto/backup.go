@@ -37,6 +37,9 @@ type BackupCheckRes struct {
 	IsOk  bool   `json:"isOk"`
 	Msg   string `json:"msg"`
 	Token string `json:"token"`
+	// Captcha is a base64 image when the account login (TianYi) needs a
+	// human-solved captcha; resend the check with vars.captcha_code set.
+	Captcha string `json:"captcha,omitempty"`
 }
 
 type ForBuckets struct {

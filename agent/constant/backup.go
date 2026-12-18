@@ -16,4 +16,5 @@ const (
 	UPYUN        = "UPYUN"
 	ALIYUN       = "ALIYUN"
 	GoogleDrive  = "GoogleDrive"
+	TianYi       = "TIANYI"
 )

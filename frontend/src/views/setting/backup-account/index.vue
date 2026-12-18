@@ -255,6 +255,19 @@ const onInspect = (row: any) => {
         list.push({ label: i18n.global.t('setting.address'), value: row.varsJson['address'] || '' });
         list.push({ label: i18n.global.t('commons.login.username'), value: Base64.decode(row.accessKey) });
     }
+    if (row.type === 'TIANYI') {
+        if (row.rememberAuth) {
+            list.push({ label: i18n.global.t('setting.tianyiAccount'), value: Base64.decode(row.accessKey) });
+        }
+        list.push({
+            label: i18n.global.t('setting.tianyiSplit'),
+            value:
+                row.varsJson['split'] === false
+                    ? i18n.global.t('setting.tianyiSplitOff')
+                    : i18n.global.t('setting.tianyiSplitOn'),
+            hideCopy: true,
+        });
+    }
     if (row.type === 'SFTP') {
         list.push({ label: i18n.global.t('commons.table.port'), value: row.varsJson['port'] || '' });
         if (row.rememberAuth) {

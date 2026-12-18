@@ -4159,6 +4159,16 @@ const message = {
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV 连接 Alist 可参考官方文档',
         UPYUN: '又拍云',
+        TIANYI: '天翼云盘',
+        tianyiAccount: '天翼账号（手机号）',
+        tianyiSplit: '分片上传',
+        tianyiSplitOn: '开启（每片 1.9 GB）',
+        tianyiSplitOff: '关闭（整包上传）',
+        tianyiSplitOnHelper:
+            '开启后，超过 1.9 GB 的备份/快照会切成多个分片上传（文件名 .001、.002…，另有 .c189parts 清单）；恢复时面板自动下载合并，上传失败重试会跳过已传完的分片。',
+        tianyiSplitOffHelper: '关闭后整包上传，适合单个文件较小的情况；大文件上传失败需整包重传。',
+        tianyiCaptcha: '天翼云盘验证码',
+        tianyiCaptchaHelper: '天翼云盘登录需要验证码，请输入图片中的字符',
         ALIYUN: '阿里云盘',
         ALIYUNHelper: '当前阿里云盘非客户端下载最大限制为 100 MB，超过限制需要通过客户端下载',
         ALIYUNRecover:

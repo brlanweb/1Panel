@@ -7,7 +7,7 @@ import {
 } from '@/extensions/xpack';
 import { GlobalStore } from '@/store';
 import faviconUrl from '@/assets/images/favicon.svg';
-import { applyMarketTheme, loadShanghaiCompositeRising } from '@/utils/market-theme';
+import { applyColorScheme } from '@/utils/market-theme';
 
 let switchThemeFn: (() => void) | undefined;
 
@@ -41,7 +41,7 @@ export function applyDocumentTitle(panelName?: string) {
     const title = panelName || globalStore.themeConfig.panelName || '';
     const node = globalStore.currentNode;
     const nodeName = !node || node === 'local' ? globalStore.getMasterAlias?.() || '' : node;
-    document.title = nodeName && nodeName !== title ? `${nodeName} · ${title}` : title;
+    document.title = nodeName && nodeName !== title ? `${nodeName} 路 ${title}` : title;
 }
 
 export async function initFavicon() {
@@ -108,7 +108,7 @@ export async function loadMasterProductProFromDB() {
     globalStore.isEnterpriseLicenseLoaded = true;
     globalStore.isMasterProductPro = false;
     switchTheme();
-    applyMarketTheme(await loadShanghaiCompositeRising());
+    await applyColorScheme();
     initFavicon();
     loadDataFromDB();
 }
@@ -140,7 +140,7 @@ export async function getXpackSettingForTheme() {
         resetXSetting();
     }
     switchTheme();
-    applyMarketTheme(await loadShanghaiCompositeRising());
+    await applyColorScheme();
     initFavicon();
 }
 

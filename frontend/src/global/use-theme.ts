@@ -1,5 +1,6 @@
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { setPrimaryColor } from '@/utils/theme';
+import { applyColorScheme } from '@/utils/market-theme';
 
 let themeListenerInitialized = false;
 
@@ -14,6 +15,9 @@ export const useTheme = () => {
             itemTheme = prefersDark ? 'dark' : 'light';
         }
         document.documentElement.className = itemTheme === 'dark' ? 'dark' : 'light';
+        // The color scheme has separate light / dark shades: re-apply it
+        // whenever the light/dark mode changes.
+        void applyColorScheme();
         if (isXpackOrEE.value && themeConfig.value.themeColor) {
             try {
                 const themeColor = JSON.parse(themeConfig.value.themeColor);

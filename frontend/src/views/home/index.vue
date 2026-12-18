@@ -36,7 +36,12 @@
             <el-col :xs="24" :sm="24" :md="16" :lg="16" :xl="16">
                 <CardWithHeader :header="$t('menu.home')" height="166px">
                     <template #header-r>
+                        <el-radio-group v-if="showComputeStats" v-model="overviewView" size="small" class="mr-2">
+                            <el-radio-button value="system">{{ $t('home.overviewSystem') }}</el-radio-button>
+                            <el-radio-button value="compute">{{ $t('home.overviewCompute') }}</el-radio-button>
+                        </el-radio-group>
                         <el-button
+                            v-if="overviewView === 'system'"
                             class="h-button-setting"
                             :disabled="!isAdminOrNodeAdmin"
                             @click="quickJumpRef.acceptParams()"
@@ -45,7 +50,8 @@
                         />
                     </template>
                     <template #body>
-                        <div class="h-overview">
+                        <ComputeStats v-if="overviewView === 'compute'" />
+                        <div v-else class="h-overview">
                             <el-row>
                                 <el-col class="overview-item" v-for="item in baseInfo.quickJump" :key="item.name">
                                     <span>{{ $t(item.title, 2) }}</span>
@@ -73,15 +79,22 @@
                 </CardWithHeader>
                 <CardWithHeader :header="$t('commons.table.status')" class="card-interval">
                     <template #header-r>
-                        <el-radio-group v-if="hasGPU" v-model="statusView">
+                        <el-radio-group v-if="hasGPU || isMultiNode" v-model="statusView">
                             <el-radio-button value="system">{{ $t('menu.system') }}</el-radio-button>
-                            <el-radio-button value="gpu">GPU</el-radio-button>
+                            <el-radio-button v-if="hasGPU" value="gpu">GPU</el-radio-button>
+                            <el-radio-button v-if="isMultiNode" value="cluster">
+                                {{ $t('home.statusCluster') }}
+                            </el-radio-button>
                         </el-radio-group>
                     </template>
                     <template #body>
+                        <ClusterStatus v-if="statusView === 'cluster'" style="margin-bottom: 18px" />
+                        <!-- SystemStatus stays mounted (v-show) so its own
+                        refresh loop and refs are not torn down. -->
                         <SystemStatus
+                            v-show="statusView !== 'cluster'"
                             ref="statusRef"
-                            :view="statusView"
+                            :view="statusView === 'cluster' ? 'system' : statusView"
                             :style="{ marginBottom: statusView === 'gpu' ? '0' : '33px' }"
                         />
                     </template>
@@ -97,6 +110,9 @@
                             v-model="chartOption"
                             @change="changeOption"
                         >
+                            <el-radio-button v-if="isMultiNode" value="health">
+                                {{ $t('home.nodeHealth') }}
+                            </el-radio-button>
                             <el-radio-button value="network">{{ $t('home.network') }}</el-radio-button>
                             <el-radio-button value="io">{{ $t('home.io') }}</el-radio-button>
                             <el-radio-button v-if="hasVllm" value="vllm">
@@ -157,7 +173,8 @@
                         </el-select>
                     </template>
                     <template #body>
-                        <div class="monitor-chart-content">
+                        <HealthMap v-if="chartOption === 'health'" class="health-map-body" />
+                        <div v-else class="monitor-chart-content">
                             <div class="monitor-tags" :style="monitorTagsStyle" v-if="chartOption === 'network'">
                                 <el-tag>
                                     {{ $t('monitor.up') }}: {{ computeSizeFromKBs(currentChartInfo.netBytesSent) }}
@@ -524,6 +541,9 @@ import SystemStatus from '@/views/home/status/index.vue';
 import AppLauncher from '@/views/home/app/index.vue';
 import ClusterAlerts from '@/views/home/cluster/alerts.vue';
 import ClusterNodes from '@/views/home/cluster/nodes.vue';
+import ComputeStats from '@/views/home/cluster/compute-stats.vue';
+import ClusterStatus from '@/views/home/cluster/cluster-status.vue';
+import HealthMap from '@/views/home/cluster/health-map.vue';
 import { getClusterNodeOverview } from '@/api/modules/cluster';
 import VCharts from '@/components/v-charts/index.vue';
 import QuickJump from '@/views/home/quick/index.vue';
@@ -774,7 +794,12 @@ const appRef = ref();
 const isSafety = ref();
 
 const chartOption = ref('network');
-const statusOption = ref(localStorage.getItem('dashboard_status_view') === 'gpu' ? 'gpu' : 'system');
+const statusOption = ref(
+    ['gpu', 'cluster'].includes(localStorage.getItem('dashboard_status_view') || '')
+        ? (localStorage.getItem('dashboard_status_view') as string)
+        : 'system',
+);
+const canViewModel = useCan('ai_model_view');
 let timer: ReturnType<typeof setInterval> | null = null;
 let initialSampleTimer: ReturnType<typeof setTimeout> | null = null;
 let isInit = ref<boolean>(true);
@@ -840,6 +865,12 @@ const loadClusterChildCount = async () => {
         clusterChildCount.value = res.data?.total || 0;
     } catch {
         clusterChildCount.value = 0;
+    }
+    // Restore the health map for cluster users who left it selected (or
+    // who never picked a chart yet).
+    const saved = localStorage.getItem('dashboard_chart_view');
+    if (isMultiNode.value && (saved === 'health' || !saved)) {
+        chartOption.value = 'health';
     }
 };
 const carouselItemCount = computed(() => {
@@ -929,10 +960,25 @@ const hasGPU = computed(() =>
     [currentInfo.value.gpuData, currentInfo.value.npuData, currentInfo.value.xpuData].some((items) => items?.length),
 );
 const statusView = computed({
-    get: () => (hasGPU.value && statusOption.value === 'gpu' ? 'gpu' : 'system'),
-    set: (value: 'system' | 'gpu') => {
+    get: () => {
+        if (hasGPU.value && statusOption.value === 'gpu') return 'gpu';
+        if (isMultiNode.value && statusOption.value === 'cluster') return 'cluster';
+        return 'system';
+    },
+    set: (value: 'system' | 'gpu' | 'cluster') => {
         statusOption.value = value;
         localStorage.setItem('dashboard_status_view', value);
+    },
+});
+// Overview card: system shortcuts, or model / compute-pool numbers. The
+// compute view needs the master core, so it is offered on the master only.
+const showComputeStats = computed(() => isMaster.value && canViewModel.value);
+const overviewOption = ref(localStorage.getItem('dashboard_overview_view') === 'compute' ? 'compute' : 'system');
+const overviewView = computed({
+    get: () => (showComputeStats.value && overviewOption.value === 'compute' ? 'compute' : 'system'),
+    set: (value: 'system' | 'compute') => {
+        overviewOption.value = value;
+        localStorage.setItem('dashboard_overview_view', value);
     },
 });
 const currentChartInfo = reactive({
@@ -960,6 +1006,9 @@ const updateCurrentInfo = (data: Dashboard.CurrentInfo) => {
 };
 
 const changeOption = async () => {
+    localStorage.setItem('dashboard_chart_view', chartOption.value);
+    // The health map loads its own data (shared cluster health poll).
+    if (chartOption.value === 'health') return;
     isInit.value = true;
     if (chartOption.value === 'vllm') void loadVllmOptions();
     loadData();
@@ -1458,6 +1507,14 @@ onBeforeUnmount(() => {
 .monitor-chart-content {
     position: relative;
     margin-top: 60px;
+}
+
+.health-map-body {
+    margin-top: 12px;
+}
+
+.mr-2 {
+    margin-right: 8px;
 }
 
 .mobile-monitor-chart {

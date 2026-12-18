@@ -48,6 +48,28 @@
                                 </div>
                             </el-form-item>
 
+                            <el-form-item :label="$t('setting.colorScheme')">
+                                <div class="color-scheme-list">
+                                    <div
+                                        v-for="item in COLOR_SCHEMES"
+                                        :key="item.value"
+                                        class="color-scheme-item"
+                                        :class="{ 'is-active': colorScheme === item.value }"
+                                        @click="onChangeColorScheme(item.value)"
+                                    >
+                                        <span class="color-scheme-swatch">
+                                            <span
+                                                v-for="color in item.swatch"
+                                                :key="color"
+                                                :style="{ background: color }"
+                                            />
+                                        </span>
+                                        <span>{{ $t('setting.colorSchemes.' + item.value) }}</span>
+                                    </div>
+                                </div>
+                                <span class="input-help">{{ $t('setting.colorSchemeHelper') }}</span>
+                            </el-form-item>
+
                             <el-form-item :label="$t('setting.menuTabs')" prop="menuTabs">
                                 <el-radio-group @change="onSave('MenuTabs', form.menuTabs)" v-model="form.menuTabs">
                                     <el-radio-button value="Enable">
@@ -223,6 +245,7 @@ import { getXpackProxyDocker } from '@/extensions/xpack';
 import { loadProxyNodeStatus } from '@/api/modules/proxy-node';
 import { getXpackSetting, updateXpackSettingByKey } from '@/utils/xpack';
 import { setPrimaryColor } from '@/utils/theme';
+import { COLOR_SCHEMES, ColorScheme, loadColorScheme, saveColorScheme } from '@/utils/market-theme';
 import { codeEditorThemeStorageKey } from '@/utils/code-editor-theme';
 import i18n from '@/lang';
 import { isRemotePanelNode } from '@/utils/node';
@@ -291,6 +314,14 @@ const hideMenuRef = ref();
 const cacheRef = ref();
 const watermarkRef = ref();
 const themeColorRef = ref();
+// Panel color scheme (per browser): four fixed schemes or market-follow.
+const colorScheme = ref<ColorScheme>(loadColorScheme());
+const onChangeColorScheme = async (value: ColorScheme) => {
+    if (colorScheme.value === value) return;
+    colorScheme.value = value;
+    await saveColorScheme(value);
+    MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+};
 const editionRef = ref();
 const unset = ref(i18n.global.t('setting.unSetting'));
 
@@ -528,5 +559,46 @@ useNodeScopedReload(() => {
 <style scoped lang="scss">
 :deep(.el-radio-group) {
     min-width: max-content;
+}
+
+.color-scheme-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.color-scheme-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--el-border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: var(--el-color-primary-light-5);
+    }
+
+    &.is-active {
+        border-color: var(--el-color-primary);
+        color: var(--el-color-primary);
+        box-shadow: 0 0 0 1px var(--el-color-primary);
+    }
+}
+
+.color-scheme-swatch {
+    display: inline-flex;
+    overflow: hidden;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+
+    span {
+        flex: 1;
+    }
 }
 </style>

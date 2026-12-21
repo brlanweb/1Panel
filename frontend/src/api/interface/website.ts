@@ -225,6 +225,7 @@ export namespace Website {
     }
 
     export interface WebSiteGeoEvent {
+        banned?: boolean;
         seq: number;
         time: number;
         ip: string;
@@ -240,7 +241,42 @@ export namespace Website {
         located: boolean;
     }
 
+    export interface WebSiteGeoIP {
+        ip: string;
+        name: string;
+        iso: string;
+        count: number;
+        errors: number;
+        banned: boolean;
+    }
+
+    export interface WebSiteGeoBan {
+        ip: string;
+        reason: GuardBan['reason'];
+        domain: string;
+        name: string;
+        hits: number;
+        bannedAt: number;
+        expireAt: number;
+        lat: number;
+        lon: number;
+        located: boolean;
+    }
+
+    export interface WebSiteGeoGuard {
+        enable: boolean;
+        total: number;
+        bannedToday: number;
+        blockedToday: number;
+        maxRequests: number;
+        window: number;
+        applyError: string;
+        bans: WebSiteGeoBan[];
+    }
+
     export interface WebSiteLogGeo {
+        guard: WebSiteGeoGuard;
+        topIps: WebSiteGeoIP[];
         geoReady: boolean;
         day: string;
         seq: number;

@@ -106,6 +106,12 @@ type geoRegionAgg struct {
 	errors int
 }
 
+// geoIPAgg is today's request count of one client IP.
+type geoIPAgg struct {
+	count  int
+	errors int
+}
+
 type geoEvent struct {
 	seq    int64
 	time   int64
@@ -133,7 +139,7 @@ type websiteGeoState struct {
 	errors      int
 	traffic     int64
 	hours       [24]int
-	ips         map[string]struct{}
+	ips         map[string]*geoIPAgg
 	domains     map[string]*response.WebsiteGeoRank
 	regions     map[string]*geoRegionAgg
 	events      []geoEvent
@@ -164,7 +170,7 @@ func (s *websiteGeoState) resetDay(day string) {
 	s.day = day
 	s.total, s.errors, s.traffic = 0, 0, 0
 	s.hours = [24]int{}
-	s.ips = map[string]struct{}{}
+	s.ips = map[string]*geoIPAgg{}
 	s.domains = map[string]*response.WebsiteGeoRank{}
 	s.regions = map[string]*geoRegionAgg{}
 }
@@ -306,8 +312,16 @@ func (s *websiteGeoState) ingest(line, domain, day string) {
 		s.errors++
 	}
 	s.hours[t.Hour()]++
-	if len(s.ips) < geoMaxIPs {
-		s.ips[m[1]] = struct{}{}
+	agg := s.ips[m[1]]
+	if agg == nil && len(s.ips) < geoMaxIPs {
+		agg = &geoIPAgg{}
+		s.ips[m[1]] = agg
+	}
+	if agg != nil {
+		agg.count++
+		if isErr {
+			agg.errors++
+		}
 	}
 	d := s.domains[domain]
 	if d == nil {
@@ -440,6 +454,7 @@ func (s *websiteGeoState) build(req request.WebsiteLogGeoReq, zh bool) *response
 		Server:      s.serverPoint(zh),
 		Total:       s.total,
 		UniqueIPs:   len(s.ips),
+		TopIPs:      []response.WebsiteGeoIP{},
 		Traffic:     s.traffic,
 		Errors:      s.errors,
 		SitesTotal:  s.sitesTotal,
@@ -509,12 +524,49 @@ func (s *websiteGeoState) build(req request.WebsiteLogGeoReq, zh bool) *response
 	if len(picked) > limit {
 		picked = picked[len(picked)-limit:]
 	}
+	// Lock order: geo (held by the caller) then guard — same as observe().
+	guard, banned := websiteGuard.snapshot(s, zh)
+	res.Guard = guard
 	for _, e := range picked {
 		res.Events = append(res.Events, response.WebsiteGeoEvent{
 			Seq: e.seq, Time: e.time, IP: e.ip, Domain: e.domain, Method: e.method, URL: e.url,
 			Status: e.status, Bytes: e.bytes, Name: e.loc.name(zh), ISO: e.loc.iso,
-			Lat: e.loc.lat, Lon: e.loc.lon, Located: e.loc.located,
+			Lat: e.loc.lat, Lon: e.loc.lon, Located: e.loc.located, Banned: banned(e.ip),
 		})
 	}
+	res.TopIPs = s.topIPs(zh, banned)
 	return res
+}
+
+// topIPs ranks today's client IPs by request count.
+func (s *websiteGeoState) topIPs(zh bool, banned func(string) bool) []response.WebsiteGeoIP {
+	type kv struct {
+		ip  string
+		agg *geoIPAgg
+	}
+	top := make([]kv, 0, geoTopN+1)
+	for ip, agg := range s.ips {
+		if len(top) == geoTopN && agg.count <= top[geoTopN-1].agg.count {
+			continue
+		}
+		top = append(top, kv{ip, agg})
+		sort.Slice(top, func(i, j int) bool {
+			if top[i].agg.count != top[j].agg.count {
+				return top[i].agg.count > top[j].agg.count
+			}
+			return top[i].ip < top[j].ip
+		})
+		if len(top) > geoTopN {
+			top = top[:geoTopN]
+		}
+	}
+	out := make([]response.WebsiteGeoIP, 0, len(top))
+	for _, it := range top {
+		loc := s.locate(it.ip)
+		out = append(out, response.WebsiteGeoIP{
+			IP: it.ip, Name: loc.name(zh), ISO: loc.iso,
+			Count: it.agg.count, Errors: it.agg.errors, Banned: banned(it.ip),
+		})
+	}
+	return out
 }

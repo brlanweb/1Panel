@@ -41,7 +41,7 @@
 
         <section class="ls-grid">
             <aside class="ls-col">
-                <div class="ls-panel ls-panel--grow">
+                <div class="ls-panel ls-panel--half">
                     <div class="ls-panel__title">{{ $t('cluster.screenDomainRank') }}</div>
                     <TransitionGroup v-if="data.domains.length" tag="ul" name="rk" class="rk-list">
                         <li v-for="(r, i) in data.domains" :key="r.name" class="rk">
@@ -56,6 +56,36 @@
                                 </div>
                                 <div class="rk__bar">
                                     <i :style="{ width: barPct(r.count, data.domains[0].count) }" />
+                                </div>
+                            </div>
+                        </li>
+                    </TransitionGroup>
+                    <div v-else class="ls-empty">{{ $t('commons.msg.noneData') }}</div>
+                </div>
+                <div class="ls-panel ls-panel--grow">
+                    <div class="ls-panel__title">
+                        {{ $t('cluster.screenIpRank') }}
+                        <span v-if="floodHint" class="ls-hint" :title="floodHint">
+                            {{ $t('cluster.screenFloodOff') }}
+                        </span>
+                    </div>
+                    <TransitionGroup v-if="data.topIps.length" tag="ul" name="rk" class="rk-list">
+                        <li v-for="(r, i) in data.topIps" :key="r.ip" class="rk" :class="{ 'is-banned': r.banned }">
+                            <span class="rk__no" :class="'rk__no--' + Math.min(i + 1, 4)">{{ i + 1 }}</span>
+                            <div class="rk__main">
+                                <div class="rk__top">
+                                    <span class="rk__name" :title="r.ip + ' · ' + r.name">
+                                        <b v-if="r.banned" class="rk__ban">{{ $t('cluster.screenBanned') }}</b>
+                                        {{ r.ip }}
+                                        <em class="rk__sub">{{ r.name }}</em>
+                                    </span>
+                                    <span class="rk__val">
+                                        {{ fmtInt(r.count) }}
+                                        <em>{{ share(r.count) }}</em>
+                                    </span>
+                                </div>
+                                <div class="rk__bar" :class="r.banned ? 'rk__bar--red' : 'rk__bar--amber'">
+                                    <i :style="{ width: barPct(r.count, data.topIps[0].count) }" />
                                 </div>
                             </div>
                         </li>
@@ -97,6 +127,10 @@
                         <i class="pt pt--cli" />
                         {{ $t('cluster.screenClients') }}
                     </span>
+                    <span>
+                        <i class="pt pt--ban" />
+                        {{ $t('cluster.screenBannedIp') }}
+                    </span>
                 </div>
                 <div class="ls-heat">
                     <span>{{ $t('cluster.screenCountryHeat') }}</span>
@@ -106,7 +140,7 @@
             </main>
 
             <aside class="ls-col">
-                <div class="ls-panel">
+                <div class="ls-panel ls-panel--half">
                     <div class="ls-panel__title">{{ $t('cluster.screenRegionRank') }}</div>
                     <TransitionGroup v-if="data.regions.length" tag="ul" name="rk" class="rk-list">
                         <li v-for="(r, i) in data.regions" :key="r.name" class="rk">
@@ -130,13 +164,49 @@
                     </TransitionGroup>
                     <div v-else class="ls-empty">{{ $t('commons.msg.noneData') }}</div>
                 </div>
+                <div class="ls-panel ls-guard">
+                    <div class="ls-panel__title">
+                        {{ $t('cluster.screenGuard') }}
+                        <span class="ls-guard__state" :class="guardState.cls">{{ guardState.text }}</span>
+                    </div>
+                    <div class="ls-guard__stats">
+                        <div>
+                            <b>{{ fmtInt(data.guard.total) }}</b>
+                            <span>{{ $t('cluster.guardStatTotal') }}</span>
+                        </div>
+                        <div>
+                            <b>{{ fmtInt(data.guard.bannedToday) }}</b>
+                            <span>{{ $t('cluster.guardStatToday') }}</span>
+                        </div>
+                        <div>
+                            <b>{{ fmtInt(data.guard.blockedToday) }}</b>
+                            <span>{{ $t('cluster.guardStatBlocked') }}</span>
+                        </div>
+                    </div>
+                    <TransitionGroup v-if="data.guard.bans.length" tag="ul" name="feed" class="ban-list">
+                        <li v-for="b in data.guard.bans.slice(0, 6)" :key="b.ip + b.bannedAt" class="ban">
+                            <span class="ban__reason" :class="'r-' + b.reason">
+                                {{ $t('cluster.guardReason_' + b.reason) }}
+                            </span>
+                            <div class="ban__main">
+                                <div class="ban__ip">{{ b.ip }}</div>
+                                <div class="ban__meta">
+                                    {{ b.name || '—' }}{{ b.domain ? ' · ' + b.domain : '' }}
+                                    {{ b.hits ? ' · ' + b.hits + ' ' + $t('cluster.screenTimes') : '' }}
+                                </div>
+                            </div>
+                            <span class="ban__time">{{ sinceText(b.bannedAt) }}</span>
+                        </li>
+                    </TransitionGroup>
+                    <div v-else class="ls-empty ls-empty--sm">{{ $t('cluster.screenNoBans') }}</div>
+                </div>
                 <div class="ls-panel ls-panel--grow">
                     <div class="ls-panel__title">
                         {{ $t('cluster.screenFeed') }}
                         <span class="ls-qps">{{ qpsText }} QPS</span>
                     </div>
                     <TransitionGroup v-if="feed.length" tag="ul" name="feed" class="feed">
-                        <li v-for="f in feed" :key="f.seq" class="feed__row">
+                        <li v-for="f in feed" :key="f.seq" class="feed__row" :class="{ 'is-banned': f.banned }">
                             <span class="feed__time">{{ f.clock }}</span>
                             <span class="feed__status" :class="statusClass(f.status)">{{ f.status }}</span>
                             <div class="feed__main">
@@ -144,7 +214,10 @@
                                     <b>{{ f.method }}</b>
                                     {{ f.domain }}{{ f.url }}
                                 </div>
-                                <div class="feed__meta">{{ f.ip }} · {{ f.name }}</div>
+                                <div class="feed__meta">
+                                    <b v-if="f.banned" class="rk__ban">{{ $t('cluster.screenBanned') }}</b>
+                                    {{ f.ip }} · {{ f.name }}
+                                </div>
                             </div>
                         </li>
                     </TransitionGroup>
@@ -156,7 +229,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import type { EChartsType } from 'echarts/core';
 import echarts from '@/utils/echarts';
 import worldJson from '@/assets/json/geo/world.json';
@@ -184,6 +257,7 @@ const COLOR = {
     err: '#fb7185',
     server: '#fbbf24',
     client: '#c084fc',
+    ban: '#f43f5e',
 };
 const MAP_NAME = 'website-monitor-world';
 
@@ -261,6 +335,16 @@ const useTween = (src: () => number, ms = 900) => {
 };
 
 // ---------- state ----------
+const emptyGuard = (): Website.WebSiteGeoGuard => ({
+    enable: false,
+    total: 0,
+    bannedToday: 0,
+    blockedToday: 0,
+    maxRequests: 0,
+    window: 0,
+    applyError: '',
+    bans: [],
+});
 const emptyData = (): Website.WebSiteLogGeo => ({
     geoReady: true,
     day: '',
@@ -278,6 +362,8 @@ const emptyData = (): Website.WebSiteLogGeo => ({
     countries: [],
     points: [],
     events: [],
+    topIps: [],
+    guard: emptyGuard(),
 });
 
 type FeedItem = Website.WebSiteGeoEvent & { clock: string };
@@ -320,6 +406,7 @@ const ipsTween = useTween(() => data.value.uniqueIps);
 const trafficTween = useTween(() => data.value.traffic);
 const errRate = computed(() => (data.value.total ? (data.value.errors / data.value.total) * 100 : 0));
 const errTween = useTween(() => errRate.value);
+const banTween = useTween(() => data.value.guard.bannedToday);
 
 const kpis = computed(() => {
     const [tv, tu] = splitBytes(trafficTween.value);
@@ -347,8 +434,37 @@ const kpis = computed(() => {
             color: COLOR.err,
         },
         { key: 'qps', label: t('cluster.screenQps'), value: qpsText.value, unit: 'req/s', color: COLOR.server },
+        {
+            key: 'ban',
+            label: t('cluster.screenBannedToday'),
+            value: fmtInt(banTween.value),
+            unit: t('cluster.screenBlockedUnit', [fmtCompact(data.value.guard.blockedToday)]),
+            color: COLOR.ban,
+        },
     ];
 });
+
+const guardState = computed(() => {
+    const g = data.value.guard;
+    if (g.applyError) return { cls: 'is-err', text: t('cluster.screenGuardApplyErr') };
+    if (g.enable) return { cls: 'is-on', text: t('cluster.screenGuardOn') };
+    return { cls: 'is-off', text: t('cluster.screenGuardOff') };
+});
+
+// Why a busy IP is not banned: the request-count rule is off by default.
+const floodHint = computed(() => {
+    const g = data.value.guard;
+    if (!g.enable || g.maxRequests > 0) return '';
+    return t('cluster.screenFloodOffHelp');
+});
+
+const sinceText = (sec: number) => {
+    const d = Math.max(0, Math.floor(Date.now() / 1000 - sec));
+    if (d < 60) return t('cluster.screenAgoSec', [d]);
+    if (d < 3600) return t('cluster.screenAgoMin', [Math.floor(d / 60)]);
+    if (d < 86400) return t('cluster.screenAgoHour', [Math.floor(d / 3600)]);
+    return t('cluster.screenAgoDay', [Math.floor(d / 86400)]);
+};
 
 const notice = computed(() => {
     if (errorMsg.value) return errorMsg.value;
@@ -398,6 +514,15 @@ const mapTooltip = (p: any) => {
     }
     if (p.seriesId === 'clients') {
         return `<b>${escapeHtml(p.name)}</b><br/>${fmtInt(p.value?.[2])} ${t('cluster.screenTimes')}`;
+    }
+    if (p.seriesId === 'bans') {
+        const b = p.data?.ban as Website.WebSiteGeoBan | undefined;
+        if (!b) return '';
+        return (
+            `<b style="color:${COLOR.ban}">${t('cluster.screenBanned')}</b> ${escapeHtml(b.ip)}<br/>` +
+            `${escapeHtml(b.name)}<br/>${t('cluster.guardReason_' + b.reason)}` +
+            (b.domain ? ` · ${escapeHtml(b.domain)}` : '')
+        );
     }
     if (p.seriesId === 'server') {
         const s = data.value.server;
@@ -467,6 +592,18 @@ const initMap = () => {
                 },
                 data: [],
             },
+            {
+                // Banned scanners: a red cross with a slow pulse.
+                id: 'bans',
+                type: 'effectScatter',
+                coordinateSystem: 'geo',
+                zlevel: 3,
+                symbol: 'path://M2 0 L5 3 L8 0 L10 2 L7 5 L10 8 L8 10 L5 7 L2 10 L0 8 L3 5 L0 2 Z',
+                symbolSize: 11,
+                rippleEffect: { brushType: 'stroke', scale: 3, period: 3, number: 1, color: COLOR.ban },
+                itemStyle: { color: COLOR.ban, shadowBlur: 12, shadowColor: 'rgba(244, 63, 94, 0.9)' },
+                data: [],
+            },
             flySeries('fly-req', COLOR.req),
             flySeries('fly-resp', COLOR.resp),
             flySeries('fly-err', COLOR.err),
@@ -531,6 +668,10 @@ const renderStatic = () => {
             },
             { id: 'clients', data: points.map((p) => ({ name: p.name, value: [p.lon, p.lat, p.count] })) },
             { id: 'server', data: srv ? [{ name: d.server.ip, value: srv }] : [] },
+            {
+                id: 'bans',
+                data: d.guard.bans.filter((b) => b.located).map((b) => ({ name: b.ip, value: [b.lon, b.lat], ban: b })),
+            },
         ],
     });
 };
@@ -704,7 +845,14 @@ const poll = async () => {
         // seq going backwards means the agent restarted: start over.
         const first = lastSeq === 0 || d.seq < lastSeq;
         lastSeq = d.seq;
-        data.value = { ...d, hours: d.hours?.length ? d.hours : new Array(24).fill(0), events: [] };
+        data.value = {
+            ...d,
+            hours: d.hours?.length ? d.hours : new Array(24).fill(0),
+            events: [],
+            // Agents older than the guard integration omit these two.
+            topIps: d.topIps || [],
+            guard: { ...emptyGuard(), ...(d.guard || {}), bans: d.guard?.bans || [] },
+        };
         errorMsg.value = '';
         loaded.value = true;
         ensureCharts();
@@ -757,9 +905,29 @@ const ensureCharts = () => {
     initHours();
 };
 
+// Never resize a chart to 0x0: that happens while the page is detached by the
+// route KeepAlive or hidden by the tabs, and a roamable geo map laid out at
+// zero size keeps a broken (NaN) view after it becomes visible again.
+const visible = (el?: HTMLElement) => !!el && el.clientWidth > 0 && el.clientHeight > 0;
 const resizeCharts = () => {
-    mapChart?.resize();
-    hourChart?.resize();
+    if (mapChart && visible(mapRef.value)) mapChart.resize();
+    if (hourChart && visible(hourRef.value)) hourChart.resize();
+};
+
+// Coming back to the screen: rebuild the map from scratch (cheap, and immune
+// to whatever state it was left in), then redraw everything.
+const revive = () => {
+    nextTick(() => {
+        if (!visible(mapRef.value)) return;
+        mapChart?.dispose();
+        mapChart = undefined;
+        ensureCharts();
+        resizeCharts();
+        renderStatic();
+        flushDynamic();
+        renderHours();
+        poll();
+    });
 };
 
 const togglePause = () => {
@@ -793,16 +961,21 @@ watch(
 watch(
     () => props.active,
     (active) => {
-        if (!active) return;
-        nextTick(() => {
-            ensureCharts();
-            resizeCharts();
-            renderStatic();
-            renderHours();
-            poll();
-        });
+        if (active) revive();
     },
 );
+// Route-level KeepAlive (menu tabs): the component is detached, not unmounted.
+let deactivated = false;
+onDeactivated(() => {
+    deactivated = true;
+    stopPolling();
+});
+onActivated(() => {
+    if (!deactivated) return; // first activation is the mount itself
+    deactivated = false;
+    startPolling();
+    if (props.active) revive();
+});
 watch(isZh, () => {
     renderHours();
     mapChart?.setOption({ series: [{ id: 'server', label: { formatter: () => t('cluster.screenServer') } }] });
@@ -1001,7 +1174,7 @@ onBeforeUnmount(() => {
 /* ---------- KPI tiles ---------- */
 .ls-kpis {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -1085,6 +1258,11 @@ onBeforeUnmount(() => {
         flex: 1;
     }
 
+    &--half {
+        flex: 0 1 auto;
+        max-height: 34%;
+    }
+
     &__title {
         display: flex;
         align-items: center;
@@ -1113,6 +1291,172 @@ onBeforeUnmount(() => {
     min-height: 80px;
     font-size: 12px;
     color: #475569;
+
+    &--sm {
+        min-height: 44px;
+    }
+}
+
+.ls-hint {
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 500;
+    color: #fbbf24;
+    cursor: help;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 4px;
+}
+
+/* ---------- guard ---------- */
+.ls-guard {
+    border-color: rgba(244, 63, 94, 0.22);
+    background: linear-gradient(180deg, rgba(48, 14, 30, 0.55), rgba(6, 16, 32, 0.75));
+
+    .ls-panel__title {
+        border-left-color: #f43f5e;
+    }
+
+    &__state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 1px 8px;
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 10px;
+
+        &::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        &.is-on {
+            color: #34d399;
+            background: rgba(52, 211, 153, 0.12);
+
+            &::before {
+                box-shadow: 0 0 6px currentColor;
+                animation: ls-blink 1.6s infinite;
+            }
+        }
+
+        &.is-off {
+            color: #94a3b8;
+            background: rgba(148, 163, 184, 0.12);
+        }
+
+        &.is-err {
+            color: #fb7185;
+            background: rgba(251, 113, 133, 0.14);
+        }
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 8px;
+
+        div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 0;
+            background: rgba(244, 63, 94, 0.06);
+            border: 1px solid rgba(244, 63, 94, 0.14);
+            border-radius: 6px;
+        }
+
+        b {
+            font-size: 18px;
+            line-height: 1.2;
+            color: #fda4af;
+            text-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+        }
+
+        span {
+            margin-top: 2px;
+            font-size: 10px;
+            color: var(--ls-muted);
+        }
+    }
+}
+
+.ban-list {
+    max-height: 112px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.ban {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 2px;
+    border-bottom: 1px dashed rgba(244, 63, 94, 0.14);
+
+    &__reason {
+        flex: none;
+        min-width: 58px;
+        padding: 1px 4px;
+        font-size: 10px;
+        font-weight: 600;
+        text-align: center;
+        border-radius: 4px;
+        color: #fda4af;
+        background: rgba(244, 63, 94, 0.14);
+
+        &.r-probe {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.12);
+        }
+
+        &.r-notfound {
+            color: #c4b5fd;
+            background: rgba(167, 139, 250, 0.14);
+        }
+
+        &.r-flood {
+            color: #7dd3fc;
+            background: rgba(56, 189, 248, 0.14);
+        }
+
+        &.r-manual {
+            color: #cbd5e1;
+            background: rgba(148, 163, 184, 0.14);
+        }
+    }
+
+    &__main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__ip {
+        font-size: 12px;
+        font-weight: 600;
+        color: #fecdd3;
+    }
+
+    &__meta {
+        overflow: hidden;
+        font-size: 10px;
+        color: var(--ls-muted);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    &__time {
+        flex: none;
+        font-size: 10px;
+        color: #64748b;
+    }
 }
 
 .ls-hours {
@@ -1226,6 +1570,56 @@ onBeforeUnmount(() => {
             background: linear-gradient(90deg, #7c3aed, #c084fc);
             box-shadow: 0 0 8px rgba(192, 132, 252, 0.6);
         }
+
+        &--amber i {
+            background: linear-gradient(90deg, #d97706, #fbbf24);
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.55);
+        }
+
+        &--red i {
+            background: linear-gradient(90deg, #be123c, #f43f5e);
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+        }
+    }
+
+    &__sub {
+        margin-left: 4px;
+        font-size: 10px;
+        font-style: normal;
+        color: var(--ls-muted);
+    }
+
+    &__ban {
+        display: inline-block;
+        margin-right: 4px;
+        padding: 0 4px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 15px;
+        color: #fff;
+        background: #e11d48;
+        border-radius: 3px;
+        box-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
+    }
+
+    &.is-banned .rk__name {
+        color: #fda4af;
+    }
+}
+
+.feed__row.is-banned {
+    background: linear-gradient(90deg, rgba(244, 63, 94, 0.1), transparent);
+
+    .rk__ban {
+        display: inline-block;
+        margin-right: 4px;
+        padding: 0 4px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 14px;
+        color: #fff;
+        background: #e11d48;
+        border-radius: 3px;
     }
 }
 
@@ -1386,6 +1780,13 @@ onBeforeUnmount(() => {
             background: #c084fc;
             box-shadow: 0 0 6px #c084fc;
         }
+
+        &--ban {
+            border-radius: 2px;
+            background: #f43f5e;
+            box-shadow: 0 0 6px #f43f5e;
+            transform: rotate(45deg) scale(0.85);
+        }
     }
 }
 
@@ -1535,6 +1936,10 @@ onBeforeUnmount(() => {
     .ls-grid {
         grid-template-columns: 260px minmax(0, 1fr) 290px;
     }
+
+    .ls-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 1100px) {
@@ -1544,6 +1949,10 @@ onBeforeUnmount(() => {
 
     .ls-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ls-panel--half {
+        max-height: none;
     }
 
     .ls-grid {

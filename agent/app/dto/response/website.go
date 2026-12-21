@@ -125,6 +125,7 @@ type WebsiteGeoRank struct {
 }
 
 type WebsiteGeoEvent struct {
+	Banned  bool    `json:"banned"`
 	Seq     int64   `json:"seq"`
 	Time    int64   `json:"time"`
 	IP      string  `json:"ip"`
@@ -140,9 +141,47 @@ type WebsiteGeoEvent struct {
 	Located bool    `json:"located"`
 }
 
+// WebsiteGeoIP is one client IP in today's top-requesters ranking.
+type WebsiteGeoIP struct {
+	IP     string `json:"ip"`
+	Name   string `json:"name"`
+	ISO    string `json:"iso"`
+	Count  int    `json:"count"`
+	Errors int    `json:"errors"`
+	Banned bool   `json:"banned"`
+}
+
+// WebsiteGeoBan is a banned address placed on the realtime map.
+type WebsiteGeoBan struct {
+	IP       string  `json:"ip"`
+	Reason   string  `json:"reason"`
+	Domain   string  `json:"domain"`
+	Name     string  `json:"name"`
+	Hits     int     `json:"hits"`
+	BannedAt int64   `json:"bannedAt"`
+	ExpireAt int64   `json:"expireAt"`
+	Lat      float64 `json:"lat"`
+	Lon      float64 `json:"lon"`
+	Located  bool    `json:"located"`
+}
+
+// WebsiteGeoGuard is the scanner-ban summary shown on the realtime screen.
+type WebsiteGeoGuard struct {
+	Enable       bool            `json:"enable"`
+	Total        int             `json:"total"`
+	BannedToday  int             `json:"bannedToday"`
+	BlockedToday int             `json:"blockedToday"`
+	MaxRequests  int             `json:"maxRequests"`
+	Window       int             `json:"window"`
+	ApplyError   string          `json:"applyError"`
+	Bans         []WebsiteGeoBan `json:"bans"`
+}
+
 // WebsiteLogGeo is the node-wide realtime access map: today's totals and
 // rankings over every site with access log on, plus the newest requests.
 type WebsiteLogGeo struct {
+	Guard       WebsiteGeoGuard   `json:"guard"`
+	TopIPs      []WebsiteGeoIP    `json:"topIps"`
 	GeoReady    bool              `json:"geoReady"`
 	Day         string            `json:"day"`
 	Seq         int64             `json:"seq"`

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/app/dto/response"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
 )
@@ -547,6 +548,84 @@ func (g *websiteGuardState) applyDeny() error {
 		return fmt.Errorf("nginx reload: %w", err)
 	}
 	return nil
+}
+
+// ---- realtime screen ---------------------------------------------------
+
+const guardScreenBans = 30
+
+// snapshot is the guard summary for the realtime screen plus a lookup of
+// banned addresses. The caller holds geo.mu (lock order geo -> guard); the
+// newest bans are located through geo for the map markers.
+func (g *websiteGuardState) snapshot(geo *websiteGeoState, zh bool) (response.WebsiteGeoGuard, func(string) bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.load()
+	g.rollDay(time.Now())
+	res := response.WebsiteGeoGuard{
+		Enable:       g.cfg.Enable,
+		Total:        len(g.bans),
+		BannedToday:  g.bannedDay,
+		BlockedToday: g.blockedDay,
+		MaxRequests:  g.cfg.MaxRequests,
+		Window:       g.cfg.Window,
+		ApplyError:   g.applyErr,
+		Bans:         []response.WebsiteGeoBan{},
+	}
+	list := make([]*dto.WebsiteGuardBan, 0, len(g.bans))
+	set := make(map[string]struct{}, len(g.bans))
+	var nets []netip.Prefix
+	for ip, b := range g.bans {
+		list = append(list, b)
+		if strings.Contains(ip, "/") {
+			if p, ok := parseGuardTarget(ip); ok {
+				nets = append(nets, p)
+			}
+		} else {
+			set[ip] = struct{}{}
+		}
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].BannedAt > list[j].BannedAt })
+	if len(list) > guardScreenBans {
+		list = list[:guardScreenBans]
+	}
+	for _, b := range list {
+		item := response.WebsiteGeoBan{
+			IP: b.IP, Reason: b.Reason, Domain: b.Domain, Hits: b.Hits,
+			BannedAt: b.BannedAt, ExpireAt: b.ExpireAt, Name: b.LocEn,
+		}
+		if zh && b.LocZh != "" {
+			item.Name = b.LocZh
+		}
+		if !strings.Contains(b.IP, "/") {
+			loc := geo.locate(b.IP)
+			item.Lat, item.Lon, item.Located = loc.lat, loc.lon, loc.located
+			if item.Name == "" {
+				item.Name = loc.name(zh)
+			}
+		}
+		res.Bans = append(res.Bans, item)
+	}
+	banned := func(ip string) bool {
+		if _, ok := set[ip]; ok {
+			return true
+		}
+		if len(nets) == 0 {
+			return false
+		}
+		a, err := netip.ParseAddr(ip)
+		if err != nil {
+			return false
+		}
+		a = a.Unmap()
+		for _, p := range nets {
+			if p.Contains(a) {
+				return true
+			}
+		}
+		return false
+	}
+	return res, banned
 }
 
 // ---- service API -------------------------------------------------------

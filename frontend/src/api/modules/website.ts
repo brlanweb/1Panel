@@ -40,6 +40,13 @@ export const getWebsiteLog = (req: Website.WebSiteLogReq, node?: string) => {
     );
 };
 
+export const getWebsiteLogGeo = (req: Website.WebSiteLogGeoReq, node?: string) => {
+    // Polled every few seconds: errors are shown by the page, not as toasts.
+    const config: RequestConfig = { errorMessageMode: 'manual', timeout: 15000 };
+    if (node) config.headers = { CurrentNode: node };
+    return http.postWithConfig<Website.WebSiteLogGeo>(`/websites/log/geo`, req, config);
+};
+
 export const getWebsiteLogTrend = (req: Website.WebSiteLogTrendReq, node?: string) => {
     return http.post<Website.WebSiteLogTrend>(
         `/websites/log/trend`,

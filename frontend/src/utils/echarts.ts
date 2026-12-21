@@ -1,6 +1,6 @@
 import * as echarts from 'echarts/core';
 
-import { LineChart, BarChart, PieChart, MapChart } from 'echarts/charts';
+import { LineChart, BarChart, PieChart, MapChart, ScatterChart, EffectScatterChart, LinesChart } from 'echarts/charts';
 
 import {
     TitleComponent,
@@ -20,6 +20,9 @@ echarts.use([
     BarChart,
     PieChart,
     MapChart,
+    ScatterChart,
+    EffectScatterChart,
+    LinesChart,
 
     TitleComponent,
     TooltipComponent,

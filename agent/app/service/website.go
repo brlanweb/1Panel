@@ -91,6 +91,7 @@ type IWebsiteService interface {
 	PreInstallCheck(req request.WebsiteInstallCheckReq) ([]response.WebsitePreInstallCheck, error)
 	GetWebsiteLog(req request.WebsiteLogSearchReq) (*response.WebsiteLog, error)
 	GetWebsiteLogTrend(req request.WebsiteLogTrendReq) (*response.WebsiteLogTrend, error)
+	GetWebsiteLogGeo(req request.WebsiteLogGeoReq, lang string) (*response.WebsiteLogGeo, error)
 	OpWebsiteLog(req request.WebsiteLogReq) error
 	UpdateStream(req request.StreamUpdate) error
 

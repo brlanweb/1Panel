@@ -20,6 +20,7 @@ func (a *WebsiteRouter) InitRouter(Router *gin.RouterGroup) {
 		websiteRouter.POST("/log/search", baseApi.GetWebsiteLog)
 		websiteRouter.POST("/log/operate", baseApi.OpWebsiteLog)
 		websiteRouter.POST("/log/trend", baseApi.GetWebsiteLogTrend)
+		websiteRouter.POST("/log/geo", baseApi.GetWebsiteLogGeo)
 		websiteRouter.POST("/check", baseApi.CreateWebsiteCheck)
 		websiteRouter.POST("/options", baseApi.GetWebsiteOptions)
 		websiteRouter.POST("/update", baseApi.UpdateWebsite)

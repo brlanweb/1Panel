@@ -63,6 +63,9 @@
                 </el-card>
 
                 <el-tabs v-model="activeTab">
+                    <el-tab-pane :label="$t('cluster.monitorScreen')" name="screen">
+                        <LiveScreen :node="nodeName" :node-label="nodeLabel" :active="activeTab === 'screen'" />
+                    </el-tab-pane>
                     <el-tab-pane :label="$t('cluster.monitorOverview')" name="overview">
                         <el-row :gutter="12" class="mb-4">
                             <el-col :span="6" v-for="stat in todayStats" :key="stat.label">
@@ -354,9 +357,11 @@ import { Cluster } from '@/api/interface/cluster';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { ElMessageBox } from 'element-plus';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import LiveScreen from './live-screen.vue';
 
 const { globalStore } = useGlobalStore();
 const masterAlias = globalStore.getMasterAlias();
+const nodeLabel = computed(() => (nodeName.value === 'local' ? masterAlias : nodeName.value));
 
 // --- Access-log parsing (nginx combined format) ---
 // 1.2.3.4 - - [20/Nov/2026:10:11:12 +0800] "GET /path HTTP/1.1" 200 1234 "https://ref" "UA"
@@ -490,7 +495,7 @@ const sitesLoading = ref(false);
 // error). Shown as an alert; distinct from "log not enabled" (banner) and
 // from "enabled but no rows yet" (empty state).
 const loadError = ref('');
-const activeTab = ref('overview');
+const activeTab = ref('screen');
 const nodeName = ref('local');
 const onlineNodes = ref<Cluster.NodeInfo[]>([]);
 const websites = ref<Website.WebsiteRes[]>([]);

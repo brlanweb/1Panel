@@ -374,6 +374,27 @@ func (b *BaseApi) GetWebsiteLogTrend(c *gin.Context) {
 }
 
 // @Tags Website
+// @Summary Load node-wide realtime access map
+// @Accept json
+// @Param request body request.WebsiteLogGeoReq true "request"
+// @Success 200 {object} response.WebsiteLogGeo
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /websites/log/geo [post]
+func (b *BaseApi) GetWebsiteLogGeo(c *gin.Context) {
+	var req request.WebsiteLogGeoReq
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	res, err := websiteService.GetWebsiteLogGeo(req, c.GetHeader("Accept-Language"))
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, res)
+}
+
+// @Tags Website
 // @Summary Operate website log
 // @Accept json
 // @Param request body request.WebsiteLogReq true "request"

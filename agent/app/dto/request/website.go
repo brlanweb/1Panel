@@ -245,6 +245,13 @@ type WebsiteLogTrendReq struct {
 	Range string `json:"range" validate:"omitempty,oneof=today 7d 30d"`
 }
 
+// WebsiteLogGeoReq polls the node-wide realtime access map. After is the
+// last event sequence the client has seen (0 = first call).
+type WebsiteLogGeoReq struct {
+	After int64 `json:"after"`
+	Limit int   `json:"limit" validate:"omitempty,min=1,max=500"`
+}
+
 type WebsiteDefaultUpdate struct {
 	ID uint `json:"id"`
 }

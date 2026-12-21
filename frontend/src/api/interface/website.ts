@@ -166,6 +166,64 @@ export namespace Website {
         range: 'today' | '7d' | '30d';
     }
 
+    export interface WebSiteLogGeoReq {
+        after: number;
+        limit?: number;
+    }
+
+    export interface WebSiteGeoPoint {
+        ip: string;
+        name: string;
+        iso: string;
+        lat: number;
+        lon: number;
+        located: boolean;
+        count: number;
+    }
+
+    export interface WebSiteGeoRank {
+        name: string;
+        iso?: string;
+        count: number;
+        bytes: number;
+        errors: number;
+    }
+
+    export interface WebSiteGeoEvent {
+        seq: number;
+        time: number;
+        ip: string;
+        domain: string;
+        method: string;
+        url: string;
+        status: number;
+        bytes: number;
+        name: string;
+        iso: string;
+        lat: number;
+        lon: number;
+        located: boolean;
+    }
+
+    export interface WebSiteLogGeo {
+        geoReady: boolean;
+        day: string;
+        seq: number;
+        server: WebSiteGeoPoint;
+        total: number;
+        uniqueIps: number;
+        traffic: number;
+        errors: number;
+        sitesTotal: number;
+        sitesLogged: number;
+        hours: number[];
+        domains: WebSiteGeoRank[];
+        regions: WebSiteGeoRank[];
+        countries: WebSiteGeoRank[];
+        points: WebSiteGeoPoint[];
+        events: WebSiteGeoEvent[];
+    }
+
     export interface WebSiteLogTrend {
         enable: boolean;
         labels: string[];

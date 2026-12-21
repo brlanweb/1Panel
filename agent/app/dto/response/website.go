@@ -104,6 +104,63 @@ type WebsiteLogTrend struct {
 	IPs    []int    `json:"ips"`
 }
 
+// WebsiteGeoPoint is a located address: the server, or an aggregated
+// client location (Count = today's requests from it).
+type WebsiteGeoPoint struct {
+	IP      string  `json:"ip"`
+	Name    string  `json:"name"`
+	ISO     string  `json:"iso"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Located bool    `json:"located"`
+	Count   int     `json:"count"`
+}
+
+type WebsiteGeoRank struct {
+	Name   string `json:"name"`
+	ISO    string `json:"iso,omitempty"`
+	Count  int    `json:"count"`
+	Bytes  int64  `json:"bytes"`
+	Errors int    `json:"errors"`
+}
+
+type WebsiteGeoEvent struct {
+	Seq     int64   `json:"seq"`
+	Time    int64   `json:"time"`
+	IP      string  `json:"ip"`
+	Domain  string  `json:"domain"`
+	Method  string  `json:"method"`
+	URL     string  `json:"url"`
+	Status  int     `json:"status"`
+	Bytes   int64   `json:"bytes"`
+	Name    string  `json:"name"`
+	ISO     string  `json:"iso"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Located bool    `json:"located"`
+}
+
+// WebsiteLogGeo is the node-wide realtime access map: today's totals and
+// rankings over every site with access log on, plus the newest requests.
+type WebsiteLogGeo struct {
+	GeoReady    bool              `json:"geoReady"`
+	Day         string            `json:"day"`
+	Seq         int64             `json:"seq"`
+	Server      WebsiteGeoPoint   `json:"server"`
+	Total       int               `json:"total"`
+	UniqueIPs   int               `json:"uniqueIps"`
+	Traffic     int64             `json:"traffic"`
+	Errors      int               `json:"errors"`
+	SitesTotal  int               `json:"sitesTotal"`
+	SitesLogged int               `json:"sitesLogged"`
+	Hours       []int             `json:"hours"`
+	Domains     []WebsiteGeoRank  `json:"domains"`
+	Regions     []WebsiteGeoRank  `json:"regions"`
+	Countries   []WebsiteGeoRank  `json:"countries"`
+	Points      []WebsiteGeoPoint `json:"points"`
+	Events      []WebsiteGeoEvent `json:"events"`
+}
+
 type PHPConfig struct {
 	Params           map[string]string `json:"params"`
 	DisableFunctions []string          `json:"disableFunctions"`

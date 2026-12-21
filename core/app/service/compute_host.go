@@ -64,6 +64,13 @@ type IComputeService interface {
 	PageCallLogs(req dto.ComputeCallLogSearch) dto.ComputeCallLogPage
 	Analytics(req dto.ComputeAnalyticsReq) dto.ComputeAnalytics
 
+	// ai call guard + realtime screen
+	Live() dto.ComputeLive
+	GetGuard() dto.ComputeGuardInfo
+	UpdateGuard(req dto.ComputeGuardConfig) error
+	BanGuard(req dto.ComputeGuardBanReq) error
+	UnbanGuard(req dto.ComputeGuardUnbanReq) error
+
 	// fabric alerts
 	Suggestions() []dto.ComputeSuggestion
 	DismissSuggestion(req dto.ComputeSuggestionOpReq) error

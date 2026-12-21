@@ -113,6 +113,10 @@ func LoadMenus() string {
 				{ID: "34", Disabled: false, Title: "menu.template", IsShow: true, Label: "WebsiteTemplate", Path: "/websites/templates", Sort: 250},
 				{ID: "33", Disabled: false, Title: "menu.runtime", IsShow: true, Label: "PHP", Path: "/websites/runtimes/php", Sort: 300},
 			}},
+		{ID: "125", Disabled: false, Title: "menu.liveScreen", IsShow: true, Label: "LiveScreen-Menu", Path: "/live-screen", Sort: 410,
+			Children: []dto.ShowMenu{
+				{ID: "1251", Disabled: false, Title: "menu.liveScreen", IsShow: true, Label: "LiveScreen", Path: "/live-screen/index", Sort: 10},
+			}},
 		{ID: "5", Disabled: false, Title: "menu.database", IsShow: true, Label: "Database-Menu", Path: "/databases", Sort: 500},
 		{ID: "6", Disabled: false, Title: "menu.container", IsShow: true, Label: "Container-Menu", Path: "/containers", Sort: 600},
 		{ID: "123", Disabled: false, Title: "xpack.vm.vm", IsShow: true, Label: "VirtualMachine", Path: "/vm", Sort: 650},
@@ -193,6 +197,7 @@ func MenuSort() []dto.MenuLabelSort {
 		{Label: "SSL-DNS-RECORD", Sort: 220},
 		{Label: "WebsiteTemplate", Sort: 250},
 		{Label: "PHP", Sort: 300},
+		{Label: "LiveScreen-Menu", Sort: 410},
 		{Label: "Database-Menu", Sort: 500},
 		{Label: "Container-Menu", Sort: 600},
 		{Label: "VirtualMachine", Sort: 650},

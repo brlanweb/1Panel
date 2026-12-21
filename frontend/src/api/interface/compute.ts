@@ -375,6 +375,78 @@ export namespace Compute {
         error: string;
         watchFast?: boolean;
     }
+    export interface GuardConfig {
+        enable: boolean;
+        window: number;
+        maxAuthFail: number;
+        maxRequests: number;
+        maxFailures: number;
+        maxTokens: number;
+        banMinutes: number;
+        whitelist: string[];
+    }
+    export interface GuardBan {
+        kind: 'ip' | 'key';
+        target: string;
+        reason: 'authfail' | 'requests' | 'failures' | 'tokens' | 'manual';
+        hits: number;
+        model: string;
+        consumer: string;
+        clientIp: string;
+        locZh: string;
+        locEn: string;
+        blocked: number;
+        bannedAt: number;
+        expireAt: number;
+    }
+    export interface GuardInfo {
+        config: GuardConfig;
+        bans: GuardBan[];
+        total: number;
+        bannedToday: number;
+        blockedToday: number;
+    }
+    export interface GuardEvent {
+        time: number;
+        consumer: string;
+        model: string;
+        clientIp: string;
+        status: number;
+        success: boolean;
+        authFailed: boolean;
+        tokens: number;
+        latencyMs: number;
+    }
+    export interface LiveRank {
+        name: string;
+        requests: number;
+        failures: number;
+        tokens: number;
+        blocked: boolean;
+    }
+    export interface LiveMinute {
+        time: number;
+        requests: number;
+        failures: number;
+        tokens: number;
+    }
+    export interface Live {
+        routerEnabled: boolean;
+        routerRunning: boolean;
+        requests: number;
+        failures: number;
+        tokens: number;
+        avgLatencyMs: number;
+        avgTtftMs: number;
+        rpm: number;
+        todayRequests: number;
+        todayTokens: number;
+        minutes: LiveMinute[];
+        models: LiveRank[];
+        consumers: LiveRank[];
+        guard: GuardInfo;
+        events: GuardEvent[];
+    }
     export interface Pool {
         id: number;
         name: string;

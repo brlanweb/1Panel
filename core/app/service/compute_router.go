@@ -311,9 +311,21 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	// Clients configured with the bare host call /models, /chat/completions.
 	req.URL.Path = computeNormalizePath(req.URL.Path)
 	r.refresh()
+	clientIP := computeClientIP(req)
+	// AI call guard: a blocked IP is refused before anything else is done.
+	if blocked, reason := computeGuardCheck(clientIP, ""); blocked {
+		computeWriteErr(w, http.StatusForbidden, "blocked", "blocked by ai call guard: "+reason)
+		return
+	}
 	c, ok := r.auth(req)
 	if !ok {
+		computeGuardObserve(dto.ComputeCallLog{Time: time.Now().UnixMilli(), Path: req.URL.Path,
+			Status: http.StatusUnauthorized, ClientIP: clientIP, Error: "invalid api key"}, true)
 		computeWriteErr(w, http.StatusUnauthorized, "invalid_api_key", "invalid api key")
+		return
+	}
+	if blocked, reason := computeGuardCheck("", c.Name); blocked {
+		computeWriteErr(w, http.StatusForbidden, "blocked", "this key is blocked by ai call guard: "+reason)
 		return
 	}
 	if req.Method == http.MethodGet && req.URL.Path == "/v1/models" {
@@ -330,8 +342,10 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	}
 	start := time.Now()
 	if !r.allow(c) {
-		computeCallLogs.add(dto.ComputeCallLog{Time: start.UnixMilli(), Consumer: c.Name, ConsumerID: c.ID, Path: req.URL.Path,
-			Status: http.StatusTooManyRequests, Error: "rate limit exceeded", ClientIP: computeClientIP(req)})
+		rl := dto.ComputeCallLog{Time: start.UnixMilli(), Consumer: c.Name, ConsumerID: c.ID, Path: req.URL.Path,
+			Status: http.StatusTooManyRequests, Error: "rate limit exceeded", ClientIP: clientIP}
+		computeCallLogs.add(rl)
+		computeGuardObserve(rl, false)
 		computeWriteErr(w, http.StatusTooManyRequests, "rate_limit", "rate limit exceeded")
 		return
 	}
@@ -372,10 +386,11 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	call := &computeCall{log: dto.ComputeCallLog{Time: start.UnixMilli(), Consumer: c.Name, ConsumerID: c.ID,
-		Model: head.Model, Path: req.URL.Path, Stream: head.Stream, ClientIP: computeClientIP(req)}}
+		Model: head.Model, Path: req.URL.Path, Stream: head.Stream, ClientIP: clientIP}}
 	defer func() {
 		call.log.LatencyMs = time.Since(start).Milliseconds()
 		computeCallLogs.add(call.log)
+		computeGuardObserve(call.log, false)
 	}()
 	tried := map[uint]bool{}
 	conf := r.liveConf()

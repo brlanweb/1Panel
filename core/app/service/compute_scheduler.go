@@ -58,6 +58,7 @@ func computeSchedulerLoop() {
 	computeBackgroundOnce.Do(func() {
 		go computeUsageFlushLoop()
 		go computeCallLogJanitor()
+		go computeGuardJanitor()
 	})
 	time.Sleep(45 * time.Second)
 	ticker := time.NewTicker(computeSchedTick)

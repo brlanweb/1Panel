@@ -38,7 +38,7 @@
                         <template #header>
                             <div class="guard-card__head">
                                 <span>{{ $t('cluster.guardTitle') }}</span>
-                                <el-switch v-model="form.enable" @change="save" />
+                                <el-switch v-model="form.enable" :loading="saving" :before-change="beforeToggle" />
                             </div>
                         </template>
                         <p class="guard-desc">{{ $t('cluster.guardDesc') }}</p>
@@ -69,7 +69,7 @@
                                 <el-input v-model="keywordsText" type="textarea" :rows="3" />
                                 <div class="guard-help">{{ $t('cluster.guardKeywordsHelp') }}</div>
                             </el-form-item>
-                            <el-button type="primary" :loading="saving" @click="save">
+                            <el-button type="primary" :loading="saving" @click="save()">
                                 {{ $t('cluster.guardSave') }}
                             </el-button>
                         </el-form>
@@ -193,10 +193,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
-import { MsgSuccess } from '@/utils/message';
+import { MsgError, MsgSuccess } from '@/utils/message';
 import { Website } from '@/api/interface/website';
 import { banWebsiteGuard, getWebsiteGuard, unbanWebsiteGuard, updateWebsiteGuard } from '@/api/modules/website';
 
@@ -288,6 +288,15 @@ const fillForm = (cfg: Website.GuardConfig) => {
     keywordsText.value = (cfg.keywords || []).join('\n');
 };
 
+// The form shows what the server has saved. It is filled on the first load
+// for a node (whatever triggered it) and after every save; periodic
+// refreshes only touch the form while the user has no unsaved edits.
+// Before this, the first open of the tab counted as a "silent" refresh, so
+// the switch kept its default "off" and pressing Save wrote enable=false.
+let formNode = '';
+let dirty = false;
+watch([form, whitelistText, keywordsText], () => (dirty = true), { deep: true });
+
 let seq = 0;
 const load = async (silent = false) => {
     const mySeq = ++seq;
@@ -297,7 +306,13 @@ const load = async (silent = false) => {
         if (mySeq !== seq) return;
         unsupported.value = false;
         info.value = res.data;
-        if (!silent) fillForm(res.data.config);
+        if (!silent || formNode !== props.node || !dirty) {
+            fillForm(res.data.config);
+            formNode = props.node;
+            // fillForm itself triggers the watcher above.
+            await nextTick();
+            dirty = false;
+        }
     } catch (e: any) {
         if (mySeq !== seq) return;
         // Older agents answer 404 for the new route.
@@ -307,21 +322,38 @@ const load = async (silent = false) => {
     }
 };
 
-const save = async () => {
+const save = async (override?: Partial<Website.GuardConfig>) => {
+    // Never save a form that was not loaded from this node: it would write
+    // the defaults (enable=false) over the real rule.
+    if (formNode !== props.node) {
+        await load();
+        return false;
+    }
     saving.value = true;
     try {
         await updateWebsiteGuard(
-            { ...form, whitelist: lines(whitelistText.value), keywords: lines(keywordsText.value) },
+            {
+                ...form,
+                ...(override || {}),
+                whitelist: lines(whitelistText.value),
+                keywords: lines(keywordsText.value),
+            },
             props.node,
         );
         MsgSuccess(t('commons.msg.operationSuccess'));
+        dirty = false;
         await load();
-    } catch {
-        form.enable = info.value.config.enable;
+        return true;
+    } catch (e: any) {
+        if (e?.message) MsgError(e.message);
+        return false;
     } finally {
         saving.value = false;
     }
 };
+
+// The switch flips only after the server accepted the change.
+const beforeToggle = () => save({ enable: !form.enable });
 
 const unban = (ips: string[]) => {
     if (!ips.length) return;
@@ -360,7 +392,10 @@ watch(
         stopTimer();
         if (!active) return;
         const nodeChanged = !prev || prev[1] !== props.node;
-        load(!nodeChanged && prev !== undefined);
+        if (nodeChanged) formNode = '';
+        // Silent when the form already belongs to this node; load() fills
+        // the form anyway on the first open.
+        load(formNode === props.node);
         timer = setInterval(() => !document.hidden && load(true), 10000);
     },
     { immediate: true },

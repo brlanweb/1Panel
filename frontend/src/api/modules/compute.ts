@@ -73,3 +73,17 @@ export const searchComputeCallLogs = (req: Compute.CallLogSearch) =>
     post<{ total: number; items: Compute.CallLog[] }>(`/core/compute/logs/search`, req);
 export const loadComputeAnalytics = (req: { start: number; end: number; model?: string; consumer?: string }) =>
     post<Compute.Analytics>(`/core/compute/analytics`, req);
+
+// AI call guard + realtime screen. live is polled: errors stay on the page.
+export const getComputeLive = () =>
+    http.get<Compute.Live>(`/core/compute/live`, undefined, {
+        ...local,
+        timeout: 15000,
+        errorMessageMode: 'manual',
+    } as any);
+export const getComputeGuard = () => get<Compute.GuardInfo>(`/core/compute/guard`);
+export const updateComputeGuard = (req: Compute.GuardConfig) => post<any>(`/core/compute/guard/update`, req);
+export const banComputeGuard = (req: { kind: 'ip' | 'key'; targets: string[]; minutes: number }) =>
+    post<any>(`/core/compute/guard/ban`, req);
+export const unbanComputeGuard = (targets: { kind: 'ip' | 'key'; target: string }[]) =>
+    post<any>(`/core/compute/guard/unban`, { targets });

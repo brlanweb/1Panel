@@ -110,5 +110,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.ReassignMemoMenuID,
 		migrations.AddNetworkMenu,
 		migrations.AddDnsRecordMenu,
+		migrations.AddLiveScreenMenu,
 	}
 }

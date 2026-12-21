@@ -47,6 +47,24 @@ export const getWebsiteLogGeo = (req: Website.WebSiteLogGeoReq, node?: string) =
     return http.postWithConfig<Website.WebSiteLogGeo>(`/websites/log/geo`, req, config);
 };
 
+const nodeHeaders = (node?: string) => (node ? { CurrentNode: node } : undefined);
+
+export const getWebsiteGuard = (node?: string) => {
+    return http.get<Website.GuardInfo>(`/websites/guard`, undefined, { headers: nodeHeaders(node) });
+};
+
+export const updateWebsiteGuard = (req: Website.GuardConfig, node?: string) => {
+    return http.post(`/websites/guard/update`, req, undefined, nodeHeaders(node));
+};
+
+export const banWebsiteGuard = (req: { ips: string[]; minutes: number }, node?: string) => {
+    return http.post(`/websites/guard/ban`, req, undefined, nodeHeaders(node));
+};
+
+export const unbanWebsiteGuard = (req: { ips: string[] }, node?: string) => {
+    return http.post(`/websites/guard/unban`, req, undefined, nodeHeaders(node));
+};
+
 export const getWebsiteLogTrend = (req: Website.WebSiteLogTrendReq, node?: string) => {
     return http.post<Website.WebSiteLogTrend>(
         `/websites/log/trend`,

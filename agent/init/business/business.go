@@ -19,6 +19,7 @@ func Init() {
 	go syncTask()
 	go initAcmeAccount()
 	go checkDockerCompose()
+	go service.StartWebsiteGuard()
 }
 
 func syncApp() {

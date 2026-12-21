@@ -92,6 +92,10 @@ type IWebsiteService interface {
 	GetWebsiteLog(req request.WebsiteLogSearchReq) (*response.WebsiteLog, error)
 	GetWebsiteLogTrend(req request.WebsiteLogTrendReq) (*response.WebsiteLogTrend, error)
 	GetWebsiteLogGeo(req request.WebsiteLogGeoReq, lang string) (*response.WebsiteLogGeo, error)
+	GetWebsiteGuard() (dto.WebsiteGuardInfo, error)
+	UpdateWebsiteGuard(req dto.WebsiteGuardConfig) error
+	BanWebsiteGuard(req dto.WebsiteGuardBanReq) error
+	UnbanWebsiteGuard(req dto.WebsiteGuardUnbanReq) error
 	OpWebsiteLog(req request.WebsiteLogReq) error
 	UpdateStream(req request.StreamUpdate) error
 

@@ -287,10 +287,13 @@ func (s *websiteGeoState) ingest(line, domain, day string) {
 		return
 	}
 	t = t.In(time.Local)
+	status, _ := strconv.Atoi(m[5])
+	// Scanner-ban rule (website_guard.go) sees every line, including the
+	// last minutes of yesterday right after midnight.
+	websiteGuard.observe(m[1], domain, m[3], m[4], status, t, func() *geoLoc { return s.locate(m[1]) })
 	if t.Format("2006-01-02") != day {
 		return
 	}
-	status, _ := strconv.Atoi(m[5])
 	var size int64
 	if m[6] != "-" {
 		size, _ = strconv.ParseInt(m[6], 10, 64)

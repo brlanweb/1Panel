@@ -66,6 +66,9 @@
                     <el-tab-pane :label="$t('cluster.monitorScreen')" name="screen">
                         <LiveScreen :node="nodeName" :node-label="nodeLabel" :active="activeTab === 'screen'" />
                     </el-tab-pane>
+                    <el-tab-pane :label="$t('cluster.monitorGuard')" name="guard">
+                        <Guard :node="nodeName" :active="activeTab === 'guard'" />
+                    </el-tab-pane>
                     <el-tab-pane :label="$t('cluster.monitorOverview')" name="overview">
                         <el-row :gutter="12" class="mb-4">
                             <el-col :span="6" v-for="stat in todayStats" :key="stat.label">
@@ -358,6 +361,7 @@ import { MsgError, MsgSuccess } from '@/utils/message';
 import { ElMessageBox } from 'element-plus';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import LiveScreen from './live-screen.vue';
+import Guard from './guard.vue';
 
 const { globalStore } = useGlobalStore();
 const masterAlias = globalStore.getMasterAlias();

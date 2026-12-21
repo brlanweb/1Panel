@@ -166,6 +166,41 @@ export namespace Website {
         range: 'today' | '7d' | '30d';
     }
 
+    export interface GuardConfig {
+        enable: boolean;
+        window: number;
+        maxProbe: number;
+        maxAttack: number;
+        maxNotFound: number;
+        maxRequests: number;
+        banMinutes: number;
+        whitelist: string[];
+        keywords: string[];
+    }
+
+    export interface GuardBan {
+        ip: string;
+        reason: 'probe' | 'attack' | 'notfound' | 'flood' | 'manual';
+        domain: string;
+        hits: number;
+        samples: string[];
+        locZh: string;
+        locEn: string;
+        bannedAt: number;
+        expireAt: number;
+    }
+
+    export interface GuardInfo {
+        config: GuardConfig;
+        bans: GuardBan[];
+        total: number;
+        bannedToday: number;
+        blockedToday: number;
+        sitesLogged: number;
+        applyError: string;
+        appliedAt: number;
+    }
+
     export interface WebSiteLogGeoReq {
         after: number;
         limit?: number;

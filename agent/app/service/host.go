@@ -29,6 +29,7 @@ type IHostService interface {
 
 	PreparePasswordless(req *dto.HostOperate) error
 	EncryptHost(itemVal string) (string, error)
+	EncryptSudoPassword(user, itemVal string) (string, error)
 }
 
 func NewIHostService() IHostService {

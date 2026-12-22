@@ -152,6 +152,9 @@ var WebUrlMap = map[string]struct{}{
 
 	"/terminal": {},
 
+	"/live-screen":       {},
+	"/live-screen/index": {},
+
 	"/logs":           {},
 	"/logs/operation": {},
 	"/logs/host":      {},
@@ -183,6 +186,7 @@ var WebUrlMap = map[string]struct{}{
 	"/websites":                  {},
 	"/websites/templates":        {},
 	"/websites/ssl":              {},
+	"/websites/dns-record":       {},
 	"/websites/ssl/ca":           {},
 	"/websites/ssl/acme-account": {},
 	"/websites/ssl/dns-account":  {},
@@ -276,6 +280,7 @@ var WebUrlMap = map[string]struct{}{
 
 var DynamicRoutes = []string{
 	`^/ai/benchmark/[0-9]+$`,
+	`^/ai/model-services/pools/(cluster|router|[0-9]+)$`,
 	`^/containers/composeDetail/[^/]+$`,
 	`^/databases/mysql/setting/[^/]+/[^/]+$`,
 	`^/databases/postgresql/setting/[^/]+/[^/]+$`,

@@ -62,14 +62,6 @@
                     </el-text>
                 </el-card>
 
-                <el-alert class="mb-4" type="info" :closable="false" show-icon>
-                    <template #title>
-                        {{ $t('liveScreen.movedHint') }}
-                        <el-link type="primary" class="ml-2" @click="router.push('/live-screen/index')">
-                            {{ $t('liveScreen.openScreen') }}
-                        </el-link>
-                    </template>
-                </el-alert>
                 <el-tabs v-model="activeTab">
                     <el-tab-pane :label="$t('cluster.monitorOverview')" name="overview">
                         <el-row :gutter="12" class="mb-4">
@@ -345,14 +337,6 @@
                             <el-alert type="info" :closable="false" :title="$t('cluster.monitorSettingsNote')" />
                         </el-card>
                     </el-tab-pane>
-
-                    <el-tab-pane :label="$t('liveScreen.tabWebGuard')" name="webGuard" lazy>
-                        <WebGuard :node="nodeName" :active="activeTab === 'webGuard'" />
-                    </el-tab-pane>
-                    <el-tab-pane :label="$t('liveScreen.tabAiGuard')" name="aiGuard" lazy>
-                        <el-alert class="mb-4" type="info" :closable="false" :title="$t('liveScreen.aiMasterOnly')" />
-                        <AiGuard :active="activeTab === 'aiGuard'" />
-                    </el-tab-pane>
                 </el-tabs>
             </template>
         </LayoutContent>
@@ -370,17 +354,7 @@ import { Cluster } from '@/api/interface/cluster';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { ElMessageBox } from 'element-plus';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { useRoute, useRouter } from 'vue-router';
-import WebGuard from './guard.vue';
-import AiGuard from '@/views/live-screen/ai-guard.vue';
 
-const router = useRouter();
-const route = useRoute();
-const MONITOR_TABS = ['overview', 'visits', 'trends', 'reqlog', 'sites', 'settings', 'webGuard', 'aiGuard'];
-const tabFromQuery = () => {
-    const q = String(route.query.tab || '');
-    return MONITOR_TABS.includes(q) ? q : '';
-};
 const { globalStore } = useGlobalStore();
 const masterAlias = globalStore.getMasterAlias();
 
@@ -516,16 +490,7 @@ const sitesLoading = ref(false);
 // error). Shown as an alert; distinct from "log not enabled" (banner) and
 // from "enabled but no rows yet" (empty state).
 const loadError = ref('');
-const activeTab = ref(tabFromQuery() || 'overview');
-// Links from the realtime screen open a protection tab directly (the page is
-// kept alive, so the query is followed on later visits too).
-watch(
-    () => route.query.tab,
-    () => {
-        const q = tabFromQuery();
-        if (q && route.path === '/cluster/monitor') activeTab.value = q;
-    },
-);
+const activeTab = ref('overview');
 const nodeName = ref('local');
 const onlineNodes = ref<Cluster.NodeInfo[]>([]);
 const websites = ref<Website.WebsiteRes[]>([]);

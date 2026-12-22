@@ -1,48 +1,23 @@
 <template>
-    <div ref="rootRef" class="ai" :class="{ 'is-fs': isFullscreen }">
-        <div class="ai-bg" />
-        <header class="ai-head">
-            <div>
-                <div class="ai-title">
-                    <span class="ai-title__mark" />
-                    {{ $t('liveScreen.aiTitle') }}
-                </div>
-                <div class="ai-sub">{{ $t('liveScreen.aiSubtitle') }}</div>
-            </div>
-            <div class="ai-head__right">
-                <span class="ai-guard__state" :class="data.guard.config.enable ? 'is-on' : 'is-off'">
-                    {{ $t('liveScreen.aiGuard') }}:
-                    {{ data.guard.config.enable ? $t('cluster.screenGuardOn') : $t('cluster.screenGuardOff') }}
-                </span>
-                <span class="ai-live" :class="{ 'is-off': !data.routerRunning || !!errorMsg }">
-                    <i />
-                    {{ data.routerRunning ? $t('cluster.screenLive') : $t('liveScreen.routerOff') }}
-                </span>
-                <span class="ai-clock">{{ clock }}</span>
-                <button class="ai-btn" type="button" @click="toggleFullscreen">
-                    {{ isFullscreen ? $t('cluster.screenExitFullscreen') : $t('cluster.screenFullscreen') }}
-                </button>
-            </div>
-        </header>
+    <div class="ls-body">
+        <div v-if="notice" class="ls-notice" :class="{ 'is-error': !!errorMsg }">{{ notice }}</div>
 
-        <div v-if="notice" class="ai-notice" :class="{ 'is-error': !!errorMsg }">{{ notice }}</div>
-
-        <section class="ai-kpis">
-            <div v-for="k in kpis" :key="k.key" class="ai-kpi" :style="{ '--c': k.color }">
-                <div class="ai-kpi__label">{{ k.label }}</div>
-                <div class="ai-kpi__value">
+        <section class="ls-kpis">
+            <div v-for="k in kpis" :key="k.key" class="ls-kpi" :style="{ '--c': k.color }">
+                <div class="ls-kpi__label">{{ k.label }}</div>
+                <div class="ls-kpi__value">
                     {{ k.value }}
                     <small v-if="k.unit">{{ k.unit }}</small>
                 </div>
-                <div v-if="k.sub" class="ai-kpi__sub">{{ k.sub }}</div>
-                <i class="ai-kpi__glow" />
+                <div v-if="k.sub" class="ls-kpi__sub">{{ k.sub }}</div>
+                <i class="ls-kpi__glow" />
             </div>
         </section>
 
-        <section class="ai-grid">
-            <aside class="ai-col">
-                <div class="ai-panel ai-panel--grow">
-                    <div class="ai-panel__title">{{ $t('liveScreen.sourceRegions') }}</div>
+        <section class="ls-grid ai-grid">
+            <aside class="ls-col">
+                <div class="ls-panel ls-panel--grow">
+                    <div class="ls-panel__title">{{ $t('liveScreen.sourceRegions') }}</div>
                     <ul v-if="data.regions.length" class="rk-list">
                         <li v-for="(r, i) in data.regions" :key="r.iso" class="rk">
                             <span class="rk__no" :class="'rk__no--' + Math.min(i + 1, 4)">{{ i + 1 }}</span>
@@ -60,10 +35,10 @@
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="ai-empty">{{ $t('liveScreen.noCalls') }}</div>
+                    <div v-else class="ls-empty">{{ $t('liveScreen.noCalls') }}</div>
                 </div>
-                <div class="ai-panel ai-panel--grow">
-                    <div class="ai-panel__title">{{ $t('liveScreen.modelRank') }}</div>
+                <div class="ls-panel ls-panel--grow">
+                    <div class="ls-panel__title">{{ $t('liveScreen.modelRank') }}</div>
                     <ul v-if="data.models.length" class="rk-list">
                         <li v-for="(r, i) in data.models" :key="r.name" class="rk">
                             <span class="rk__no" :class="'rk__no--' + Math.min(i + 1, 4)">{{ i + 1 }}</span>
@@ -84,10 +59,10 @@
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="ai-empty">{{ $t('liveScreen.noCalls') }}</div>
+                    <div v-else class="ls-empty">{{ $t('liveScreen.noCalls') }}</div>
                 </div>
-                <div class="ai-panel ai-panel--grow">
-                    <div class="ai-panel__title">{{ $t('liveScreen.consumerRank') }}</div>
+                <div class="ls-panel ls-panel--grow">
+                    <div class="ls-panel__title">{{ $t('liveScreen.consumerRank') }}</div>
                     <ul v-if="data.consumers.length" class="rk-list">
                         <li
                             v-for="(r, i) in data.consumers"
@@ -113,34 +88,24 @@
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="ai-empty">{{ $t('liveScreen.noCalls') }}</div>
+                    <div v-else class="ls-empty">{{ $t('liveScreen.noCalls') }}</div>
                 </div>
             </aside>
 
-            <main class="ai-center">
-                <div class="ai-panel ai-panel--map">
-                    <div class="ai-panel__title">
-                        {{ $t('liveScreen.sourceMap') }}
-                        <span class="ai-legend">
-                            <i class="dot dot--srv" />
-                            {{ $t('liveScreen.aiServer') }}
-                            <i class="dot dot--src" />
-                            {{ $t('liveScreen.legendSource') }}
-                            <i class="dot dot--fail" />
-                            {{ $t('liveScreen.legendAbnormal') }}
-                            <i class="dot dot--ok" />
-                            {{ $t('liveScreen.legendOk') }}
-                        </span>
-                    </div>
-                    <div ref="mapRef" class="ai-map" />
-                    <div v-if="data.server.ip" class="ai-srv">
-                        <span>{{ $t('liveScreen.aiServer') }}</span>
-                        <b>{{ data.server.ip }}</b>
-                        <em v-if="serverLoc">{{ serverLoc }}</em>
-                    </div>
-                </div>
-                <div class="ai-panel ai-panel--chart">
-                    <div class="ai-panel__title">
+            <main class="ls-col">
+                <GeoMap
+                    ref="mapRef"
+                    class="ai-map"
+                    :server="mapServer"
+                    :countries="countries"
+                    :points="points"
+                    :bans="abnormal"
+                    :server-label="$t('liveScreen.aiServer')"
+                    :client-label="$t('liveScreen.legendSource')"
+                    :ban-label="$t('liveScreen.legendAbnormal')"
+                />
+                <div class="ls-panel ai-chart">
+                    <div class="ls-panel__title">
                         {{ $t('liveScreen.trend60') }}
                         <span class="ai-legend">
                             <i class="dot dot--req" />
@@ -155,9 +120,9 @@
                 </div>
             </main>
 
-            <aside class="ai-col">
-                <div class="ai-panel ai-panel--sources">
-                    <div class="ai-panel__title">
+            <aside class="ls-col">
+                <div class="ls-panel ai-sources">
+                    <div class="ls-panel__title">
                         {{ $t('liveScreen.sourceList') }}
                         <span class="ai-count">{{ shownSources.length }} / {{ data.sourceTotal }}</span>
                         <label class="ai-only">
@@ -215,14 +180,14 @@
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="ai-empty">
+                    <div v-else class="ls-empty">
                         {{ onlyAbnormal ? $t('liveScreen.noAbnormal') : $t('liveScreen.noCalls') }}
                     </div>
                 </div>
-                <div class="ai-panel ai-panel--feed">
-                    <div class="ai-panel__title">
+                <div class="ls-panel ls-panel--grow">
+                    <div class="ls-panel__title">
                         {{ $t('liveScreen.callFeed') }}
-                        <span class="ai-qps">{{ data.rpm.toFixed(1) }} RPM</span>
+                        <span class="ls-qps">{{ data.rpm.toFixed(1) }} RPM</span>
                     </div>
                     <ul v-if="data.events.length" class="feed">
                         <li
@@ -247,7 +212,7 @@
                             </div>
                         </li>
                     </ul>
-                    <div v-else class="ai-empty">{{ $t('cluster.screenWaiting') }}</div>
+                    <div v-else class="ls-empty">{{ $t('cluster.screenWaiting') }}</div>
                 </div>
             </aside>
         </section>
@@ -259,67 +224,22 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMoun
 import type { EChartsType } from 'echarts/core';
 import { ElMessageBox } from 'element-plus';
 import echarts from '@/utils/echarts';
-import worldJson from '@/assets/json/geo/world.json';
 import { banComputeGuard, getComputeLive } from '@/api/modules/compute';
 import { Compute } from '@/api/interface/compute';
 import { MsgSuccess } from '@/utils/message';
-import i18n from '@/lang';
+import GeoMap from './geo-map.vue';
+import { COLOR, barPct, clockOf, fmtCompact, fmtInt, isZh, pad, sinceText, t, tooltipBase, visible } from './utils';
 
 defineOptions({ name: 'AiLiveScreen' });
 const props = defineProps({ active: { type: Boolean, default: true } });
+const emit = defineEmits<{ online: [value: boolean] }>();
 
 const POLL_MS = 3000;
-const MAX_FLIGHTS = 40;
-const COLOR = {
-    req: '#38bdf8',
-    fail: '#fb7185',
-    tok: '#a78bfa',
-    ok: '#34d399',
-    amber: '#fbbf24',
-    src: '#c084fc',
-    ban: '#f43f5e',
-};
-const MAP_NAME = 'ai-source-world';
 
-type Feature = { properties: { name: string; zh: string; iso: string } };
-const features = (worldJson as unknown as { features: Feature[] }).features;
-const isoToFeature = new Map(features.map((f) => [f.properties.iso, f.properties.name]));
-const featureZh = new Map(features.map((f) => [f.properties.name, f.properties.zh]));
-// The bundled map draws these inside the China feature.
-['TW', 'HK', 'MO'].forEach((iso) => isoToFeature.set(iso, isoToFeature.get('CN') || 'China'));
-if (!echarts.getMap(MAP_NAME)) {
-    echarts.registerMap(MAP_NAME, worldJson as any);
-}
-
-const t = (k: string, args?: unknown[]) => (args ? i18n.global.t(k, args as any) : i18n.global.t(k));
-const isZh = computed(() => String(i18n.global.locale.value || '').startsWith('zh'));
-const fmtInt = (n: number) => Math.round(n || 0).toLocaleString();
-const fmtCompact = (n: number) =>
-    new Intl.NumberFormat(isZh.value ? 'zh-CN' : 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(
-        n || 0,
-    );
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`);
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '0%');
-const barPct = (v: number, max: number) => `${max ? Math.max(3, (v / max) * 100) : 0}%`;
-const pad = (n: number) => String(n).padStart(2, '0');
-const escapeHtml = (s: string) =>
-    String(s ?? '').replace(
-        /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-    );
-const clockOf = (ms: number) => {
-    const d = new Date(ms);
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-};
 const statusClass = (e: Compute.GuardEvent) =>
     e.authFailed || (e.status >= 400 && e.status < 500) ? 's4' : !e.success || e.status >= 500 ? 's5' : 's2';
-const sinceText = (sec: number) => {
-    const d = Math.max(0, Math.floor(Date.now() / 1000 - sec));
-    if (d < 60) return t('cluster.screenAgoSec', [d]);
-    if (d < 3600) return t('cluster.screenAgoMin', [Math.floor(d / 60)]);
-    if (d < 86400) return t('cluster.screenAgoHour', [Math.floor(d / 3600)]);
-    return t('cluster.screenAgoDay', [Math.floor(d / 86400)]);
-};
 const locOf = (s: { locZh?: string; locEn?: string }) => (isZh.value ? s.locZh : s.locEn) || '';
 const regionName = (r: Compute.LiveRegion) => {
     if (r.iso === 'LAN') return t('liveScreen.lan');
@@ -365,27 +285,21 @@ const emptyLive = (): Compute.Live => ({
     geoReady: true,
 });
 
-const rootRef = ref<HTMLElement>();
+const mapRef = ref<InstanceType<typeof GeoMap>>();
 const trendRef = ref<HTMLElement>();
-const mapRef = ref<HTMLElement>();
 const data = ref<Compute.Live>(emptyLive());
 const loaded = ref(false);
 const errorMsg = ref('');
-const isFullscreen = ref(false);
 const onlyAbnormal = ref(false);
 const banning = ref('');
-const clock = ref(clockOf(Date.now()));
 let chart: EChartsType | undefined;
-let mapChart: EChartsType | undefined;
 let pollTimer: number | undefined;
-let clockTimer: number | undefined;
 let resizeObserver: ResizeObserver | undefined;
 let inflight = false;
 let lastEventTime = 0;
 
 const abnormalCount = computed(() => data.value.sources.filter(isAbnormal).length);
 const shownSources = computed(() => (onlyAbnormal.value ? data.value.sources.filter(isAbnormal) : data.value.sources));
-const serverLoc = computed(() => locOf(data.value.server));
 
 const kpis = computed(() => {
     const d = data.value;
@@ -404,7 +318,7 @@ const kpis = computed(() => {
             value: d.rpm.toFixed(1),
             unit: 'RPM',
             sub: `${t('liveScreen.hourCalls')} ${fmtInt(d.requests)}`,
-            color: COLOR.amber,
+            color: COLOR.server,
         },
         {
             key: 'src',
@@ -412,14 +326,14 @@ const kpis = computed(() => {
             value: fmtInt(d.sourceTotal),
             unit: 'IP',
             sub: t('liveScreen.regionsN', [d.regions.length]),
-            color: COLOR.src,
+            color: COLOR.client,
         },
         {
             key: 'abn',
             label: t('liveScreen.abnormalSources'),
             value: fmtInt(abnormalCount.value),
             unit: '',
-            sub: t('liveScreen.abnormalHint'),
+            sub: '',
             color: COLOR.ban,
         },
         {
@@ -428,7 +342,7 @@ const kpis = computed(() => {
             value: d.requests ? ((d.failures / d.requests) * 100).toFixed(2) : '0.00',
             unit: '%',
             sub: d.avgLatencyMs ? `${t('liveScreen.latency')} ${fmtMs(d.avgLatencyMs)}` : '',
-            color: COLOR.fail,
+            color: COLOR.err,
         },
         {
             key: 'guard',
@@ -436,7 +350,7 @@ const kpis = computed(() => {
             value: fmtInt(d.guard.total),
             unit: '',
             sub: t('liveScreen.refusedN', [fmtCompact(d.guard.blockedToday)]),
-            color: '#f43f5e',
+            color: COLOR.ban,
         },
     ];
 });
@@ -445,194 +359,30 @@ const notice = computed(() => {
     if (errorMsg.value) return errorMsg.value;
     if (!loaded.value) return '';
     if (!data.value.routerEnabled) return t('liveScreen.routerDisabledHint');
+    if (!data.value.routerRunning) return t('liveScreen.routerOff');
     if (!data.value.geoReady) return t('cluster.screenNoGeo');
     return '';
 });
 
-const visible = (el?: HTMLElement) => !!el && el.clientWidth > 0 && el.clientHeight > 0;
-
-const tooltipBase = {
-    backgroundColor: 'rgba(6, 18, 36, 0.94)',
-    borderColor: 'rgba(167, 139, 250, 0.35)',
-    borderWidth: 1,
-    padding: [8, 12],
-    textStyle: { color: '#e2e8f0', fontSize: 12 },
-    extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,.45); border-radius: 8px;',
-};
-
-// ---------- source map ----------
-const mapTooltip = (p: any) => {
-    if (p.seriesId === 'heat') {
-        const name = isZh.value ? featureZh.get(p.name) || p.name : p.name;
-        const v = Number.isFinite(p.value) ? p.value : 0;
-        return `<b>${escapeHtml(name)}</b><br/>${fmtInt(v)} ${t('cluster.screenTimes')}`;
-    }
-    if (p.seriesId === 'sources' || p.seriesId === 'abnormal') {
-        const s = p.data?.src as Compute.LiveSource | undefined;
-        if (!s) return '';
-        const flags = [s.banned ? t('liveScreen.blocked') : '', ...s.flags.map((f) => t('liveScreen.flag_' + f))]
-            .filter(Boolean)
-            .join(' / ');
-        return (
-            `<b>${escapeHtml(s.ip)}</b> ${escapeHtml(locOf(s))}<br/>` +
-            `${fmtInt(s.requests)} ${t('cluster.screenTimes')}` +
-            (s.failures ? ` · ${t('liveScreen.failures')} ${fmtInt(s.failures)}` : '') +
-            (s.authFail ? ` · ${t('liveScreen.authFail')} ${fmtInt(s.authFail)}` : '') +
-            (s.keys.length ? `<br/>Key: ${escapeHtml(s.keys.join(', '))}` : '') +
-            (flags ? `<br/><b style="color:${COLOR.ban}">${escapeHtml(flags)}</b>` : '')
-        );
-    }
-    if (p.seriesId === 'server') {
-        const s = data.value.server;
-        return `<b>${t('liveScreen.aiServer')}</b><br/>${escapeHtml(s.ip)}<br/>${escapeHtml(locOf(s))}`;
-    }
-    return '';
-};
-
-const initMap = () => {
-    if (!mapRef.value || mapChart || !visible(mapRef.value)) return;
-    mapChart = echarts.init(mapRef.value, undefined, { renderer: 'canvas' });
-    mapChart.setOption({
-        backgroundColor: 'transparent',
-        tooltip: { trigger: 'item', confine: true, ...tooltipBase, formatter: mapTooltip },
-        visualMap: {
-            show: false,
-            seriesIndex: 0,
-            min: 0,
-            max: 1,
-            inRange: { color: ['#1a1440', '#2e1f6b', '#4c2a99', '#7c3aed', '#c4b5fd'] },
-        },
-        geo: {
-            map: MAP_NAME,
-            roam: true,
-            scaleLimit: { min: 1, max: 8 },
-            top: '4%',
-            bottom: '4%',
-            left: '2%',
-            right: '2%',
-            selectedMode: false,
-            label: { show: false },
-            itemStyle: {
-                areaColor: '#100c2a',
-                borderColor: 'rgba(196, 181, 253, 0.3)',
-                borderWidth: 0.6,
-                shadowColor: 'rgba(124, 58, 237, 0.35)',
-                shadowBlur: 8,
-            },
-            emphasis: {
-                label: { show: false },
-                itemStyle: { areaColor: '#3b2a7a', borderColor: 'rgba(221, 214, 254, 0.8)', borderWidth: 1 },
-            },
-        },
-        series: [
-            { id: 'heat', type: 'map', geoIndex: 0, data: [] },
-            {
-                id: 'links',
-                type: 'lines',
-                coordinateSystem: 'geo',
-                zlevel: 1,
-                silent: true,
-                animation: false,
-                lineStyle: { color: 'rgba(196, 181, 253, 0.12)', width: 0.7, curveness: 0.28 },
-                data: [],
-            },
-            {
-                id: 'sources',
-                type: 'scatter',
-                coordinateSystem: 'geo',
-                zlevel: 1,
-                symbolSize: (v: number[]) => srcSize(v[2]),
-                itemStyle: { color: COLOR.src, opacity: 0.9, shadowBlur: 10, shadowColor: 'rgba(192,132,252,.8)' },
-                data: [],
-            },
-            {
-                // Abnormal or blocked sources pulse in red.
-                id: 'abnormal',
-                type: 'effectScatter',
-                coordinateSystem: 'geo',
-                zlevel: 3,
-                symbolSize: (v: number[]) => srcSize(v[2]) + 2,
-                rippleEffect: { brushType: 'stroke', scale: 3.5, period: 2.6, number: 2, color: COLOR.ban },
-                itemStyle: { color: COLOR.ban, shadowBlur: 12, shadowColor: 'rgba(244, 63, 94, 0.9)' },
-                data: [],
-            },
-            {
-                // New calls since the last poll fly to the router host.
-                id: 'fly',
-                type: 'lines',
-                coordinateSystem: 'geo',
-                zlevel: 2,
-                silent: true,
-                effect: { show: true, loop: false, period: 1.6, trailLength: 0.55, symbol: 'circle', symbolSize: 5 },
-                lineStyle: { width: 1, opacity: 0.25, curveness: 0.28 },
-                data: [],
-            },
-            {
-                id: 'server',
-                type: 'effectScatter',
-                coordinateSystem: 'geo',
-                zlevel: 3,
-                symbolSize: 14,
-                rippleEffect: { brushType: 'stroke', scale: 5, period: 2.4, number: 3 },
-                itemStyle: { color: COLOR.amber, shadowBlur: 20, shadowColor: 'rgba(251, 191, 36, 0.9)' },
-                label: {
-                    show: true,
-                    position: 'right',
-                    distance: 10,
-                    color: COLOR.amber,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textShadowColor: 'rgba(0,0,0,.8)',
-                    textShadowBlur: 4,
-                    formatter: () => t('liveScreen.aiServer'),
-                },
-                data: [],
-            },
-        ],
-    });
-};
-
-let maxSrc = 1;
-const srcSize = (count: number) => 5 + Math.sqrt((count || 0) / maxSrc) * 12;
-
-const renderMap = (fresh: Compute.GuardEvent[]) => {
-    initMap();
-    if (!mapChart) return;
-    const d = data.value;
-    const heat = new Map<string, number>();
-    for (const r of d.regions) {
-        const name = isoToFeature.get(r.iso || '');
-        if (name) heat.set(name, (heat.get(name) || 0) + r.requests);
-    }
-    const located = d.sources.filter((s) => s.located);
-    maxSrc = Math.max(1, ...located.map((s) => s.requests));
-    const srv = d.server.located ? [d.server.lon, d.server.lat] : undefined;
-    const point = (s: Compute.LiveSource) => ({ name: s.ip, value: [s.lon, s.lat, s.requests], src: s });
-    const flights = srv
-        ? fresh
-              .filter((e) => e.located)
-              .slice(0, MAX_FLIGHTS)
-              .map((e) => ({
-                  coords: [[e.lon, e.lat], srv],
-                  lineStyle: { color: e.success ? COLOR.ok : e.authFailed ? COLOR.amber : COLOR.fail },
-                  effect: { color: e.success ? COLOR.ok : e.authFailed ? COLOR.amber : COLOR.fail },
-              }))
-        : [];
-    mapChart.setOption({
-        visualMap: { max: Math.max(1, ...heat.values()) },
-        series: [
-            { id: 'heat', data: [...heat.entries()].map(([name, value]) => ({ name, value })) },
-            {
-                id: 'links',
-                data: srv ? located.slice(0, 40).map((s) => ({ coords: [[s.lon, s.lat], srv] })) : [],
-            },
-            { id: 'sources', data: located.filter((s) => !isAbnormal(s)).map(point) },
-            { id: 'abnormal', data: located.filter(isAbnormal).map(point) },
-            { id: 'fly', data: flights },
-            { id: 'server', data: srv ? [{ name: d.server.ip, value: srv }] : [] },
-        ],
-    });
-};
+// ---------- map data ----------
+const mapServer = computed(() => ({ ...data.value.server, name: locOf(data.value.server) }));
+const countries = computed(() => data.value.regions.map((r) => ({ iso: r.iso, count: r.requests })));
+const toMark = (s: Compute.LiveSource) => ({
+    name: s.ip,
+    lat: s.lat,
+    lon: s.lon,
+    located: s.located,
+    count: s.requests,
+    lines: [
+        locOf(s),
+        s.failures ? `${t('liveScreen.failures')} ${fmtInt(s.failures)}` : '',
+        s.authFail ? `${t('liveScreen.authFail')} ${fmtInt(s.authFail)}` : '',
+        `Key: ${s.keys.join(', ') || t('liveScreen.anonymous')}`,
+        [...(s.banned ? [t('liveScreen.blocked')] : []), ...s.flags.map((f) => t('liveScreen.flag_' + f))].join(' · '),
+    ],
+});
+const points = computed(() => data.value.sources.filter((s) => !isAbnormal(s)).map(toMark));
+const abnormal = computed(() => data.value.sources.filter(isAbnormal).map(toMark));
 
 // ---------- trend ----------
 const renderTrend = () => {
@@ -693,7 +443,7 @@ const renderTrend = () => {
                 name: t('liveScreen.failures'),
                 type: 'bar',
                 barWidth: '50%',
-                itemStyle: { color: COLOR.fail, borderRadius: [2, 2, 0, 0] },
+                itemStyle: { color: COLOR.err, borderRadius: [2, 2, 0, 0] },
                 data: mins.map((m) => m.failures),
             },
             {
@@ -702,7 +452,7 @@ const renderTrend = () => {
                 yAxisIndex: 1,
                 smooth: true,
                 showSymbol: false,
-                lineStyle: { width: 1.5, color: COLOR.tok, type: 'dashed' },
+                lineStyle: { width: 1.5, color: COLOR.token, type: 'dashed' },
                 data: mins.map((m) => m.tokens),
             },
         ],
@@ -744,11 +494,15 @@ const poll = async () => {
         if (events.length) lastEventTime = Math.max(lastEventTime, ...events.map((e) => e.time));
         errorMsg.value = '';
         loaded.value = true;
+        emit('online', d.routerRunning);
         nextTick(() => {
             renderTrend();
-            renderMap(fresh);
+            // The core lists the newest call first, the map plays oldest first.
+            const flights = fresh.map((e) => ({ lat: e.lat, lon: e.lon, located: e.located, err: !e.success }));
+            mapRef.value?.play(flights.reverse(), POLL_MS);
         });
     } catch (e: any) {
+        emit('online', false);
         const status = e?.response?.status;
         errorMsg.value = status === 404 ? t('liveScreen.aiUnsupported') : e?.message || t('cluster.monitorLoadError');
         loaded.value = true;
@@ -783,34 +537,11 @@ const stopPolling = () => {
     pollTimer = undefined;
 };
 
-// Charts laid out while hidden (0x0) stay blank: rebuild them when shown.
 const revive = () =>
     nextTick(() => {
-        if (!visible(trendRef.value)) return;
-        chart?.dispose();
-        chart = undefined;
-        mapChart?.dispose();
-        mapChart = undefined;
         renderTrend();
-        renderMap([]);
         poll();
     });
-
-const toggleFullscreen = async () => {
-    try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await rootRef.value?.requestFullscreen();
-    } catch {
-        /* refused by the browser */
-    }
-};
-const onFullscreenChange = () => {
-    isFullscreen.value = document.fullscreenElement === rootRef.value;
-    nextTick(() => {
-        chart?.resize();
-        mapChart?.resize();
-    });
-};
 
 watch(
     () => props.active,
@@ -829,290 +560,48 @@ onActivated(() => {
     startPolling();
     if (props.active) revive();
 });
-watch(isZh, () => {
-    renderTrend();
-    renderMap([]);
-});
+watch(isZh, renderTrend);
 
 onMounted(() => {
     resizeObserver = new ResizeObserver(() => {
         if (chart && visible(trendRef.value)) chart.resize();
-        if (mapChart && visible(mapRef.value)) mapChart.resize();
+        else renderTrend();
     });
-    if (rootRef.value) resizeObserver.observe(rootRef.value);
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    clockTimer = window.setInterval(() => (clock.value = clockOf(Date.now())), 1000);
+    if (trendRef.value) resizeObserver.observe(trendRef.value);
     startPolling();
 });
 onBeforeUnmount(() => {
     stopPolling();
-    if (clockTimer) window.clearInterval(clockTimer);
     resizeObserver?.disconnect();
-    document.removeEventListener('fullscreenchange', onFullscreenChange);
     chart?.dispose();
     chart = undefined;
-    mapChart?.dispose();
-    mapChart = undefined;
 });
 </script>
 
+<style scoped lang="scss" src="./screen.scss"></style>
 <style scoped lang="scss">
-.ai {
-    --ai-muted: #7c8ba1;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    height: max(860px, calc(100vh - 160px));
-    padding: 16px 18px 18px;
-    overflow: hidden;
-    color: #e2e8f0;
-    background: #030b18;
-    border: 1px solid rgba(167, 139, 250, 0.18);
-    border-radius: 14px;
-    font-variant-numeric: tabular-nums;
-
-    &.is-fs {
-        height: 100vh;
-        border: none;
-        border-radius: 0;
-    }
-}
-
-.ai-bg {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(900px 500px at 50% 40%, rgba(124, 58, 237, 0.16), transparent 70%),
-        radial-gradient(600px 300px at 0% 0%, rgba(56, 189, 248, 0.1), transparent 70%),
-        radial-gradient(600px 300px at 100% 100%, rgba(244, 63, 94, 0.07), transparent 70%),
-        linear-gradient(rgba(167, 139, 250, 0.04) 1px, transparent 1px) 0 0 / 32px 32px,
-        linear-gradient(90deg, rgba(167, 139, 250, 0.04) 1px, transparent 1px) 0 0 / 32px 32px;
-}
-
-.ai > *:not(.ai-bg) {
-    position: relative;
-    z-index: 1;
-}
-
-.ai-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(167, 139, 250, 0.18);
-
-    &__right {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-}
-
-.ai-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    background: linear-gradient(90deg, #ede9fe, #c4b5fd 55%, #67e8f9);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-
-    &__mark {
-        width: 4px;
-        height: 20px;
-        border-radius: 2px;
-        background: linear-gradient(180deg, #a78bfa, #22d3ee);
-        box-shadow: 0 0 12px rgba(167, 139, 250, 0.8);
-    }
-}
-
-.ai-sub {
-    margin: 4px 0 0 14px;
-    font-size: 12px;
-    color: var(--ai-muted);
-}
-
-.ai-live {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #4ade80;
-    border: 1px solid rgba(74, 222, 128, 0.35);
-    border-radius: 999px;
-    background: rgba(74, 222, 128, 0.08);
-
-    i {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: currentColor;
-        box-shadow: 0 0 8px currentColor;
-        animation: ai-blink 1.4s ease-in-out infinite;
-    }
-
-    &.is-off {
-        color: #94a3b8;
-        border-color: rgba(148, 163, 184, 0.3);
-        background: rgba(148, 163, 184, 0.08);
-
-        i {
-            animation: none;
-            box-shadow: none;
-        }
-    }
-}
-
-.ai-clock {
-    font-size: 15px;
-    font-weight: 600;
-    color: #ddd6fe;
-}
-
-.ai-btn {
-    padding: 4px 12px;
-    font-size: 12px;
-    color: #ddd6fe;
-    cursor: pointer;
-    background: rgba(124, 58, 237, 0.18);
-    border: 1px solid rgba(167, 139, 250, 0.35);
-    border-radius: 6px;
-
-    &:hover {
-        color: #fff;
-        background: rgba(139, 92, 246, 0.35);
-    }
-}
-
-.ai-notice {
-    padding: 6px 12px;
-    font-size: 12px;
-    color: #fde68a;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px solid rgba(251, 191, 36, 0.3);
-    border-radius: 8px;
-
-    &.is-error {
-        color: #fecdd3;
-        background: rgba(244, 63, 94, 0.1);
-        border-color: rgba(244, 63, 94, 0.35);
-    }
-}
-
-.ai-kpis {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.ai-kpi {
-    position: relative;
-    padding: 12px 16px;
-    overflow: hidden;
-    background: linear-gradient(135deg, rgba(30, 22, 64, 0.85), rgba(10, 16, 36, 0.65));
-    border: 1px solid rgba(167, 139, 250, 0.14);
-    border-radius: 10px;
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 2px;
-        background: linear-gradient(90deg, var(--c), transparent);
-    }
-
-    &__label {
-        font-size: 12px;
-        color: var(--ai-muted);
-    }
-
-    &__value {
-        margin-top: 4px;
-        font-size: 26px;
-        font-weight: 700;
-        line-height: 1.2;
-        color: #f8fafc;
-        text-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent);
-
-        small {
-            margin-left: 4px;
-            font-size: 12px;
-            color: var(--c);
-        }
-    }
-
-    &__sub {
-        margin-top: 2px;
-        font-size: 11px;
-        color: var(--ai-muted);
-    }
-
-    &__glow {
-        position: absolute;
-        right: -30px;
-        bottom: -30px;
-        width: 90px;
-        height: 90px;
-        border-radius: 50%;
-        background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%);
-    }
-}
-
-.ai-grid {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: 290px minmax(0, 1fr) 360px;
-    gap: 12px;
-}
-
-.ai-col,
-.ai-center {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.ai-map {
+    flex: 1.7;
     min-height: 0;
 }
 
-.ai-panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    padding: 12px 14px;
-    background: linear-gradient(180deg, rgba(24, 20, 56, 0.78), rgba(8, 14, 32, 0.7));
-    border: 1px solid rgba(167, 139, 250, 0.14);
-    border-radius: 10px;
+.ai-chart {
+    flex: 0.9;
+}
 
-    &--grow {
-        flex: 1;
+.ai-sources {
+    flex: 1.6;
+}
+
+@media (min-width: 1401px) {
+    .ai-grid {
+        grid-template-columns: 290px minmax(0, 1fr) 360px;
     }
+}
 
-    &--chart {
-        flex: 0.9;
-    }
-
-    &--feed {
-        flex: 1;
-    }
-
-    &__title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 10px;
-        padding-left: 10px;
-        font-size: 14px;
-        font-weight: 600;
-        border-left: 3px solid #a78bfa;
+@media (max-width: 1100px) {
+    .ai-map {
+        flex: none;
     }
 }
 
@@ -1123,7 +612,7 @@ onBeforeUnmount(() => {
     margin-left: auto;
     font-size: 11px;
     font-weight: 400;
-    color: var(--ai-muted);
+    color: var(--ls-muted);
 
     .dot {
         width: 8px;
@@ -1150,414 +639,28 @@ onBeforeUnmount(() => {
     min-height: 180px;
 }
 
-.ai-qps {
-    margin-left: auto;
-    font-size: 12px;
-    color: #fbbf24;
+.rk__bar--cyan i {
+    background: linear-gradient(90deg, #0284c7, #38bdf8);
 }
 
-.ai-empty {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: 60px;
-    font-size: 12px;
-    color: #475569;
-}
-
-.rk-list,
-.feed,
-.ban-list {
-    flex: 1;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-    scrollbar-width: thin;
-}
-
-.rk {
-    display: flex;
-    gap: 10px;
-    padding: 6px 0;
-
-    &__no {
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 22px;
-        height: 22px;
-        font-size: 12px;
-        font-weight: 700;
-        color: #94a3b8;
-        background: rgba(148, 163, 184, 0.12);
-        border-radius: 6px;
-
-        &--1 {
-            color: #1c1300;
-            background: linear-gradient(135deg, #fde68a, #f59e0b);
-        }
-
-        &--2 {
-            color: #0f172a;
-            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
-        }
-
-        &--3 {
-            color: #fff;
-            background: linear-gradient(135deg, #fdba74, #c2410c);
-        }
-    }
-
-    &__main {
-        flex: 1;
-        min-width: 0;
-    }
-
-    &__top {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 13px;
-    }
-
-    &__name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    &__val {
-        flex: none;
-        font-weight: 600;
-
-        em {
-            margin-left: 4px;
-            font-size: 11px;
-            font-style: normal;
-            font-weight: 400;
-            color: var(--ai-muted);
-        }
-    }
-
-    &__bar {
-        height: 4px;
-        margin-top: 5px;
-        background: rgba(148, 163, 184, 0.1);
-        border-radius: 2px;
-
-        i {
-            display: block;
-            height: 100%;
-            border-radius: 2px;
-            transition: width 0.6s ease;
-        }
-
-        &--cyan i {
-            background: linear-gradient(90deg, #0284c7, #38bdf8);
-        }
-
-        &--violet i {
-            background: linear-gradient(90deg, #7c3aed, #c084fc);
-        }
-
-        &--red i {
-            background: linear-gradient(90deg, #be123c, #f43f5e);
-        }
-    }
-
-    &__err {
-        margin-top: 3px;
-        font-size: 11px;
-        color: #fda4af;
-    }
-
-    &__ban {
-        margin-right: 4px;
-        padding: 0 4px;
-        font-size: 10px;
-        line-height: 15px;
-        color: #fff;
-        background: #e11d48;
-        border-radius: 3px;
-    }
-
-    &.is-banned .rk__name {
-        color: #fda4af;
-    }
-}
-
-.feed__row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 4px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
-    animation: ai-in 0.4s ease;
-
-    &.is-bad {
-        background: linear-gradient(90deg, rgba(244, 63, 94, 0.08), transparent);
-    }
-}
-
-.feed__time {
-    flex: none;
+.rk__err {
+    margin-top: 3px;
     font-size: 11px;
-    color: var(--ai-muted);
+    color: #fda4af;
 }
 
-.feed__status {
-    flex: none;
-    min-width: 34px;
-    padding: 1px 4px;
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    border-radius: 4px;
-
-    &.s2 {
-        color: #34d399;
-        background: rgba(52, 211, 153, 0.12);
-    }
-
-    &.s4 {
-        color: #fbbf24;
-        background: rgba(251, 191, 36, 0.12);
-    }
-
-    &.s5 {
-        color: #fb7185;
-        background: rgba(251, 113, 133, 0.14);
-    }
+.feed__row.is-bad {
+    background: linear-gradient(90deg, rgba(244, 63, 94, 0.08), transparent);
 }
 
-.feed__main {
-    min-width: 0;
-}
-
-.feed__url {
-    overflow: hidden;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    b {
-        margin-right: 6px;
-        color: #c4b5fd;
-    }
-
-    span {
-        color: #cbd5e1;
-    }
-}
-
-.feed__meta {
-    font-size: 11px;
-    color: var(--ai-muted);
-}
-
-.ai-guard {
-    &__state {
-        margin-left: auto;
-        padding: 1px 8px;
-        font-size: 11px;
-        border-radius: 999px;
-
-        &.is-on {
-            color: #4ade80;
-            background: rgba(74, 222, 128, 0.12);
-        }
-
-        &.is-off {
-            color: #94a3b8;
-            background: rgba(148, 163, 184, 0.12);
-        }
-    }
-
-    &__stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-
-        div {
-            padding: 8px 4px;
-            text-align: center;
-            background: rgba(244, 63, 94, 0.06);
-            border: 1px solid rgba(244, 63, 94, 0.16);
-            border-radius: 8px;
-        }
-
-        b {
-            display: block;
-            font-size: 20px;
-            color: #fda4af;
-        }
-
-        span {
-            font-size: 11px;
-            color: var(--ai-muted);
-        }
-    }
-}
-
-.ai-rules {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
-}
-
-.ai-rule {
-    padding: 2px 8px;
-    font-size: 11px;
+.feed__url span {
     color: #c4b5fd;
-    background: rgba(167, 139, 250, 0.12);
-    border: 1px solid rgba(167, 139, 250, 0.3);
-    border-radius: 999px;
-
-    &.is-off {
-        color: #64748b;
-        background: transparent;
-        border-color: rgba(100, 116, 139, 0.3);
-        text-decoration: line-through;
-    }
-}
-
-.ban {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 0;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
-
-    &__reason {
-        flex: none;
-        min-width: 64px;
-        padding: 2px 6px;
-        font-size: 11px;
-        text-align: center;
-        color: #fecdd3;
-        background: rgba(244, 63, 94, 0.14);
-        border-radius: 4px;
-
-        &.r-tokens {
-            color: #ddd6fe;
-            background: rgba(167, 139, 250, 0.16);
-        }
-
-        &.r-requests {
-            color: #fde68a;
-            background: rgba(251, 191, 36, 0.14);
-        }
-
-        &.r-manual {
-            color: #cbd5e1;
-            background: rgba(148, 163, 184, 0.14);
-        }
-    }
-
-    &__main {
-        flex: 1;
-        min-width: 0;
-    }
-
-    &__ip {
-        font-size: 13px;
-        font-weight: 600;
-
-        em {
-            margin-right: 4px;
-            padding: 0 4px;
-            font-size: 10px;
-            font-style: normal;
-            color: #c4b5fd;
-            border: 1px solid rgba(167, 139, 250, 0.4);
-            border-radius: 3px;
-        }
-    }
-
-    &__meta {
-        overflow: hidden;
-        font-size: 11px;
-        color: var(--ai-muted);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    &__time {
-        flex: none;
-        font-size: 11px;
-        color: var(--ai-muted);
-    }
-}
-
-/* ---- call sources ---- */
-.ai-panel--map {
-    position: relative;
-    flex: 1.7;
-}
-
-.ai-map {
-    flex: 1;
-    min-height: 260px;
-}
-
-.ai-srv {
-    position: absolute;
-    left: 18px;
-    bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
-    font-size: 12px;
-    color: var(--ai-muted);
-    background: rgba(8, 6, 24, 0.75);
-    border: 1px solid rgba(251, 191, 36, 0.3);
-    border-radius: 6px;
-    pointer-events: none;
-
-    b {
-        color: #fbbf24;
-    }
-
-    em {
-        font-style: normal;
-        color: #e2e8f0;
-    }
-}
-
-.ai-legend .dot {
-    &--srv {
-        background: #fbbf24;
-        border-radius: 50%;
-    }
-
-    &--src {
-        background: #c084fc;
-        border-radius: 50%;
-    }
-
-    &--ok {
-        background: #34d399;
-    }
-}
-
-.rk__bar--amber i {
-    background: linear-gradient(90deg, #b45309, #fbbf24);
-}
-
-.ai-panel--sources {
-    flex: 1.6;
 }
 
 .ai-count {
     font-size: 11px;
     font-weight: 400;
-    color: var(--ai-muted);
+    color: var(--ls-muted);
 }
 
 .ai-only {
@@ -1613,7 +716,7 @@ onBeforeUnmount(() => {
     &__ip {
         font-weight: 700;
         color: #f1f5f9;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     &__loc {
@@ -1621,7 +724,7 @@ onBeforeUnmount(() => {
         min-width: 0;
         overflow: hidden;
         font-size: 11px;
-        color: var(--ai-muted);
+        color: var(--ls-muted);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -1641,7 +744,7 @@ onBeforeUnmount(() => {
     }
 
     &__stat {
-        color: var(--ai-muted);
+        color: var(--ls-muted);
 
         &.is-warn {
             color: #fbbf24;
@@ -1667,7 +770,7 @@ onBeforeUnmount(() => {
         justify-content: space-between;
         margin-top: 3px;
         font-size: 11px;
-        color: var(--ai-muted);
+        color: var(--ls-muted);
     }
 
     &__ban {
@@ -1708,49 +811,6 @@ onBeforeUnmount(() => {
     &--burst {
         color: #fde68a;
         background: rgba(251, 191, 36, 0.2);
-    }
-}
-
-.ai-head .ai-guard__state {
-    margin-left: 0;
-    padding: 3px 10px;
-    font-size: 12px;
-}
-
-@keyframes ai-blink {
-    50% {
-        opacity: 0.35;
-    }
-}
-
-@keyframes ai-in {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-}
-
-@media (max-width: 1400px) {
-    .ai-grid {
-        grid-template-columns: 260px minmax(0, 1fr) 290px;
-    }
-
-    .ai-kpis {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 1100px) {
-    .ai {
-        height: auto;
-    }
-
-    .ai-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .ai-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 </style>

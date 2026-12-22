@@ -8,11 +8,14 @@
         </div>
 
         <el-row :gutter="12">
-            <el-col :xs="24" :lg="9">
+            <el-col :xs="24" :lg="7">
                 <el-card shadow="never">
                     <template #header>
                         <div class="aig-head">
-                            <span>{{ $t('liveScreen.aiGuardTitle') }}</span>
+                            <span>
+                                {{ $t('liveScreen.aiGuardTitle') }}
+                                <HelpTip :content="$t('liveScreen.aiGuardDesc')" />
+                            </span>
                             <el-switch
                                 v-model="form.enable"
                                 :loading="saving"
@@ -21,7 +24,6 @@
                             />
                         </div>
                     </template>
-                    <p class="aig-desc">{{ $t('liveScreen.aiGuardDesc') }}</p>
                     <el-form label-position="top" :disabled="saving">
                         <el-form-item :label="$t('cluster.guardWindow')">
                             <el-input-number v-model="form.window" :min="10" :max="86400" :step="60" />
@@ -29,20 +31,29 @@
                         </el-form-item>
                         <el-row :gutter="12">
                             <el-col v-for="th in thresholds" :key="th.key" :span="12">
-                                <el-form-item :label="th.label">
+                                <el-form-item>
+                                    <template #label>
+                                        {{ th.label }}
+                                        <HelpTip :content="th.help + ' · ' + $t('cluster.guardZeroOff')" />
+                                    </template>
                                     <el-input-number v-model="form[th.key]" :min="0" :step="th.step" class="w-full" />
-                                    <div class="aig-help">{{ th.help }} · {{ $t('cluster.guardZeroOff') }}</div>
                                 </el-form-item>
                             </el-col>
                         </el-row>
-                        <el-form-item :label="$t('cluster.guardBanTime')">
+                        <el-form-item>
+                            <template #label>
+                                {{ $t('cluster.guardBanTime') }}
+                                <HelpTip :content="$t('cluster.guardBanForever')" />
+                            </template>
                             <el-input-number v-model="form.banMinutes" :min="0" :max="5256000" :step="30" />
                             <span class="aig-unit">{{ $t('cluster.guardMinutes') }}</span>
-                            <div class="aig-help">{{ $t('cluster.guardBanForever') }}</div>
                         </el-form-item>
-                        <el-form-item :label="$t('cluster.guardWhitelist')">
+                        <el-form-item>
+                            <template #label>
+                                {{ $t('cluster.guardWhitelist') }}
+                                <HelpTip :content="$t('liveScreen.aiWhitelistHelp')" />
+                            </template>
                             <el-input v-model="whitelistText" type="textarea" :rows="3" />
-                            <div class="aig-help">{{ $t('liveScreen.aiWhitelistHelp') }}</div>
                         </el-form-item>
                         <el-button type="primary" :loading="saving" @click="save()">
                             {{ $t('cluster.guardSave') }}
@@ -50,7 +61,7 @@
                     </el-form>
                 </el-card>
             </el-col>
-            <el-col :xs="24" :lg="15">
+            <el-col :xs="24" :lg="17">
                 <el-card shadow="never">
                     <template #header>
                         <div class="aig-head">
@@ -66,13 +77,6 @@
                             </div>
                         </div>
                     </template>
-                    <el-alert
-                        v-if="!info.config.enable"
-                        class="mb-3"
-                        type="info"
-                        :closable="false"
-                        :title="$t('liveScreen.aiGuardOff')"
-                    />
                     <el-table
                         :data="info.bans"
                         max-height="560"
@@ -88,7 +92,7 @@
                                 <span class="aig-target">{{ row.target }}</span>
                             </template>
                         </el-table-column>
-                        <el-table-column :label="$t('cluster.guardColReason')" min-width="110">
+                        <el-table-column :label="$t('cluster.guardColReason')" min-width="130">
                             <template #default="{ row }">
                                 <el-tag size="small" :type="reasonType(row.reason)" effect="light">
                                     {{ $t('liveScreen.reason_' + row.reason) }}
@@ -103,7 +107,7 @@
                         </el-table-column>
                         <el-table-column :label="$t('cluster.guardColHits')" prop="hits" width="80" align="right" />
                         <el-table-column :label="$t('liveScreen.refused')" prop="blocked" width="80" align="right" />
-                        <el-table-column :label="$t('cluster.guardColExpire')" min-width="150">
+                        <el-table-column :label="$t('cluster.guardColExpire')" min-width="110">
                             <template #default="{ row }">
                                 {{ row.expireAt ? fmt(row.expireAt) : $t('cluster.guardForever') }}
                             </template>
@@ -153,6 +157,7 @@ import i18n from '@/lang';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { Compute } from '@/api/interface/compute';
 import { banComputeGuard, getComputeGuard, unbanComputeGuard, updateComputeGuard } from '@/api/modules/compute';
+import HelpTip from './help-tip.vue';
 
 const props = defineProps<{ active: boolean }>();
 const t = (k: string, args?: any[]) => i18n.global.t(k, args || []);
@@ -356,27 +361,12 @@ onBeforeUnmount(stopTimer);
     display: flex;
     gap: 8px;
 }
-.aig-desc {
-    margin: 0 0 12px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--el-text-color-secondary);
-}
-.aig-help {
-    width: 100%;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--el-text-color-secondary);
-}
 .aig-unit {
     margin-left: 8px;
     color: var(--el-text-color-secondary);
 }
 .aig-target {
-    font-family: var(--el-font-family-mono, monospace);
-}
-.mb-3 {
-    margin-bottom: 12px;
+    font-family: var(--el-font-family-mono, ui-monospace, Menlo, Consolas, monospace);
 }
 .mr-1 {
     margin-right: 4px;

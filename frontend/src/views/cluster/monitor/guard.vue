@@ -33,41 +33,58 @@
             />
 
             <el-row :gutter="12">
-                <el-col :xs="24" :lg="9">
+                <el-col :xs="24" :lg="7">
                     <el-card shadow="never" class="guard-card">
                         <template #header>
                             <div class="guard-card__head">
-                                <span>{{ $t('cluster.guardTitle') }}</span>
+                                <span>
+                                    {{ $t('cluster.guardTitle') }}
+                                    <HelpTip :content="$t('cluster.guardDesc')" />
+                                </span>
                                 <el-switch v-model="form.enable" :loading="saving" :before-change="beforeToggle" />
                             </div>
                         </template>
-                        <p class="guard-desc">{{ $t('cluster.guardDesc') }}</p>
                         <el-form label-position="top" :model="form" :disabled="saving">
-                            <el-form-item :label="$t('cluster.guardWindow')">
+                            <el-form-item>
+                                <template #label>
+                                    {{ $t('cluster.guardWindow') }}
+                                    <HelpTip :content="$t('cluster.guardWindowHelp')" />
+                                </template>
                                 <el-input-number v-model="form.window" :min="10" :max="86400" :step="60" />
                                 <span class="guard-unit">{{ $t('cluster.guardSeconds') }}</span>
-                                <div class="guard-help">{{ $t('cluster.guardWindowHelp') }}</div>
                             </el-form-item>
                             <el-row :gutter="12">
                                 <el-col :span="12" v-for="th in thresholds" :key="th.key">
-                                    <el-form-item :label="th.label">
+                                    <el-form-item>
+                                        <template #label>
+                                            {{ th.label }}
+                                            <HelpTip :content="th.help + ' · ' + $t('cluster.guardZeroOff')" />
+                                        </template>
                                         <el-input-number v-model="form[th.key]" :min="0" :max="th.max" class="w-full" />
-                                        <div class="guard-help">{{ th.help }} · {{ $t('cluster.guardZeroOff') }}</div>
                                     </el-form-item>
                                 </el-col>
                             </el-row>
-                            <el-form-item :label="$t('cluster.guardBanTime')">
+                            <el-form-item>
+                                <template #label>
+                                    {{ $t('cluster.guardBanTime') }}
+                                    <HelpTip :content="$t('cluster.guardBanForever')" />
+                                </template>
                                 <el-input-number v-model="form.banMinutes" :min="0" :max="5256000" :step="60" />
                                 <span class="guard-unit">{{ $t('cluster.guardMinutes') }}</span>
-                                <div class="guard-help">{{ $t('cluster.guardBanForever') }}</div>
                             </el-form-item>
-                            <el-form-item :label="$t('cluster.guardWhitelist')">
+                            <el-form-item>
+                                <template #label>
+                                    {{ $t('cluster.guardWhitelist') }}
+                                    <HelpTip :content="$t('cluster.guardWhitelistHelp')" />
+                                </template>
                                 <el-input v-model="whitelistText" type="textarea" :rows="3" />
-                                <div class="guard-help">{{ $t('cluster.guardWhitelistHelp') }}</div>
                             </el-form-item>
-                            <el-form-item :label="$t('cluster.guardKeywords')">
+                            <el-form-item>
+                                <template #label>
+                                    {{ $t('cluster.guardKeywords') }}
+                                    <HelpTip :content="$t('cluster.guardKeywordsHelp')" />
+                                </template>
                                 <el-input v-model="keywordsText" type="textarea" :rows="3" />
-                                <div class="guard-help">{{ $t('cluster.guardKeywordsHelp') }}</div>
                             </el-form-item>
                             <el-button type="primary" :loading="saving" @click="save()">
                                 {{ $t('cluster.guardSave') }}
@@ -76,7 +93,7 @@
                     </el-card>
                 </el-col>
 
-                <el-col :xs="24" :lg="15">
+                <el-col :xs="24" :lg="17">
                     <el-card shadow="never" class="guard-card">
                         <template #header>
                             <div class="guard-card__head">
@@ -98,13 +115,6 @@
                                 </div>
                             </div>
                         </template>
-                        <el-alert
-                            v-if="!info.config.enable"
-                            class="mb-3"
-                            type="info"
-                            :closable="false"
-                            :title="$t('cluster.guardOff')"
-                        />
                         <el-table
                             :data="filtered"
                             max-height="560"
@@ -121,19 +131,19 @@
                                     </div>
                                 </template>
                             </el-table-column>
-                            <el-table-column :label="$t('cluster.guardColIP')" prop="ip" min-width="140">
+                            <el-table-column :label="$t('cluster.guardColIP')" prop="ip" min-width="135">
                                 <template #default="{ row }">
                                     <span class="guard-ip">{{ row.ip }}</span>
                                 </template>
                             </el-table-column>
-                            <el-table-column :label="$t('cluster.guardColReason')" min-width="120">
+                            <el-table-column :label="$t('cluster.guardColReason')" min-width="130">
                                 <template #default="{ row }">
                                     <el-tag :type="reasonType(row.reason)" size="small" effect="light">
                                         {{ $t('cluster.guardReason_' + row.reason) }}
                                     </el-tag>
                                 </template>
                             </el-table-column>
-                            <el-table-column :label="$t('cluster.guardColLoc')" min-width="120" show-overflow-tooltip>
+                            <el-table-column :label="$t('cluster.guardColLoc')" min-width="110" show-overflow-tooltip>
                                 <template #default="{ row }">{{ (isZh ? row.locZh : row.locEn) || '-' }}</template>
                             </el-table-column>
                             <el-table-column
@@ -145,10 +155,10 @@
                                 <template #default="{ row }">{{ row.domain || '-' }}</template>
                             </el-table-column>
                             <el-table-column :label="$t('cluster.guardColHits')" prop="hits" width="70" align="right" />
-                            <el-table-column :label="$t('cluster.guardColTime')" min-width="150">
+                            <el-table-column :label="$t('cluster.guardColTime')" min-width="110">
                                 <template #default="{ row }">{{ fmt(row.bannedAt) }}</template>
                             </el-table-column>
-                            <el-table-column :label="$t('cluster.guardColExpire')" min-width="150">
+                            <el-table-column :label="$t('cluster.guardColExpire')" min-width="110">
                                 <template #default="{ row }">
                                     {{ row.expireAt ? fmt(row.expireAt) : $t('cluster.guardForever') }}
                                 </template>
@@ -176,10 +186,13 @@
                         :placeholder="$t('cluster.guardManualPlaceholder')"
                     />
                 </el-form-item>
-                <el-form-item :label="$t('cluster.guardBanTime')">
+                <el-form-item>
+                    <template #label>
+                        {{ $t('cluster.guardBanTime') }}
+                        <HelpTip :content="$t('cluster.guardBanForever')" />
+                    </template>
                     <el-input-number v-model="manualMinutes" :min="0" :max="5256000" :step="60" />
                     <span class="guard-unit">{{ $t('cluster.guardMinutes') }}</span>
-                    <div class="guard-help">{{ $t('cluster.guardBanForever') }}</div>
                 </el-form-item>
             </el-form>
             <template #footer>
@@ -199,6 +212,7 @@ import i18n from '@/lang';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { Website } from '@/api/interface/website';
 import { banWebsiteGuard, getWebsiteGuard, unbanWebsiteGuard, updateWebsiteGuard } from '@/api/modules/website';
+import HelpTip from '@/views/live-screen/help-tip.vue';
 
 const props = defineProps<{ node: string; active: boolean }>();
 
@@ -452,18 +466,6 @@ onBeforeUnmount(stopTimer);
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-}
-.guard-desc {
-    margin: 0 0 14px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--el-text-color-secondary);
-}
-.guard-help {
-    width: 100%;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--el-text-color-secondary);
 }
 .guard-unit {
     margin-left: 8px;

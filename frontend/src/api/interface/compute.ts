@@ -416,6 +416,46 @@ export namespace Compute {
         authFailed: boolean;
         tokens: number;
         latencyMs: number;
+        locZh?: string;
+        locEn?: string;
+        lat?: number;
+        lon?: number;
+        located?: boolean;
+    }
+    export interface LiveServer {
+        ip: string;
+        locZh: string;
+        locEn: string;
+        lat: number;
+        lon: number;
+        located: boolean;
+    }
+    export interface LiveSource {
+        ip: string;
+        locZh: string;
+        locEn: string;
+        iso: string;
+        lat: number;
+        lon: number;
+        located: boolean;
+        private: boolean;
+        requests: number;
+        failures: number;
+        authFail: number;
+        refused: number;
+        tokens: number;
+        keys: string[];
+        models: string[];
+        last: number;
+        banned: boolean;
+        flags: string[];
+    }
+    export interface LiveRegion {
+        iso: string;
+        nameZh: string;
+        nameEn: string;
+        requests: number;
+        ips: number;
     }
     export interface LiveRank {
         name: string;
@@ -446,6 +486,11 @@ export namespace Compute {
         consumers: LiveRank[];
         guard: GuardInfo;
         events: GuardEvent[];
+        server: LiveServer;
+        sources: LiveSource[];
+        sourceTotal: number;
+        regions: LiveRegion[];
+        geoReady: boolean;
     }
     export interface Pool {
         id: number;

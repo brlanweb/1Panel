@@ -111,5 +111,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.AddNetworkMenu,
 		migrations.AddDnsRecordMenu,
 		migrations.AddLiveScreenMenu,
+		migrations.EnsureLiveScreenTopLevel,
 	}
 }

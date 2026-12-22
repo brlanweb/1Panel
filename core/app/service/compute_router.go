@@ -314,6 +314,7 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 	clientIP := computeClientIP(req)
 	// AI call guard: a blocked IP is refused before anything else is done.
 	if blocked, reason := computeGuardCheck(clientIP, ""); blocked {
+		computeSourceBlocked(clientIP, "")
 		computeWriteErr(w, http.StatusForbidden, "blocked", "blocked by ai call guard: "+reason)
 		return
 	}
@@ -325,6 +326,7 @@ func (r *computeRouterSrv) serve(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if blocked, reason := computeGuardCheck("", c.Name); blocked {
+		computeSourceBlocked(clientIP, c.Name)
 		computeWriteErr(w, http.StatusForbidden, "blocked", "this key is blocked by ai call guard: "+reason)
 		return
 	}

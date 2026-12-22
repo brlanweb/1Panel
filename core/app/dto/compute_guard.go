@@ -67,6 +67,12 @@ type ComputeGuardEvent struct {
 	Blocked    bool   `json:"blocked"`
 	Tokens     int64  `json:"tokens"`
 	LatencyMs  int64  `json:"latencyMs"`
+	// Filled by the realtime screen only.
+	LocZh   string  `json:"locZh,omitempty"`
+	LocEn   string  `json:"locEn,omitempty"`
+	Lat     float64 `json:"lat,omitempty"`
+	Lon     float64 `json:"lon,omitempty"`
+	Located bool    `json:"located,omitempty"`
 }
 
 type ComputeLiveRank struct {
@@ -95,6 +101,52 @@ type ComputeLive struct {
 	Consumers     []ComputeLiveRank   `json:"consumers"`
 	Guard         ComputeGuardInfo    `json:"guard"`
 	Events        []ComputeGuardEvent `json:"events"`
+	// Call sources (client IPs) of the last 60 minutes, busiest first.
+	Server      ComputeLiveServer   `json:"server"`
+	Sources     []ComputeLiveSource `json:"sources"`
+	SourceTotal int                 `json:"sourceTotal"`
+	Regions     []ComputeLiveRegion `json:"regions"`
+	GeoReady    bool                `json:"geoReady"`
+}
+
+type ComputeLiveServer struct {
+	IP      string  `json:"ip"`
+	LocZh   string  `json:"locZh"`
+	LocEn   string  `json:"locEn"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Located bool    `json:"located"`
+}
+
+// ComputeLiveSource is one caller IP of the model router.
+type ComputeLiveSource struct {
+	IP       string   `json:"ip"`
+	LocZh    string   `json:"locZh"`
+	LocEn    string   `json:"locEn"`
+	Iso      string   `json:"iso"`
+	Lat      float64  `json:"lat"`
+	Lon      float64  `json:"lon"`
+	Located  bool     `json:"located"`
+	Private  bool     `json:"private"`
+	Requests int64    `json:"requests"`
+	Failures int64    `json:"failures"`
+	AuthFail int64    `json:"authFail"`
+	Refused  int64    `json:"refused"` // refused by the guard
+	Tokens   int64    `json:"tokens"`
+	Keys     []string `json:"keys"`
+	Models   []string `json:"models"`
+	Last     int64    `json:"last"` // unix ms
+	Banned   bool     `json:"banned"`
+	// Abnormal markers: authfail | failures | multikey | refused | burst
+	Flags []string `json:"flags"`
+}
+
+type ComputeLiveRegion struct {
+	Iso      string `json:"iso"`
+	NameZh   string `json:"nameZh"`
+	NameEn   string `json:"nameEn"`
+	Requests int64  `json:"requests"`
+	IPs      int    `json:"ips"`
 }
 
 type ComputeLiveMinute struct {

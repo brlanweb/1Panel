@@ -143,3 +143,54 @@ func TestComputeLiveAggregates(t *testing.T) {
 		t.Fatalf("models: %+v", live.Models)
 	}
 }
+
+func TestComputeLiveSources(t *testing.T) {
+	savedLogs, savedSrc := computeCallLogs, computeSources
+	defer func() { computeCallLogs, computeSources = savedLogs, savedSrc }()
+	computeCallLogs = newTestLogStore(100)
+	computeSources = &computeSourceStore{minutes: map[int64]map[string]*computeSourceAgg{}}
+	g := newTestGuard(dto.ComputeGuardConfig{})
+	g.cfg.Enable = false
+	withGuard(t, g)
+	now := time.Now().UnixMilli()
+	for i := 0; i < 4; i++ {
+		computeGuardObserve(dto.ComputeCallLog{Time: now, ClientIP: "203.0.113.50", Status: 401}, true)
+	}
+	for _, k := range []string{"a", "b", "c"} {
+		computeGuardObserve(dto.ComputeCallLog{Time: now, ClientIP: "198.51.100.7", Consumer: k, Model: "qwen", Success: true, PromptTokens: 5}, false)
+	}
+	computeSourceBlocked("198.51.100.9", "")
+	g.bans[computeGuardKey(computeGuardKindIP, "198.51.100.0/24")] = &dto.ComputeGuardBan{Kind: computeGuardKindIP, Target: "198.51.100.0/24"}
+	// Outside the hour: ignored.
+	computeGuardObserve(dto.ComputeCallLog{Time: now - 2*3600*1000, ClientIP: "192.0.2.1", Success: true}, false)
+
+	live := (&ComputeService{}).Live()
+	if live.SourceTotal != 3 || len(live.Sources) != 3 {
+		t.Fatalf("sources: total=%d %+v", live.SourceTotal, live.Sources)
+	}
+	first := live.Sources[0]
+	if first.IP != "203.0.113.50" || first.AuthFail != 4 || !contains(first.Flags, "authfail") || first.Banned {
+		t.Fatalf("auth-failing source not first: %+v", first)
+	}
+	for _, s := range live.Sources {
+		switch s.IP {
+		case "198.51.100.7":
+			if len(s.Keys) != 3 || !contains(s.Flags, "multikey") || s.Tokens != 15 || !s.Banned {
+				t.Fatalf("multikey source: %+v", s)
+			}
+		case "198.51.100.9":
+			if s.Refused != 1 || !contains(s.Flags, "refused") {
+				t.Fatalf("refused source: %+v", s)
+			}
+		}
+	}
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}

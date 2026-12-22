@@ -15,7 +15,8 @@ func (u *ComputeService) Live() dto.ComputeLive {
 	nowMin := now.Unix() / 60
 	from := nowMin - 59
 	res := dto.ComputeLive{Minutes: make([]dto.ComputeLiveMinute, 0, 60),
-		Models: []dto.ComputeLiveRank{}, Consumers: []dto.ComputeLiveRank{}, Events: []dto.ComputeGuardEvent{}}
+		Models: []dto.ComputeLiveRank{}, Consumers: []dto.ComputeLiveRank{}, Events: []dto.ComputeGuardEvent{},
+		Sources: []dto.ComputeLiveSource{}, Regions: []dto.ComputeLiveRegion{}}
 
 	byMin := map[int64]*dto.ComputeLiveMinute{}
 	models := map[string]*dto.ComputeLiveRank{}
@@ -130,5 +131,6 @@ func (u *ComputeService) Live() dto.ComputeLive {
 		res.Events = append(res.Events, g.events[i])
 	}
 	g.mu.Unlock()
+	computeLiveSources(&res, now)
 	return res
 }

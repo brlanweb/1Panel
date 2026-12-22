@@ -2,7 +2,7 @@
     <div class="lsp">
         <div class="lsp-bar">
             <el-segmented v-model="tab" :options="tabOptions" size="large" class="lsp-tabs" />
-            <div v-if="tab === 'web' || tab === 'webGuard'" class="lsp-node">
+            <div v-if="tab === 'web'" class="lsp-node">
                 <span>{{ $t('cluster.nodeName') }}</span>
                 <el-select v-model="nodeName" class="p-w-200" filterable size="default">
                     <el-option :label="masterAlias" value="local" />
@@ -10,6 +10,9 @@
                 </el-select>
             </div>
             <span v-else class="lsp-hint">{{ $t('liveScreen.aiMasterOnly') }}</span>
+            <el-link class="lsp-guard" type="primary" @click="openGuard">
+                {{ $t('liveScreen.guardSettings') }}
+            </el-link>
         </div>
 
         <div v-show="tab === 'web'">
@@ -17,12 +20,6 @@
         </div>
         <div v-show="tab === 'ai'">
             <AiScreen :active="tab === 'ai'" />
-        </div>
-        <div v-show="tab === 'webGuard'">
-            <WebGuard :node="nodeName" :active="tab === 'webGuard'" />
-        </div>
-        <div v-show="tab === 'aiGuard'">
-            <AiGuard :active="tab === 'aiGuard'" />
         </div>
     </div>
 </template>
@@ -35,14 +32,14 @@ import { searchClusterNodes } from '@/api/modules/cluster';
 import { Cluster } from '@/api/interface/cluster';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import LiveScreen from '@/views/cluster/monitor/live-screen.vue';
-import WebGuard from '@/views/cluster/monitor/guard.vue';
 import AiScreen from './ai-screen.vue';
-import AiGuard from './ai-guard.vue';
 
 defineOptions({ name: 'LiveScreenPage' });
 
-type Tab = 'web' | 'ai' | 'webGuard' | 'aiGuard';
-const TABS: Tab[] = ['web', 'ai', 'webGuard', 'aiGuard'];
+// The realtime screen only shows the two screens; their protection settings
+// live in Website monitor (cluster/monitor), tabs webGuard / aiGuard.
+type Tab = 'web' | 'ai';
+const TABS: Tab[] = ['web', 'ai'];
 
 const route = useRoute();
 const router = useRouter();
@@ -58,12 +55,13 @@ const nodeLabel = computed(() => (nodeName.value === 'local' ? masterAlias : nod
 const tabOptions = computed(() => [
     { label: i18n.global.t('liveScreen.tabWeb'), value: 'web' },
     { label: i18n.global.t('liveScreen.tabAi'), value: 'ai' },
-    { label: i18n.global.t('liveScreen.tabWebGuard'), value: 'webGuard' },
-    { label: i18n.global.t('liveScreen.tabAiGuard'), value: 'aiGuard' },
 ]);
 
-// Keep the tab in the URL so a refresh or a shared link reopens it.
+// Keep the screen in the URL so a refresh or a shared link reopens it.
 watch(tab, (v) => router.replace({ query: { ...route.query, tab: v } }));
+
+const openGuard = () =>
+    router.push({ path: '/cluster/monitor', query: { tab: tab.value === 'ai' ? 'aiGuard' : 'webGuard' } });
 
 onMounted(async () => {
     try {
@@ -84,8 +82,7 @@ onMounted(async () => {
 .lsp-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 .lsp-node {
@@ -98,5 +95,8 @@ onMounted(async () => {
 .lsp-hint {
     font-size: 12px;
     color: var(--el-text-color-secondary);
+}
+.lsp-guard {
+    margin-left: auto;
 }
 </style>

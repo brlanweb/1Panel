@@ -287,6 +287,7 @@ func computeGuardObserve(l dto.ComputeCallLog, authFailed bool) {
 			global.LOG.Errorf("ai call guard observe panic: %v", r)
 		}
 	}()
+	computeSourceObserve(l, authFailed)
 	g := computeGuard
 	g.mu.Lock()
 	defer g.mu.Unlock()

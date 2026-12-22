@@ -619,7 +619,10 @@ const message = {
         joinEntryHostHelper: 'IP / domain the master uses to reach this panel. Empty = the SSH address.',
         joinInstallDocker: 'Also install Docker when the panel is installed',
         joinConfirm:
-            'This runs the install / API key creation on the host over SSH (root or passwordless sudo required). Continue?',
+            'This runs the install / API key creation on the host over SSH (root, passwordless sudo or a registered sudo password required). Continue?',
+        joinSudoWithPassword: 'Login user {0} is not root: the registered sudo password is used to gain root for the install.',
+        joinSudoNoPassword:
+            'Login user {0} is not root and has no registered sudo password: unless it has passwordless sudo, edit the host in Host management and fill in the sudo password first.',
         joinSuccess: 'Joined the cluster as node {0}',
         joinInitialLogin: 'Initial panel login: {0} / {1} (shown only once, save and change it)',
         joinGoNodes: 'View cluster nodes',
@@ -3835,6 +3838,11 @@ const message = {
         authMode: 'Authentication',
         passwordMode: 'Password',
         rememberPassword: 'Remember authentication information',
+        sudoPassword: 'sudo password',
+        sudoPasswordHelper:
+            'For a non-root login user, operations such as joining the cluster use this password to gain root via sudo. Stored encrypted and never shown again.',
+        sudoPasswordKeep: 'Registered, leave empty to keep it',
+        sudoPasswordClear: 'Clear the registered sudo password',
         keyMode: 'PrivateKey',
         key: 'Private key',
         keyPassword: 'Private key password',

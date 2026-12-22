@@ -13,6 +13,9 @@ type Host struct {
 	PrivateKey       string `json:"privateKey"`
 	PassPhrase       string `json:"passPhrase"`
 	RememberPassword bool   `json:"rememberPassword"`
+	// SudoPassword (encrypted) lets a non-root login user elevate with
+	// `sudo -S`, e.g. when the host joins the cluster.
+	SudoPassword     string `json:"sudoPassword"`
 
 	Description string `json:"description"`
 }

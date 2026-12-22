@@ -16,6 +16,10 @@ type HostOperate struct {
 	PrivateKey            string `json:"privateKey"`
 	PassPhrase            string `json:"passPhrase"`
 	RememberPassword      bool   `json:"rememberPassword"`
+	// SudoPassword is base64 encoded; empty keeps the saved one on update
+	// unless ClearSudoPassword is set.
+	SudoPassword          string `json:"sudoPassword"`
+	ClearSudoPassword     bool   `json:"clearSudoPassword"`
 
 	Description string `json:"description"`
 }
@@ -50,6 +54,8 @@ type HostInfo struct {
 	PrivateKey       string    `json:"privateKey"`
 	PassPhrase       string    `json:"passPhrase"`
 	RememberPassword bool      `json:"rememberPassword"`
+	// The sudo password itself is never returned.
+	HasSudoPassword  bool      `json:"hasSudoPassword"`
 
 	Description string `json:"description"`
 }

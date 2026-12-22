@@ -18,7 +18,7 @@ export const updateLocalConn = (param: { withReset: boolean; defaultConn: string
 };
 export const addHost = (params: Host.HostOperate, nodeName?: string) => {
     let request = deepCopy(params) as Host.HostOperate;
-    encodeBase64Fields(request, ['password', 'privateKey']);
+    encodeBase64Fields(request, ['password', 'privateKey', 'sudoPassword']);
     if (params.isLocal) {
         return http.post(`/settings/ssh`, request, undefined, nodeName ? { CurrentNode: nodeName } : undefined);
     }
@@ -42,7 +42,7 @@ export const testByID = (id: number) => {
 };
 export const editHost = (params: Host.HostOperate) => {
     let request = deepCopy(params) as Host.HostOperate;
-    encodeBase64Fields(request, ['password', 'privateKey']);
+    encodeBase64Fields(request, ['password', 'privateKey', 'sudoPassword']);
     return http.postLocalNode(`/hosts/update`, request, params.configurePasswordless ? 60000 : undefined);
 };
 export const editHostGroup = (params: Host.GroupChange) => {

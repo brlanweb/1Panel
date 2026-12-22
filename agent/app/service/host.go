@@ -145,6 +145,7 @@ func (u *HostService) SearchWithPage(req dto.SearchPageWithGroup) (int64, interf
 		}
 		group, _ := groupRepo.Get(repo.WithByID(host.GroupID))
 		item.GroupBelong = group.Name
+		item.HasSudoPassword = host.SudoPassword != ""
 		if !item.RememberPassword {
 			item.Password = ""
 			item.PrivateKey = ""
@@ -213,6 +214,7 @@ func (u *HostService) GetHostByID(id uint) (*dto.HostInfo, error) {
 	if err := copier.Copy(&item, &host); err != nil {
 		return nil, buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
+	item.HasSudoPassword = host.SudoPassword != ""
 	if !item.RememberPassword {
 		item.Password = ""
 		item.PrivateKey = ""
@@ -274,6 +276,9 @@ func (u *HostService) Create(req dto.HostOperate) (*dto.HostInfo, error) {
 			return nil, err
 		}
 	}
+	if req.SudoPassword, err = u.EncryptSudoPassword(req.User, req.SudoPassword); err != nil {
+		return nil, err
+	}
 	var host model.Host
 	if err := copier.Copy(&host, &req); err != nil {
 		return nil, buserr.WithDetail("ErrStructTransform", err.Error(), nil)
@@ -294,6 +299,7 @@ func (u *HostService) Create(req dto.HostOperate) (*dto.HostInfo, error) {
 	if err := copier.Copy(&hostinfo, &host); err != nil {
 		return nil, buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
+	hostinfo.HasSudoPassword = host.SudoPassword != ""
 	return &hostinfo, nil
 }
 
@@ -319,7 +325,17 @@ func (u *HostService) Update(id uint, upMap map[string]interface{}) (*dto.HostIn
 	if err := copier.Copy(&hostinfo, &hostItem); err != nil {
 		return nil, buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
+	hostinfo.HasSudoPassword = hostItem.SudoPassword != ""
 	return &hostinfo, nil
+}
+
+// EncryptSudoPassword turns the base64 sudo password of the request into
+// the stored cipher. root never needs one, so it is dropped for root.
+func (u *HostService) EncryptSudoPassword(user, itemVal string) (string, error) {
+	if itemVal == "" || user == "root" {
+		return "", nil
+	}
+	return u.EncryptHost(itemVal)
 }
 
 func (u *HostService) EncryptHost(itemVal string) (string, error) {

@@ -33,6 +33,7 @@ export namespace Host {
         privateKey: string;
         passPhrase: string;
         rememberPassword: boolean;
+        hasSudoPassword?: boolean;
         description: string;
     }
     export interface HostOperate {
@@ -50,6 +51,9 @@ export namespace Host {
         privateKey: string;
         passPhrase: string;
         rememberPassword: boolean;
+        sudoPassword?: string;
+        clearSudoPassword?: boolean;
+        hasSudoPassword?: boolean;
 
         description: string;
     }

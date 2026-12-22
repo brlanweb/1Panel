@@ -50,6 +50,21 @@
             <el-checkbox v-if="form.authMode !== 'passwordless'" clearable v-model.number="form.rememberPassword">
                 {{ $t('terminal.rememberPassword') }}
             </el-checkbox>
+            <el-form-item
+                v-if="!form.isLocal && form.user && form.user.trim() !== 'root'"
+                class="mt-2.5"
+                :label="$t('terminal.sudoPassword')"
+                prop="sudoPassword"
+            >
+                <el-input
+                    clearable
+                    show-password
+                    type="password"
+                    autocomplete="new-password"
+                    v-model="form.sudoPassword"
+                />
+                <span class="input-help">{{ $t('terminal.sudoPasswordHelper') }}</span>
+            </el-form-item>
             <el-form-item class="mt-2.5" :label="$t('commons.table.port')" prop="port">
                 <el-input @change="isOK = false" clearable v-model.number="form.port" />
             </el-form-item>
@@ -126,6 +141,7 @@ let form = reactive<Host.HostOperate>({
     privateKey: '',
     passPhrase: '',
     rememberPassword: false,
+    sudoPassword: '',
     description: '',
     isLocal: false,
 });
@@ -196,6 +212,7 @@ const setDefault = () => {
     form.privateKey = '';
     form.passPhrase = '';
     form.rememberPassword = false;
+    form.sudoPassword = '';
     form.description = '';
 };
 

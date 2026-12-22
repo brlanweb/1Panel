@@ -72,6 +72,9 @@ type clusterJoinState struct {
 	Username  string
 	Password  string
 	StartedAt time.Time
+
+	// sudoPassword is only kept to mask it in the log.
+	sudoPassword string
 }
 
 var clusterJoins = struct {
@@ -95,6 +98,9 @@ func joinLog(hostID uint, line string) {
 	joinUpdate(hostID, func(s *clusterJoinState) {
 		if s.Password != "" {
 			line = strings.ReplaceAll(line, s.Password, "********")
+		}
+		if s.sudoPassword != "" {
+			line = strings.ReplaceAll(line, s.sudoPassword, "********")
 		}
 		s.Logs = append(s.Logs, line)
 		if len(s.Logs) > joinLogLines {
@@ -201,10 +207,10 @@ func (u *ClusterNodeService) runJoin(ctx context.Context, host computeTerminalHo
 	if err != nil {
 		return err
 	}
-	if !probe.root && client.SudoItem == "" {
-		return fmt.Errorf("登录用户 %s 不是 root 且没有免密 sudo，无法安装面板或创建 API Key", host.User)
+	sudo, err := joinPrepareSudo(ctx, host, client, probe, logf)
+	if err != nil {
+		return err
 	}
-	sudo := !probe.root
 	logf("架构 %s，面板%s", probe.arch, map[bool]string{true: "已安装", false: "未安装"}[probe.installed])
 
 	masterIP := strings.TrimSpace(req.MasterIP)
@@ -302,7 +308,7 @@ echo "UID=$(id -u)"
 echo "SSHCONN=$SSH_CONNECTION"
 if command -v 1panel >/dev/null 2>&1 || [ -x /usr/local/bin/1panel-core ] || [ -x /usr/bin/1panel ]; then echo INSTALLED=1; fi
 `
-	out, err := joinRun(ctx, client, script, false, nil)
+	out, err := joinRun(ctx, client, script, joinSudo{}, nil)
 	if err != nil {
 		return joinProbe{}, fmt.Errorf("探测主机失败: %v", err)
 	}
@@ -325,7 +331,55 @@ if command -v 1panel >/dev/null 2>&1 || [ -x /usr/local/bin/1panel-core ] || [ -
 	return p, nil
 }
 
-func (u *ClusterNodeService) joinInstall(ctx context.Context, host computeTerminalHost, client *ssh.SSHClient, probe joinProbe, sudo bool, req dto.ClusterNodeJoinReq, stage func(string), logf func(string, ...interface{})) error {
+// joinSudo says how scripts are elevated for a non-root login: `sudo -n`
+// (passwordless sudo) or `sudo -S` fed with the password registered in
+// Terminal → Hosts. The zero value runs scripts as the login user.
+type joinSudo struct {
+	on       bool
+	password string
+}
+
+// joinPrepareSudo picks the elevation of a non-root login: passwordless
+// sudo first, else the registered sudo password (checked once up front so
+// a wrong password fails fast with a clear message).
+func joinPrepareSudo(ctx context.Context, host computeTerminalHost, client *ssh.SSHClient, probe joinProbe, logf func(string, ...interface{})) (joinSudo, error) {
+	if probe.root {
+		return joinSudo{}, nil
+	}
+	if client.SudoItem != "" {
+		logf("登录用户 %s 非 root，使用免密 sudo 提权", host.User)
+		return joinSudo{on: true}, nil
+	}
+	password, err := computeTerminalSudoPassword(host.ID)
+	if err != nil {
+		return joinSudo{}, err
+	}
+	if password == "" {
+		return joinSudo{}, fmt.Errorf("登录用户 %s 不是 root 且没有免密 sudo：请在 终端 → 主机 编辑该主机并登记 sudo 密码后重试", host.User)
+	}
+	joinUpdate(host.ID, func(s *clusterJoinState) { s.sudoPassword = password })
+	sudo := joinSudo{on: true, password: password}
+	out, err := joinRun(ctx, client, "id -u\n", sudo, nil)
+	if err != nil || strings.TrimSpace(lastLine(out)) != "0" {
+		msg := strings.TrimSpace(out)
+		if strings.Contains(msg, "not in the sudoers") || strings.Contains(msg, "not allowed") {
+			return joinSudo{}, fmt.Errorf("登录用户 %s 没有 sudo 权限（不在 sudoers 中）", host.User)
+		}
+		if strings.Contains(msg, "tty") {
+			return joinSudo{}, fmt.Errorf("该主机的 sudo 要求 TTY（requiretty），请在 sudoers 中为 %s 关闭 requiretty 后重试", host.User)
+		}
+		return joinSudo{}, fmt.Errorf("sudo 提权失败，请检查登记的 sudo 密码是否正确: %s", truncateErr(msg))
+	}
+	logf("登录用户 %s 非 root，已通过 sudo 密码获取 root 权限", host.User)
+	return sudo, nil
+}
+
+func lastLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return lines[len(lines)-1]
+}
+
+func (u *ClusterNodeService) joinInstall(ctx context.Context, host computeTerminalHost, client *ssh.SSHClient, probe joinProbe, sudo joinSudo, req dto.ClusterNodeJoinReq, stage func(string), logf func(string, ...interface{})) error {
 	arch, err := normalizeReleaseArch(probe.arch)
 	if err != nil {
 		return err
@@ -453,10 +507,13 @@ func (w *joinProgressWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// joinRun runs a script through `sh -s` (fed on stdin), under `sudo -n`
-// when asked. onLine receives every output line as it arrives; the whole
-// output (capped) is returned as well.
-func joinRun(ctx context.Context, client *ssh.SSHClient, script string, sudo bool, onLine func(string)) (string, error) {
+// joinRun runs a script through `sh -s` (fed on stdin), elevated as told
+// by sudo. With a sudo password, `sudo -k -S` reads the password as the
+// first stdin line (-k: always prompt, so the line is never taken for a
+// command; -p '': no prompt text) and `sh` reads the rest of stdin.
+// onLine receives every output line as it arrives; the whole output
+// (capped) is returned as well.
+func joinRun(ctx context.Context, client *ssh.SSHClient, script string, sudo joinSudo, onLine func(string)) (string, error) {
 	session, err := client.Client.NewSession()
 	if err != nil {
 		return "", err
@@ -464,11 +521,16 @@ func joinRun(ctx context.Context, client *ssh.SSHClient, script string, sudo boo
 	defer session.Close()
 	w := &joinLineWriter{onLine: onLine, all: &computeLimitedBuffer{max: computeSSHMaxOutput}}
 	session.Stdout, session.Stderr = w, w
-	session.Stdin = strings.NewReader(script)
 	cmd := "sh -s"
-	if sudo {
+	stdin := script
+	switch {
+	case sudo.on && sudo.password != "":
+		cmd = "sudo -k -S -p '' sh -s"
+		stdin = sudo.password + "\n" + script
+	case sudo.on:
 		cmd = "sudo -n sh -s"
 	}
+	session.Stdin = strings.NewReader(stdin)
 	done := make(chan error, 1)
 	go func() { done <- session.Run(cmd) }()
 	select {

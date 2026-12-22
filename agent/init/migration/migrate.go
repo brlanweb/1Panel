@@ -127,6 +127,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddVMDataStoragePools,
 		migrations.AddSSLSyncDir,
 		migrations.AddOllamaModelDescription,
+		migrations.AddHostSudoPassword,
 	}
 }
 

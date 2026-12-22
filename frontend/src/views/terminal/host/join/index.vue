@@ -7,6 +7,18 @@
         size="large"
     >
         <el-alert :title="$t('cluster.joinHelper')" type="info" :closable="false" show-icon class="p-mb-2" />
+        <el-alert
+            v-if="host.user && host.user !== 'root'"
+            :title="
+                host.hasSudoPassword
+                    ? $t('cluster.joinSudoWithPassword', [host.user])
+                    : $t('cluster.joinSudoNoPassword', [host.user])
+            "
+            :type="host.hasSudoPassword ? 'success' : 'warning'"
+            :closable="false"
+            show-icon
+            class="p-mb-2"
+        />
         <el-form ref="formRef" :model="form" label-position="top" :disabled="started">
             <el-row :gutter="20">
                 <el-col :span="12">

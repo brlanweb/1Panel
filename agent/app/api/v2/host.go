@@ -194,6 +194,18 @@ func (b *BaseApi) UpdateHost(c *gin.Context) {
 		"remember_password": req.RememberPassword,
 		"description":       req.Description,
 	}
+	// An empty sudo password keeps the saved one (it is never sent back to
+	// the browser); root never needs one.
+	if req.User == "root" || req.ClearSudoPassword {
+		upMap["sudo_password"] = ""
+	} else if req.SudoPassword != "" {
+		sudoPassword, err := hostService.EncryptSudoPassword(req.User, req.SudoPassword)
+		if err != nil {
+			helper.BadRequest(c, err)
+			return
+		}
+		upMap["sudo_password"] = sudoPassword
+	}
 	if req.AuthMode == "password" {
 		upMap["password"] = req.Password
 		upMap["private_key"] = ""

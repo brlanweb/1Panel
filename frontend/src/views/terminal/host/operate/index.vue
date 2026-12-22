@@ -59,6 +59,34 @@
             >
                 {{ $t('terminal.rememberPassword') }}
             </el-checkbox>
+            <el-form-item
+                v-if="dialogData.rowData.user && dialogData.rowData.user.trim() !== 'root'"
+                style="margin-top: 10px"
+                :label="$t('terminal.sudoPassword')"
+                prop="sudoPassword"
+            >
+                <el-input
+                    clearable
+                    show-password
+                    type="password"
+                    autocomplete="new-password"
+                    v-model="dialogData.rowData!.sudoPassword"
+                    :placeholder="
+                        dialogData.rowData.hasSudoPassword && !dialogData.rowData.clearSudoPassword
+                            ? $t('terminal.sudoPasswordKeep')
+                            : ''
+                    "
+                    @input="dialogData.rowData.clearSudoPassword = false"
+                />
+                <span class="input-help">{{ $t('terminal.sudoPasswordHelper') }}</span>
+                <el-checkbox
+                    v-if="dialogData.rowData.hasSudoPassword"
+                    v-model="dialogData.rowData!.clearSudoPassword"
+                    @change="(v: boolean) => v && (dialogData.rowData.sudoPassword = '')"
+                >
+                    {{ $t('terminal.sudoPasswordClear') }}
+                </el-checkbox>
+            </el-form-item>
             <el-form-item style="margin-top: 10px" :label="$t('commons.table.port')" prop="port">
                 <el-input @change="isOK = false" clearable v-model.number="dialogData.rowData!.port" />
             </el-form-item>
@@ -118,6 +146,7 @@ const dialogData = ref<DialogProps>({
 const groupList = ref();
 const acceptParams = (params: DialogProps): void => {
     isOK.value = false;
+    params.rowData = { sudoPassword: '', clearSudoPassword: false, ...params.rowData };
     dialogData.value = params;
     title.value = i18n.global.t('commons.button.' + dialogData.value.title);
     drawerVisible.value = true;

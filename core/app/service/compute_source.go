@@ -59,6 +59,28 @@ func computeTerminalHostByID(id uint) (computeTerminalHost, error) {
 	return h, nil
 }
 
+// computeTerminalSudoPassword returns the sudo password registered for a
+// terminal host ("" when none). It is read on its own so an agent.db
+// without the column (agent not migrated yet) does not break other reads.
+func computeTerminalSudoPassword(id uint) (string, error) {
+	if global.AgentDB == nil || !global.AgentDB.Migrator().HasColumn("hosts", "sudo_password") {
+		return "", nil
+	}
+	var cipher string
+	if err := global.AgentDB.Table("hosts").Where("id = ?", id).Select("sudo_password").Scan(&cipher).Error; err != nil || cipher == "" {
+		return "", nil
+	}
+	key, err := computeAgentKey()
+	if err != nil {
+		return "", err
+	}
+	plain, err := computeAgentDecrypt(cipher, key)
+	if err != nil {
+		return "", fmt.Errorf("decrypt sudo password of terminal host #%d: %w", id, err)
+	}
+	return plain, nil
+}
+
 // computeAgentKey returns the agent encryption key normalised the way the
 // agent does it (padded with "u" / cut to 16 bytes): terminal credentials
 // are encrypted by the agent, not by core.

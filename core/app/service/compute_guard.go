@@ -306,6 +306,9 @@ func computeGuardObserve(l dto.ComputeCallLog, authFailed bool) {
 		return
 	}
 	tokens := l.PromptTokens + l.CompletionTokens
+	if l.TokensEstimated {
+		tokens = 0 // never ban on an estimate
+	}
 	failed := !l.Success
 
 	// Per IP: auth failures, requests, failures, tokens.

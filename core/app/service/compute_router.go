@@ -621,6 +621,7 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 	usage := &computeUsageSniffer{}
 	errTail := &computeErrTail{on: resp.StatusCode >= 400}
 	task := &computeTaskSniffer{on: resp.StatusCode < 400 && computeTaskTracked(req.Method, req.URL.Path, stream)}
+	asr := &computeASRSniffer{on: resp.StatusCode < 400 && computeASRTracked(req.Method, req.URL.Path)}
 	var filter *computeUsageFilter
 	if injected && resp.StatusCode < 400 {
 		filter = &computeUsageFilter{}
@@ -644,6 +645,7 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 			usage.feed(chunk)
 			errTail.feed(chunk)
 			task.feed(chunk)
+			asr.feed(chunk)
 			if filter != nil {
 				chunk = filter.feed(chunk)
 			}
@@ -668,8 +670,13 @@ func (r *computeRouterSrv) forward(w http.ResponseWriter, req *http.Request, in 
 			_, _ = w.Write(rest)
 		}
 	}
-	call.log.PromptTokens, call.log.CompletionTokens = usage.prompt, usage.completion
 	call.log.Success = resp.StatusCode < 400 && readErr == nil
+	if call.log.Success && asr.on && usage.prompt == 0 && usage.completion == 0 {
+		usage.prompt, usage.completion = asr.estimate(req.Header.Get("Content-Type"), body,
+			resp.Header.Get("Content-Type"), resp.Header.Get("Content-Encoding"))
+		call.log.TokensEstimated = true
+	}
+	call.log.PromptTokens, call.log.CompletionTokens = usage.prompt, usage.completion
 	if call.log.Success && task.on && !task.overflow {
 		computeTasks.remember(task.buf, in.ID, call.log.Model, c.ID)
 	}

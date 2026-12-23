@@ -474,6 +474,7 @@ type ComputeCallLog struct {
 	Success          bool   `json:"success"`
 	PromptTokens     int64  `json:"promptTokens"`
 	CompletionTokens int64  `json:"completionTokens"`
+	TokensEstimated  bool   `json:"tokensEstimated"`
 	TTFTMs           int64  `json:"ttftMs"`    // time to first response byte
 	LatencyMs        int64  `json:"latencyMs"` // until the response finished
 	Retries          int    `json:"retries"`

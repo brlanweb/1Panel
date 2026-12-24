@@ -136,6 +136,16 @@ const hostRouter = {
             },
         },
         {
+            path: '/hosts/esim',
+            name: 'Esim',
+            component: () => import('@/views/host/esim/index.vue'),
+            meta: {
+                icon: 'p-xiangqing',
+                title: 'menu.esim',
+                activeMenu: '/hosts/esim',
+            },
+        },
+        {
             path: '/hosts/process/process',
             name: 'Process',
             component: () => import('@/views/host/process/process/index.vue'),

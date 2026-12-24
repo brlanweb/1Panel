@@ -14,4 +14,6 @@ var (
 
 	agentRepo  = repo.NewIAgentRepo()
 	scriptRepo = repo.NewIScriptRepo()
+
+	esimRepo = repo.NewIEsimRepo()
 )

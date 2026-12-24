@@ -112,5 +112,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.AddDnsRecordMenu,
 		migrations.AddLiveScreenMenu,
 		migrations.EnsureLiveScreenTopLevel,
+		migrations.AddEsim,
 	}
 }

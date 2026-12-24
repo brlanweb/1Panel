@@ -23,4 +23,5 @@ var (
 	computeService              = service.NewIComputeService()
 	commandService              = service.NewICommandService()
 	scriptService               = service.NewIScriptService()
+	esimService                 = service.NewIEsimService()
 )

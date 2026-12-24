@@ -149,6 +149,7 @@ var WebUrlMap = map[string]struct{}{
 	"/hosts/memo":             {},
 	"/hosts/monitor/export":   {},
 	"/hosts/network":          {},
+	"/hosts/esim":             {},
 
 	"/terminal": {},
 

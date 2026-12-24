@@ -18,6 +18,10 @@ func Init() {
 		global.LOG.Errorf("[core] can not add backup token refresh corn job: %s", err.Error())
 	}
 
+	if _, err := global.Cron.AddJob("*/10 * * * *", job.NewEsimJob()); err != nil {
+		global.LOG.Errorf("[core] can not add esim keep-alive cron job: %s", err.Error())
+	}
+
 	service.StartSync()
 	global.Cron.Start()
 }

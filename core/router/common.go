@@ -16,5 +16,6 @@ func commonGroups() []CommonRouter {
 		&ScriptRouter{},
 		&RuntimeDiagnosticsRouter{},
 		&PanelMCPRouter{},
+		&EsimRouter{},
 	}
 }

@@ -1509,6 +1509,42 @@
 		"formatZH": "删除互联链路 [id]",
 		"formatEN": "delete fabric link [id]"
 	},
+	"/core/esim": {
+		"bodyKeys": [
+			"name"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "添加 ESIM 号码 [name]",
+		"formatEN": "add ESIM number [name]"
+	},
+	"/core/esim/del": {
+		"bodyKeys": [
+			"id"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [
+			{
+				"input_column": "id",
+				"input_value": "id",
+				"isList": false,
+				"db": "esim_accounts",
+				"output_column": "name",
+				"output_value": "name"
+			}
+		],
+		"formatZH": "删除 ESIM 号码 [name]",
+		"formatEN": "delete ESIM number [name]"
+	},
+	"/core/esim/update": {
+		"bodyKeys": [
+			"name"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "更新 ESIM 号码 [name]",
+		"formatEN": "update ESIM number [name]"
+	},
 	"/core/groups": {
 		"bodyKeys": [
 			"name",

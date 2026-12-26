@@ -173,7 +173,7 @@
                                     class="src__ban"
                                     type="button"
                                     :disabled="banning === s.ip"
-                                    @click="banSource(s)"
+                                    @click="banIp(s.ip)"
                                 >
                                     {{ $t('liveScreen.banIp') }}
                                 </button>
@@ -210,6 +210,15 @@
                                     <template v-if="e.latencyMs">· {{ fmtMs(e.latencyMs) }}</template>
                                 </div>
                             </div>
+                            <button
+                                v-if="canBan(e.clientIp)"
+                                class="src__ban feed__ban"
+                                type="button"
+                                :disabled="banning === e.clientIp"
+                                @click="banIp(e.clientIp)"
+                            >
+                                {{ $t('liveScreen.banIp') }}
+                            </button>
                         </li>
                     </ul>
                     <div v-else class="ls-empty">{{ $t('cluster.screenWaiting') }}</div>
@@ -262,16 +271,6 @@ const emptyLive = (): Compute.Live => ({
     models: [],
     consumers: [],
     guard: {
-        config: {
-            enable: false,
-            window: 600,
-            maxAuthFail: 0,
-            maxRequests: 0,
-            maxFailures: 0,
-            maxTokens: 0,
-            banMinutes: 0,
-            whitelist: [],
-        },
         bans: [],
         total: 0,
         bannedToday: 0,
@@ -511,15 +510,24 @@ const poll = async () => {
     }
 };
 
-const banSource = async (s: Compute.LiveSource) => {
+// IPs of the call feed that are already blocked or private get no button.
+const unbannable = computed(() => {
+    const ips = new Set<string>();
+    data.value.sources.forEach((s) => (s.banned || s.private) && ips.add(s.ip));
+    (data.value.guard.bans || []).forEach((b) => b.kind === 'ip' && ips.add(b.target));
+    return ips;
+});
+const canBan = (ip: string) => !!ip && !unbannable.value.has(ip);
+
+const banIp = async (ip: string) => {
     try {
-        await ElMessageBox.confirm(t('liveScreen.banConfirm', [s.ip]), t('liveScreen.banIp'), { type: 'warning' });
+        await ElMessageBox.confirm(t('liveScreen.banConfirm', [ip]), t('liveScreen.banIp'), { type: 'warning' });
     } catch {
         return;
     }
-    banning.value = s.ip;
+    banning.value = ip;
     try {
-        await banComputeGuard({ kind: 'ip', targets: [s.ip], minutes: 0 });
+        await banComputeGuard({ kind: 'ip', targets: [ip], minutes: 0 });
         MsgSuccess(t('commons.msg.operationSuccess'));
         poll();
     } finally {
@@ -792,6 +800,11 @@ onBeforeUnmount(() => {
             cursor: default;
         }
     }
+}
+
+.feed__ban {
+    flex-shrink: 0;
+    align-self: center;
 }
 
 .flag {

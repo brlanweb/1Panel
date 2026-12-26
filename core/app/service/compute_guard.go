@@ -2,7 +2,6 @@ package service
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -17,110 +16,41 @@ import (
 	"github.com/oschwald/maxminddb-golang"
 )
 
-// AI call guard: abnormal-call protection for the model router.
+// AI call guard: a manual blocklist for the model router.
 //
-// Every request through the router is observed; per caller (API key) and per
-// client IP the guard counts, inside a sliding window:
-//
-//   - authfail: requests with a missing / invalid / disabled key (key
-//               guessing, leaked-key scanning) — counted per client IP;
-//   - requests: all requests of one key or one IP (abuse / runaway loops);
-//   - failures: failed calls (4xx/5xx from the router or upstream);
-//   - tokens:   prompt + completion tokens (cost blow-up).
-//
-// Crossing a threshold blocks the IP or the key for BanMinutes. Blocks are
-// enforced by the router itself before the request body is read, answered
-// with 403 "blocked", so a blocked caller never reaches an upstream model.
-// The config and the block list are persisted in the settings table.
+// Nothing is ever blocked automatically: a false positive would cut off a
+// production service. Calls are only recorded, so an operator who spots an
+// abnormal caller on the realtime screen can block its IP, CIDR or key.
+// Blocks are enforced by the router itself before the request body is read,
+// answered with 403 "blocked", so a blocked caller never reaches an upstream
+// model. The block list is persisted in the settings table.
 
 const (
-	computeGuardSettingConfig = "ComputeGuardConfig"
-	computeGuardSettingBans   = "ComputeGuardBans"
-	computeGuardMaxTracked    = 100000
-	computeGuardMaxBans       = 20000
-	computeGuardMaxEvents     = 300
+	computeGuardSettingBans = "ComputeGuardBans"
+	computeGuardMaxBans     = 20000
+	computeGuardMaxEvents   = 300
 
-	ComputeGuardReasonAuth     = "authfail"
-	ComputeGuardReasonRequests = "requests"
-	ComputeGuardReasonFailures = "failures"
-	ComputeGuardReasonTokens   = "tokens"
-	ComputeGuardReasonManual   = "manual"
+	ComputeGuardReasonManual = "manual"
 
 	computeGuardKindIP  = "ip"
 	computeGuardKindKey = "key"
 )
 
-type computeGuardHits struct {
-	times []int64 // unix seconds, ascending
-	vals  []int64 // weight per hit (1, or tokens)
-	sum   int64
-}
-
-func (h *computeGuardHits) add(t, window, v int64) int64 {
-	cut := 0
-	for cut < len(h.times) && h.times[cut] <= t-window {
-		h.sum -= h.vals[cut]
-		cut++
-	}
-	h.times = append(h.times[cut:], t)
-	h.vals = append(h.vals[cut:], v)
-	h.sum += v
-	// Bound memory for one hot caller: fold the oldest half into one entry.
-	if len(h.times) > 4096 {
-		half := len(h.times) / 2
-		var folded int64
-		for _, x := range h.vals[:half] {
-			folded += x
-		}
-		h.times = append([]int64{h.times[half-1]}, h.times[half:]...)
-		h.vals = append([]int64{folded}, h.vals[half:]...)
-	}
-	return h.sum
-}
-
-type computeGuardTrack struct {
-	last     int64
-	authFail computeGuardHits
-	requests computeGuardHits
-	failures computeGuardHits
-	tokens   computeGuardHits
-	model    string
-	consumer string
-}
-
 type computeGuardState struct {
 	mu         sync.Mutex
 	loaded     bool
-	cfg        dto.ComputeGuardConfig
-	allowNets  []netip.Prefix
 	bans       map[string]*dto.ComputeGuardBan // "ip:1.2.3.4" | "key:<consumer>"
-	tracks     map[string]*computeGuardTrack
 	events     []dto.ComputeGuardEvent
 	day        string
 	bannedDay  int
 	blockedDay int
-	lastPrune  int64
 	dirty      bool
 	geoReader  *maxminddb.Reader
 	geoTried   time.Time
 }
 
 var computeGuard = &computeGuardState{
-	bans:   map[string]*dto.ComputeGuardBan{},
-	tracks: map[string]*computeGuardTrack{},
-}
-
-func computeGuardDefaultConfig() dto.ComputeGuardConfig {
-	return dto.ComputeGuardConfig{
-		Enable:      false,
-		Window:      600,
-		MaxAuthFail: 10,
-		MaxRequests: 0,
-		MaxFailures: 50,
-		MaxTokens:   0,
-		BanMinutes:  60,
-		Whitelist:   []string{},
-	}
+	bans: map[string]*dto.ComputeGuardBan{},
 }
 
 func computeGuardKey(kind, id string) string { return kind + ":" + id }
@@ -131,7 +61,6 @@ func (g *computeGuardState) load() {
 	if g.loaded {
 		return
 	}
-	g.cfg = computeGuardDefaultConfig()
 	// The guard sits on the router's request path: without a database
 	// (tests, early startup) it stays off instead of failing requests, and
 	// tries again on the next call.
@@ -139,16 +68,6 @@ func (g *computeGuardState) load() {
 		return
 	}
 	g.loaded = true
-	if v, err := settingRepo.GetValueByKey(computeGuardSettingConfig); err == nil && v != "" {
-		var cfg dto.ComputeGuardConfig
-		if json.Unmarshal([]byte(v), &cfg) == nil {
-			g.cfg = cfg
-		}
-	}
-	if g.cfg.Whitelist == nil {
-		g.cfg.Whitelist = []string{}
-	}
-	g.compile()
 	if v, err := settingRepo.GetValueByKey(computeGuardSettingBans); err == nil && v != "" {
 		var bans []dto.ComputeGuardBan
 		if json.Unmarshal([]byte(v), &bans) == nil {
@@ -175,15 +94,6 @@ func (g *computeGuardState) saveBans() {
 	}
 }
 
-func (g *computeGuardState) compile() {
-	g.allowNets = g.allowNets[:0]
-	for _, item := range g.cfg.Whitelist {
-		if p, ok := computeGuardParseTarget(item); ok {
-			g.allowNets = append(g.allowNets, p)
-		}
-	}
-}
-
 func computeGuardParseTarget(item string) (netip.Prefix, bool) {
 	item = strings.TrimSpace(item)
 	if item == "" {
@@ -202,23 +112,6 @@ func computeGuardParseTarget(item string) (netip.Prefix, bool) {
 	}
 	a = a.Unmap()
 	return netip.PrefixFrom(a, a.BitLen()), true
-}
-
-func (g *computeGuardState) ipExempt(ip string) bool {
-	a, err := netip.ParseAddr(ip)
-	if err != nil {
-		return true
-	}
-	a = a.Unmap()
-	if a.IsLoopback() || a.IsUnspecified() {
-		return true
-	}
-	for _, p := range g.allowNets {
-		if p.Contains(a) {
-			return true
-		}
-	}
-	return false
 }
 
 // ---- enforcement -------------------------------------------------------
@@ -279,8 +172,8 @@ func computeGuardCheck(ip, consumer string) (blocked bool, reason string) {
 	return false, ""
 }
 
-// computeGuardObserve feeds one finished router call (blocked calls are not
-// observed: they are already handled).
+// computeGuardObserve records one finished router call for the realtime
+// screen (blocked calls are not observed). It never blocks anything.
 func computeGuardObserve(l dto.ComputeCallLog, authFailed bool) {
 	defer func() {
 		if r := recover(); r != nil && global.LOG != nil {
@@ -292,124 +185,11 @@ func computeGuardObserve(l dto.ComputeCallLog, authFailed bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.load()
-	nowT := time.Now()
-	g.rollDay(nowT)
+	g.rollDay(time.Now())
 	g.pushEvent(l, authFailed)
-	cfg := g.cfg
-	if !cfg.Enable {
-		return
-	}
-	now := nowT.Unix()
-	window := int64(cfg.Window)
-	ts := l.Time / 1000
-	if ts <= now-window {
-		return
-	}
-	tokens := l.PromptTokens + l.CompletionTokens
-	if l.TokensEstimated {
-		tokens = 0 // never ban on an estimate
-	}
-	failed := !l.Success
-
-	// Per IP: auth failures, requests, failures, tokens.
-	if !g.ipExempt(l.ClientIP) {
-		k := computeGuardKey(computeGuardKindIP, l.ClientIP)
-		tr := g.track(k, now)
-		tr.last, tr.model, tr.consumer = ts, l.Model, l.Consumer
-		reason, hits := "", int64(0)
-		if authFailed && cfg.MaxAuthFail > 0 {
-			if n := tr.authFail.add(ts, window, 1); n >= int64(cfg.MaxAuthFail) {
-				reason, hits = ComputeGuardReasonAuth, n
-			}
-		}
-		if reason == "" && !authFailed {
-			reason, hits = g.thresholds(tr, cfg, ts, window, failed, tokens)
-		}
-		if reason != "" {
-			g.ban(computeGuardKindIP, l.ClientIP, reason, hits, l, nowT)
-		}
-	}
-	// Per key: requests, failures, tokens (a leaked key used from many IPs).
-	if !authFailed && l.Consumer != "" {
-		k := computeGuardKey(computeGuardKindKey, l.Consumer)
-		tr := g.track(k, now)
-		tr.last, tr.model, tr.consumer = ts, l.Model, l.Consumer
-		if reason, hits := g.thresholds(tr, cfg, ts, window, failed, tokens); reason != "" {
-			g.ban(computeGuardKindKey, l.Consumer, reason, hits, l, nowT)
-		}
-	}
-	if now-g.lastPrune > 60 {
-		g.prune(now)
-	}
-}
-
-func (g *computeGuardState) thresholds(tr *computeGuardTrack, cfg dto.ComputeGuardConfig, ts, window int64, failed bool, tokens int64) (string, int64) {
-	if cfg.MaxRequests > 0 {
-		if n := tr.requests.add(ts, window, 1); n >= int64(cfg.MaxRequests) {
-			return ComputeGuardReasonRequests, n
-		}
-	}
-	if failed && cfg.MaxFailures > 0 {
-		if n := tr.failures.add(ts, window, 1); n >= int64(cfg.MaxFailures) {
-			return ComputeGuardReasonFailures, n
-		}
-	}
-	if tokens > 0 && cfg.MaxTokens > 0 {
-		if n := tr.tokens.add(ts, window, tokens); n >= cfg.MaxTokens {
-			return ComputeGuardReasonTokens, n
-		}
-	}
-	return "", 0
-}
-
-func (g *computeGuardState) track(k string, now int64) *computeGuardTrack {
-	tr := g.tracks[k]
-	if tr == nil {
-		if len(g.tracks) >= computeGuardMaxTracked {
-			g.prune(now)
-			if len(g.tracks) >= computeGuardMaxTracked {
-				g.tracks = map[string]*computeGuardTrack{}
-			}
-		}
-		tr = &computeGuardTrack{}
-		g.tracks[k] = tr
-	}
-	return tr
-}
-
-func (g *computeGuardState) ban(kind, target, reason string, hits int64, l dto.ComputeCallLog, now time.Time) {
-	k := computeGuardKey(kind, target)
-	if _, ok := g.bans[k]; ok || len(g.bans) >= computeGuardMaxBans {
-		return
-	}
-	b := &dto.ComputeGuardBan{Kind: kind, Target: target, Reason: reason, Hits: hits,
-		Model: l.Model, Consumer: l.Consumer, ClientIP: l.ClientIP, BannedAt: now.Unix()}
-	if g.cfg.BanMinutes > 0 {
-		b.ExpireAt = now.Add(time.Duration(g.cfg.BanMinutes) * time.Minute).Unix()
-	}
-	if kind == computeGuardKindIP {
-		b.LocZh, b.LocEn = g.locName(target)
-	}
-	g.bans[k] = b
-	delete(g.tracks, k)
-	g.bannedDay++
-	g.dirty = true
-	if global.LOG != nil {
-		global.LOG.Infof("ai call guard: blocked %s %s (%s, %d in %ds)", kind, target, reason, hits, g.cfg.Window)
-	}
 }
 
 func (g *computeGuardState) prune(now int64) {
-	g.lastPrune = now
-	window := int64(g.cfg.Window)
-	if window <= 0 {
-		window = 600
-	}
-	for k, tr := range g.tracks {
-		if tr.last <= now-window {
-			delete(g.tracks, k)
-		}
-	}
 	for k, b := range g.bans {
 		if b.ExpireAt > 0 && b.ExpireAt <= now {
 			delete(g.bans, k)
@@ -487,11 +267,8 @@ func (u *ComputeService) GetGuard() dto.ComputeGuardInfo {
 	g.load()
 	g.rollDay(time.Now())
 	res := dto.ComputeGuardInfo{
-		Config: g.cfg, Bans: make([]dto.ComputeGuardBan, 0, len(g.bans)),
+		Bans:  make([]dto.ComputeGuardBan, 0, len(g.bans)),
 		Total: len(g.bans), BannedToday: g.bannedDay, BlockedToday: g.blockedDay,
-	}
-	if res.Config.Whitelist == nil {
-		res.Config.Whitelist = []string{}
 	}
 	for _, b := range g.bans {
 		res.Bans = append(res.Bans, *b)
@@ -503,54 +280,13 @@ func (u *ComputeService) GetGuard() dto.ComputeGuardInfo {
 	return res
 }
 
-func (u *ComputeService) UpdateGuard(req dto.ComputeGuardConfig) error {
-	clean := make([]string, 0, len(req.Whitelist))
-	seen := map[string]bool{}
-	for _, it := range req.Whitelist {
-		it = strings.TrimSpace(it)
-		if it == "" || seen[it] {
-			continue
-		}
-		if _, ok := computeGuardParseTarget(it); !ok {
-			return fmt.Errorf("invalid whitelist entry: %s", it)
-		}
-		seen[it] = true
-		clean = append(clean, it)
-	}
-	if len(clean) > 5000 {
-		return errors.New("too many whitelist entries (max 5000)")
-	}
-	req.Whitelist = clean
-	if req.Window < 10 {
-		req.Window = 10
-	}
-	data, _ := json.Marshal(req)
-	if err := settingRepo.UpdateOrCreate(computeGuardSettingConfig, string(data)); err != nil {
-		return err
-	}
-	g := computeGuard
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	g.load()
-	g.cfg = req
-	g.compile()
-	g.tracks = map[string]*computeGuardTrack{}
-	for k, b := range g.bans {
-		if b.Kind == computeGuardKindIP && b.Reason != ComputeGuardReasonManual && g.ipExempt(b.Target) {
-			delete(g.bans, k)
-			g.dirty = true
-		}
-	}
-	g.saveBans()
-	return nil
-}
-
 func (u *ComputeService) BanGuard(req dto.ComputeGuardBanReq) error {
 	g := computeGuard
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.load()
 	now := time.Now()
+	g.rollDay(now)
 	for _, raw := range req.Targets {
 		raw = strings.TrimSpace(raw)
 		if raw == "" {
@@ -582,7 +318,11 @@ func (u *ComputeService) BanGuard(req dto.ComputeGuardBanReq) error {
 		if kind == computeGuardKindIP && !strings.Contains(target, "/") {
 			b.LocZh, b.LocEn = g.locName(target)
 		}
-		g.bans[computeGuardKey(kind, target)] = b
+		k := computeGuardKey(kind, target)
+		if _, ok := g.bans[k]; !ok {
+			g.bannedDay++
+		}
+		g.bans[k] = b
 		g.dirty = true
 	}
 	g.saveBans()
@@ -598,7 +338,6 @@ func (u *ComputeService) UnbanGuard(req dto.ComputeGuardUnbanReq) error {
 		k := computeGuardKey(t.Kind, strings.TrimSpace(t.Target))
 		if _, ok := g.bans[k]; ok {
 			delete(g.bans, k)
-			delete(g.tracks, k)
 			g.dirty = true
 		}
 	}

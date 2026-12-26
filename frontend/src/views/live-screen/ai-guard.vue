@@ -7,124 +7,76 @@
             </div>
         </div>
 
-        <el-row :gutter="12">
-            <el-col :xs="24" :lg="7">
-                <el-card shadow="never">
-                    <template #header>
-                        <div class="aig-head">
-                            <span>
-                                {{ $t('liveScreen.aiGuardTitle') }}
-                                <HelpTip :content="$t('liveScreen.aiGuardDesc')" />
-                            </span>
-                            <el-switch
-                                v-model="form.enable"
-                                :loading="saving"
-                                :before-change="beforeToggle"
-                                :active-text="form.enable ? $t('commons.status.enabled') : ''"
-                            />
-                        </div>
-                    </template>
-                    <el-form label-position="top" :disabled="saving">
-                        <el-form-item :label="$t('cluster.guardWindow')">
-                            <el-input-number v-model="form.window" :min="10" :max="86400" :step="60" />
-                            <span class="aig-unit">{{ $t('cluster.guardSeconds') }}</span>
-                        </el-form-item>
-                        <el-row :gutter="12">
-                            <el-col v-for="th in thresholds" :key="th.key" :span="12">
-                                <el-form-item>
-                                    <template #label>
-                                        {{ th.label }}
-                                        <HelpTip :content="th.help + ' · ' + $t('cluster.guardZeroOff')" />
-                                    </template>
-                                    <el-input-number v-model="form[th.key]" :min="0" :step="th.step" class="w-full" />
-                                </el-form-item>
-                            </el-col>
-                        </el-row>
-                        <el-form-item>
-                            <template #label>
-                                {{ $t('cluster.guardBanTime') }}
-                                <HelpTip :content="$t('cluster.guardBanForever')" />
-                            </template>
-                            <el-input-number v-model="form.banMinutes" :min="0" :max="5256000" :step="30" />
-                            <span class="aig-unit">{{ $t('cluster.guardMinutes') }}</span>
-                        </el-form-item>
-                        <el-form-item>
-                            <template #label>
-                                {{ $t('cluster.guardWhitelist') }}
-                                <HelpTip :content="$t('liveScreen.aiWhitelistHelp')" />
-                            </template>
-                            <el-input v-model="whitelistText" type="textarea" :rows="3" />
-                        </el-form-item>
-                        <el-button type="primary" :loading="saving" @click="save()">
-                            {{ $t('cluster.guardSave') }}
+        <el-card shadow="never">
+            <template #header>
+                <div class="aig-head">
+                    <span>
+                        {{ $t('liveScreen.aiBlockList') }}
+                        <HelpTip :content="$t('liveScreen.aiGuardDesc')" />
+                    </span>
+                    <div class="aig-tools">
+                        <el-button :disabled="!selected.length" @click="unban(selected)">
+                            {{ $t('cluster.guardUnbanSelected') }}
                         </el-button>
-                    </el-form>
-                </el-card>
-            </el-col>
-            <el-col :xs="24" :lg="17">
-                <el-card shadow="never">
-                    <template #header>
-                        <div class="aig-head">
-                            <span>{{ $t('liveScreen.aiBlockList') }}</span>
-                            <div class="aig-tools">
-                                <el-button :disabled="!selected.length" @click="unban(selected)">
-                                    {{ $t('cluster.guardUnbanSelected') }}
-                                </el-button>
-                                <el-button type="primary" plain @click="manualOpen = true">
-                                    {{ $t('liveScreen.manualBlock') }}
-                                </el-button>
-                                <el-button @click="load()">{{ $t('commons.button.refresh') }}</el-button>
-                            </div>
-                        </div>
+                        <el-button type="primary" plain @click="manualOpen = true">
+                            {{ $t('liveScreen.manualBlock') }}
+                        </el-button>
+                        <el-button @click="load()">{{ $t('commons.button.refresh') }}</el-button>
+                    </div>
+                </div>
+            </template>
+            <el-table
+                :data="info.bans"
+                max-height="560"
+                :empty-text="$t('cluster.guardEmpty')"
+                @selection-change="(rows: Compute.GuardBan[]) => (selected = rows)"
+            >
+                <el-table-column type="selection" width="40" />
+                <el-table-column :label="$t('liveScreen.colTarget')" min-width="170">
+                    <template #default="{ row }">
+                        <el-tag size="small" :type="row.kind === 'key' ? 'warning' : 'info'" class="mr-1">
+                            {{ row.kind === 'key' ? 'KEY' : 'IP' }}
+                        </el-tag>
+                        <span class="aig-target">{{ row.target }}</span>
                     </template>
-                    <el-table
-                        :data="info.bans"
-                        max-height="560"
-                        :empty-text="$t('cluster.guardEmpty')"
-                        @selection-change="(rows: Compute.GuardBan[]) => (selected = rows)"
-                    >
-                        <el-table-column type="selection" width="40" />
-                        <el-table-column :label="$t('liveScreen.colTarget')" min-width="170">
-                            <template #default="{ row }">
-                                <el-tag size="small" :type="row.kind === 'key' ? 'warning' : 'info'" class="mr-1">
-                                    {{ row.kind === 'key' ? 'KEY' : 'IP' }}
-                                </el-tag>
-                                <span class="aig-target">{{ row.target }}</span>
-                            </template>
-                        </el-table-column>
-                        <el-table-column :label="$t('cluster.guardColReason')" min-width="130">
-                            <template #default="{ row }">
-                                <el-tag size="small" :type="reasonType(row.reason)" effect="light">
-                                    {{ $t('liveScreen.reason_' + row.reason) }}
-                                </el-tag>
-                            </template>
-                        </el-table-column>
-                        <el-table-column :label="$t('liveScreen.colModel')" min-width="120" show-overflow-tooltip>
-                            <template #default="{ row }">{{ row.model || '-' }}</template>
-                        </el-table-column>
-                        <el-table-column :label="$t('cluster.guardColLoc')" min-width="110" show-overflow-tooltip>
-                            <template #default="{ row }">{{ (isZh ? row.locZh : row.locEn) || '-' }}</template>
-                        </el-table-column>
-                        <el-table-column :label="$t('cluster.guardColHits')" prop="hits" width="80" align="right" />
-                        <el-table-column :label="$t('liveScreen.refused')" prop="blocked" width="80" align="right" />
-                        <el-table-column :label="$t('cluster.guardColExpire')" min-width="110">
-                            <template #default="{ row }">
-                                {{ row.expireAt ? fmt(row.expireAt) : $t('cluster.guardForever') }}
-                            </template>
-                        </el-table-column>
-                        <el-table-column width="80" fixed="right">
-                            <template #default="{ row }">
-                                <el-button link type="primary" @click="unban([row])">
-                                    {{ $t('cluster.guardUnban') }}
-                                </el-button>
-                            </template>
-                        </el-table-column>
-                    </el-table>
-                </el-card>
-            </el-col>
-        </el-row>
+                </el-table-column>
+                <el-table-column :label="$t('cluster.guardColReason')" min-width="130">
+                    <template #default="{ row }">
+                        <el-tag size="small" :type="reasonType(row.reason)" effect="light">
+                            {{ $t('liveScreen.reason_' + row.reason) }}
+                        </el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column :label="$t('liveScreen.colModel')" min-width="120" show-overflow-tooltip>
+                    <template #default="{ row }">{{ row.model || '-' }}</template>
+                </el-table-column>
+                <el-table-column :label="$t('cluster.guardColLoc')" min-width="110" show-overflow-tooltip>
+                    <template #default="{ row }">{{ (isZh ? row.locZh : row.locEn) || '-' }}</template>
+                </el-table-column>
+                <el-table-column :label="$t('cluster.guardColHits')" prop="hits" width="80" align="right" />
+                <el-table-column :label="$t('liveScreen.refused')" prop="blocked" width="80" align="right" />
+                <el-table-column :label="$t('cluster.guardColExpire')" min-width="110">
+                    <template #default="{ row }">
+                        {{ row.expireAt ? fmt(row.expireAt) : $t('cluster.guardForever') }}
+                    </template>
+                </el-table-column>
+                <el-table-column width="80" fixed="right">
+                    <template #default="{ row }">
+                        <el-button link type="primary" @click="unban([row])">
+                            {{ $t('cluster.guardUnban') }}
+                        </el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+        </el-card>
 
-        <el-dialog v-model="manualOpen" :title="$t('liveScreen.manualBlock')" width="460px" append-to-body>
+        <el-dialog
+            v-model="manualOpen"
+            class="ls-dark"
+            :title="$t('liveScreen.manualBlock')"
+            width="460px"
+            append-to-body
+        >
             <el-form label-position="top">
                 <el-form-item :label="$t('liveScreen.blockKind')">
                     <el-radio-group v-model="manualKind">
@@ -135,7 +87,11 @@
                 <el-form-item :label="manualKind === 'ip' ? 'IP / CIDR' : $t('liveScreen.keyName')">
                     <el-input v-model="manualTargets" type="textarea" :rows="4" />
                 </el-form-item>
-                <el-form-item :label="$t('cluster.guardBanTime')">
+                <el-form-item>
+                    <template #label>
+                        {{ $t('cluster.guardBanTime') }}
+                        <HelpTip :content="$t('cluster.guardBanForever')" />
+                    </template>
                     <el-input-number v-model="manualMinutes" :min="0" :max="5256000" :step="30" />
                     <span class="aig-unit">{{ $t('cluster.guardMinutes') }}</span>
                 </el-form-item>
@@ -151,34 +107,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
-import { MsgError, MsgSuccess } from '@/utils/message';
+import { MsgSuccess } from '@/utils/message';
 import { Compute } from '@/api/interface/compute';
-import { banComputeGuard, getComputeGuard, unbanComputeGuard, updateComputeGuard } from '@/api/modules/compute';
+import { banComputeGuard, getComputeGuard, unbanComputeGuard } from '@/api/modules/compute';
 import HelpTip from './help-tip.vue';
 
 const props = defineProps<{ active: boolean }>();
 const t = (k: string, args?: any[]) => i18n.global.t(k, args || []);
 const isZh = computed(() => String(i18n.global.locale.value).startsWith('zh'));
 
-const defaults = (): Compute.GuardConfig => ({
-    enable: false,
-    window: 600,
-    maxAuthFail: 10,
-    maxRequests: 0,
-    maxFailures: 50,
-    maxTokens: 0,
-    banMinutes: 60,
-    whitelist: [],
-});
-
 const loading = ref(false);
 const saving = ref(false);
-const info = ref<Compute.GuardInfo>({ config: defaults(), bans: [], total: 0, bannedToday: 0, blockedToday: 0 });
-const form = reactive<Compute.GuardConfig>(defaults());
-const whitelistText = ref('');
+const info = ref<Compute.GuardInfo>({ bans: [], total: 0, bannedToday: 0, blockedToday: 0 });
 const selected = ref<Compute.GuardBan[]>([]);
 const manualOpen = ref(false);
 const manualKind = ref<'ip' | 'key'>('ip');
@@ -191,13 +134,6 @@ const lines = (s: string) =>
         .map((x) => x.trim())
         .filter(Boolean);
 const manualList = computed(() => lines(manualTargets.value));
-
-const thresholds = computed(() => [
-    { key: 'maxAuthFail', label: t('liveScreen.reason_authfail'), help: t('liveScreen.maxAuthFailHelp'), step: 1 },
-    { key: 'maxRequests', label: t('liveScreen.reason_requests'), help: t('liveScreen.maxRequestsHelp'), step: 100 },
-    { key: 'maxFailures', label: t('liveScreen.reason_failures'), help: t('liveScreen.maxFailuresHelp'), step: 10 },
-    { key: 'maxTokens', label: t('liveScreen.reason_tokens'), help: t('liveScreen.maxTokensHelp'), step: 100000 },
-]);
 
 const stats = computed(() => [
     { key: 'total', label: t('liveScreen.blockedNow'), value: info.value.total, color: '#f56c6c' },
@@ -213,18 +149,6 @@ const fmt = (sec: number) => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const fillForm = (cfg: Compute.GuardConfig) => {
-    Object.assign(form, defaults(), cfg);
-    whitelistText.value = (cfg.whitelist || []).join('\n');
-};
-
-// The form is only (re)filled from the server when the user has no pending
-// edits: periodic refreshes update the statistics and the list only, so a
-// toggle or a typed threshold is never overwritten by a poll.
-let dirty = false;
-let formLoaded = false;
-watch([form, whitelistText], () => (dirty = true), { deep: true });
-
 let seq = 0;
 const load = async (silent = false) => {
     const my = ++seq;
@@ -233,42 +157,10 @@ const load = async (silent = false) => {
         const res = await getComputeGuard();
         if (my !== seq) return;
         info.value = { ...res.data, bans: res.data.bans || [] };
-        if (!silent || !formLoaded || !dirty) {
-            fillForm(res.data.config);
-            formLoaded = true;
-            // fillForm itself triggers the dirty watcher.
-            await nextTick();
-            dirty = false;
-        }
     } finally {
         if (my === seq) loading.value = false;
     }
 };
-
-const save = async (override?: Partial<Compute.GuardConfig>) => {
-    if (!formLoaded) {
-        await load();
-        return false;
-    }
-    saving.value = true;
-    try {
-        const req = { ...form, ...(override || {}), whitelist: lines(whitelistText.value) };
-        await updateComputeGuard(req);
-        MsgSuccess(t('commons.msg.operationSuccess'));
-        dirty = false;
-        await load();
-        return true;
-    } catch (e: any) {
-        if (e?.message) MsgError(e.message);
-        return false;
-    } finally {
-        saving.value = false;
-    }
-};
-
-// The switch only flips after the server accepted the change, so it can
-// never show "on" while the saved rule is still off (or the reverse).
-const beforeToggle = () => save({ enable: !form.enable });
 
 const unban = (rows: Compute.GuardBan[]) => {
     if (!rows.length) return;
@@ -370,8 +262,5 @@ onBeforeUnmount(stopTimer);
 }
 .mr-1 {
     margin-right: 4px;
-}
-.w-full {
-    width: 100%;
 }
 </style>

@@ -26,13 +26,15 @@ import (
 // access map (website_log_geo.go); each parsed line is also fed to the guard,
 // which counts per-IP hits inside a sliding window:
 //
-//   - probe:    well-known scanner paths (/.env, /.git, phpmyadmin, backup
-//               archives, ...) answered with 4xx — a real site would serve
-//               them, a scanner just guesses;
-//   - attack:   attack payloads in the request (traversal, SQLi, log4j,
-//               command injection, ...) whatever the response;
-//   - notfound: any 404;
-//   - flood:    all requests.
+//   - probe:  sensitive paths and services (/.env, /.git, private keys,
+//             phpmyadmin, actuator, backup archives, ...) answered with 4xx
+//             — a real site would serve them, a scanner just guesses;
+//   - attack: injection payloads in the URL (traversal, SQLi, log4j, command,
+//             template, SSRF, ...) whatever the response;
+//   - flood:  all requests.
+//
+// Plain 404s are deliberately not counted: some services answer many of them
+// in normal use.
 //
 // Crossing a threshold bans the IP. Bans are enforced by OpenResty through a
 // managed "deny" list included at http level (http.d), so a banned scanner
@@ -49,11 +51,10 @@ const (
 	guardMaxSamples    = 5
 	guardMaxKeywords   = 200
 
-	guardReasonProbe    = "probe"
-	guardReasonAttack   = "attack"
-	guardReasonNotFound = "notfound"
-	guardReasonFlood    = "flood"
-	guardReasonManual   = "manual"
+	guardReasonProbe  = "probe"
+	guardReasonAttack = "attack"
+	guardReasonFlood  = "flood"
+	guardReasonManual = "manual"
 )
 
 var guardProbeRe = regexp.MustCompile(`(?i)(` +
@@ -65,6 +66,10 @@ var guardProbeRe = regexp.MustCompile(`(?i)(` +
 	`|/(shell|cmd|webshell|c99|r57|wso|alfa|b374k|eval-stdin|upl|uploader|up)\.(php|jsp|asp|aspx)` +
 	`|/(cgi-bin|boaform|hnap1|goform|setup\.cgi|vendor/phpunit|actuator|jmx-console|web-console|manager/html|solr/admin|_ignition|telescope|console/login|\.well-known/security\.txt\.php)` +
 	`|/(phpinfo|info|test|i|php_info|probe)\.php` +
+	`|/\.(github|gitlab-ci|circleci|terraform|azure|gcloud|netrc|pgpass|pypirc|s3cfg|boto|ftpconfig|zsh_history|mysql_history|my\.cnf)(/|$|\.)` +
+	`|/(id_(rsa|dsa|ecdsa|ed25519)|authorized_keys|kubeconfig|terraform\.tfstate|web\.config|sftp(-config)?\.json|(docker-)?compose\.ya?ml|appsettings(\.[a-z]+)?\.json|(application|bootstrap)(-[a-z]+)?\.(properties|ya?ml))$` +
+	`|/(web-inf|meta-inf)/` +
+	`|/(heapdump|jolokia|wls-wsat|_async/asyncresponseservice|bea_wls_internal|invoker/(jmx|ejb)invokerservlet|xxl-job-admin|geoserver/web|druid/(index|login|websession|sql)\.html|nacos/v1/auth/users|jenkins/script|debug/pprof|_profiler/|containers/json|latest/meta-data)` +
 	`|/(server-status|server-info|owa/|ecp/|autodiscover/|remote/login|sslvpn|dana-na|global-protect|api/v1/pods|_cat/indices)` +
 	`)`)
 
@@ -76,6 +81,11 @@ var guardAttackRe = regexp.MustCompile(`(?i)(` +
 	`|base64_decode\(|eval\(|assert\(|system\(|passthru\(|shell_exec\(|phpinfo\(|call_user_func|allow_url_include|auto_prepend_file|php://(input|filter)|data://text|expect://` +
 	`|/bin/(sh|bash)|;\s*(wget|curl|nc|bash|sh|chmod|rm)\s|\|\s*(wget|curl|nc|bash|sh)\s|\$\((wget|curl|id|whoami)|` + "`" + `(id|whoami|uname)` +
 	`|class\.module\.classloader|java\.lang\.runtime|ognl|%\{\(#|struts|invokefunction|think\\app|index/\\think` +
+	`|/\.\.;/|\x00` +
+	`|load_file\(|into\s+(out|dump)file|xp_cmdshell|group_concat\(|concat\(0x|dbms_pipe\.receive_message|utl_(http|inaddr)\.|;\s*(drop|truncate)\s+table\s|'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d|\[\$where\]` +
+	`|(\{\{|\$\{|#\{)\s*\d+\s*\*\s*\d+\s*\}|__(globals|subclasses|import|builtins)__|freemarker\.template|java\.lang\.processbuilder` +
+	`|169\.254\.169\.254|100\.100\.100\.200|metadata\.google\.internal|=(gopher|dict|file|phar|zip|glob|ldaps?|rmi)://|<!entity|=ro0ab|o:\d+:"[a-z_\\]+":\d+:\{` +
+	`|[\r\n]\s*(set-cookie|location|content-type|content-length)\s*:|\$\{?ifs\b|&&\s*(wget|curl|whoami)\s|;\s*(cat\s+/|uname\s+-|whoami)|powershell(\.exe)?\s+-|cmd(\.exe)?\s+/c\s|pearcmd|<(img|svg|body|iframe|video|details)[^>]*\son[a-z]+\s*=` +
 	`)`)
 
 type guardHits struct {
@@ -96,13 +106,12 @@ func (h *guardHits) add(t, window int64, limit int) int {
 }
 
 type guardTrack struct {
-	last     int64
-	probe    guardHits
-	attack   guardHits
-	notFound guardHits
-	flood    guardHits
-	samples  []string
-	domain   string
+	last    int64
+	probe   guardHits
+	attack  guardHits
+	flood   guardHits
+	samples []string
+	domain  string
 }
 
 type websiteGuardState struct {
@@ -135,7 +144,6 @@ func defaultGuardConfig() dto.WebsiteGuardConfig {
 		Window:      600,
 		MaxProbe:    8,
 		MaxAttack:   3,
-		MaxNotFound: 60,
 		MaxRequests: 0,
 		BanMinutes:  1440,
 		Whitelist:   []string{},
@@ -350,7 +358,6 @@ func (g *websiteGuardState) observe(ip, domain, method, rawURL string, status in
 	}
 	probe := status >= 400 && status < 500 && g.isProbe(pathOnly)
 	attack := guardAttackRe.MatchString(lower)
-	notFound := status == 404
 
 	tr := g.tracks[ip]
 	if tr == nil {
@@ -382,11 +389,6 @@ func (g *websiteGuardState) observe(ip, domain, method, rawURL string, status in
 	if reason == "" && probe && cfg.MaxProbe > 0 {
 		if n := tr.probe.add(ts, window, cfg.MaxProbe); n >= cfg.MaxProbe {
 			reason, hits = guardReasonProbe, n
-		}
-	}
-	if reason == "" && notFound && cfg.MaxNotFound > 0 {
-		if n := tr.notFound.add(ts, window, cfg.MaxNotFound); n >= cfg.MaxNotFound {
-			reason, hits = guardReasonNotFound, n
 		}
 	}
 	if reason == "" && cfg.MaxRequests > 0 {

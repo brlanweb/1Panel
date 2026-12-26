@@ -176,7 +176,13 @@
             </el-row>
         </template>
 
-        <el-dialog v-model="manualOpen" :title="$t('cluster.guardManualBan')" width="460px" append-to-body>
+        <el-dialog
+            v-model="manualOpen"
+            class="ls-dark"
+            :title="$t('cluster.guardManualBan')"
+            width="460px"
+            append-to-body
+        >
             <el-form label-position="top">
                 <el-form-item label="IP">
                     <el-input
@@ -221,7 +227,6 @@ const emptyConfig = (): Website.GuardConfig => ({
     window: 600,
     maxProbe: 8,
     maxAttack: 3,
-    maxNotFound: 60,
     maxRequests: 0,
     banMinutes: 1440,
     whitelist: [],
@@ -256,7 +261,6 @@ const isZh = computed(() => String(i18n.global.locale.value).startsWith('zh'));
 const thresholds = computed(() => [
     { key: 'maxProbe', label: t('cluster.guardMaxProbe'), help: t('cluster.guardMaxProbeHelp'), max: 100000 },
     { key: 'maxAttack', label: t('cluster.guardMaxAttack'), help: t('cluster.guardMaxAttackHelp'), max: 100000 },
-    { key: 'maxNotFound', label: t('cluster.guardMaxNotFound'), help: t('cluster.guardMaxNotFoundHelp'), max: 100000 },
     {
         key: 'maxRequests',
         label: t('cluster.guardMaxRequests'),
@@ -297,7 +301,8 @@ const fmt = (sec: number) => {
 };
 
 const fillForm = (cfg: Website.GuardConfig) => {
-    Object.assign(form, emptyConfig(), cfg);
+    // Agents not upgraded yet still have the 404 rule: saving turns it off.
+    Object.assign(form, emptyConfig(), cfg, { maxNotFound: 0 });
     whitelistText.value = (cfg.whitelist || []).join('\n');
     keywordsText.value = (cfg.keywords || []).join('\n');
 };

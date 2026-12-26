@@ -16,29 +16,13 @@ func (b *BaseApi) ComputeLive(c *gin.Context) {
 }
 
 // @Tags Compute
-// @Summary Load the ai call guard rule and blocks
+// @Summary Load the ai call blocklist
 // @Success 200 {object} dto.ComputeGuardInfo
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /core/compute/guard [get]
 func (b *BaseApi) ComputeGetGuard(c *gin.Context) {
 	computeReply(c, computeService.GetGuard(), nil)
-}
-
-// @Tags Compute
-// @Summary Update the ai call guard rule
-// @Accept json
-// @Param request body dto.ComputeGuardConfig true "request"
-// @Success 200
-// @Security ApiKeyAuth
-// @Security Timestamp
-// @Router /core/compute/guard/update [post]
-func (b *BaseApi) ComputeUpdateGuard(c *gin.Context) {
-	req, ok := computeBind[dto.ComputeGuardConfig](c)
-	if !ok {
-		return
-	}
-	computeReply(c, nil, computeService.UpdateGuard(req))
 }
 
 // @Tags Compute

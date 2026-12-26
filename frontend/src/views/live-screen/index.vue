@@ -1,5 +1,5 @@
 <template>
-    <div class="ls" :class="{ 'is-fs': isFullscreen, 'is-page': isGuard }">
+    <div class="ls ls-dark" :class="{ 'is-fs': isFullscreen }">
         <div class="ls-bg" />
         <header class="ls-head">
             <div class="ls-title">
@@ -26,19 +26,20 @@
                     <el-option :label="masterAlias" value="local" />
                     <el-option v-for="item in onlineNodes" :key="item.id" :label="item.name" :value="item.name" />
                 </el-select>
-                <template v-if="!isGuard">
-                    <button
-                        class="ls-live"
-                        :class="{ 'is-off': paused || !online[tab] }"
-                        type="button"
-                        :title="paused ? $t('cluster.screenResume') : $t('cluster.screenPause')"
-                        @click="paused = !paused"
-                    >
-                        <i />
-                        {{ paused ? $t('cluster.screenPaused') : $t('cluster.screenLive') }}
-                    </button>
-                    <span class="ls-clock">{{ clock }}</span>
-                </template>
+                <button
+                    class="ls-live"
+                    :class="{ 'is-off': paused || !online[tab] }"
+                    type="button"
+                    :title="paused ? $t('cluster.screenResume') : $t('cluster.screenPause')"
+                    @click="paused = !paused"
+                >
+                    <i />
+                    {{ paused ? $t('cluster.screenPaused') : $t('cluster.screenLive') }}
+                </button>
+                <span class="ls-clock">{{ clock }}</span>
+                <button class="ls-btn" type="button" :title="guardTitle" @click="guardOpen = true">
+                    <el-icon><Setting /></el-icon>
+                </button>
                 <button
                     class="ls-btn"
                     type="button"
@@ -66,15 +67,26 @@
             :active="tab === 'ai' && !paused"
             @online="online.ai = $event"
         />
-        <WebGuard v-if="opened.webGuard" v-show="tab === 'webGuard'" :node="nodeName" :active="tab === 'webGuard'" />
-        <AiGuard v-if="opened.aiGuard" v-show="tab === 'aiGuard'" :active="tab === 'aiGuard'" />
+
+        <el-dialog
+            v-model="guardOpen"
+            class="ls-dark"
+            :title="guardTitle"
+            width="min(1280px, 94vw)"
+            top="6vh"
+            append-to-body
+            destroy-on-close
+        >
+            <WebGuard v-if="isWeb" :node="nodeName" :active="guardOpen" />
+            <AiGuard v-else :active="guardOpen" />
+        </el-dialog>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Close, FullScreen } from '@element-plus/icons-vue';
+import { Close, FullScreen, Setting } from '@element-plus/icons-vue';
 import { searchClusterNodes } from '@/api/modules/cluster';
 import { Cluster } from '@/api/interface/cluster';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -87,24 +99,26 @@ import { clockOf, t } from './utils';
 
 defineOptions({ name: 'LiveScreenPage' });
 
-// One frame (header, tabs, node, clock, fullscreen) around the two screens
-// and their protection settings.
-type Tab = 'web' | 'ai' | 'webGuard' | 'aiGuard';
+// One frame (header, tabs, node, clock, fullscreen) around the two screens;
+// the gear opens the protection settings of the current one.
+type Tab = 'web' | 'ai';
 const TABS: { value: Tab; label: string }[] = [
     { value: 'web', label: 'liveScreen.tabWeb' },
     { value: 'ai', label: 'liveScreen.tabAi' },
-    { value: 'webGuard', label: 'liveScreen.tabWebGuard' },
-    { value: 'aiGuard', label: 'liveScreen.tabAiGuard' },
 ];
+// Links to the former protection tabs open the matching dialog.
+const LEGACY_TABS: Record<string, Tab> = { webGuard: 'web', aiGuard: 'ai' };
 
 const route = useRoute();
 const router = useRouter();
 const { globalStore } = useGlobalStore();
 const masterAlias = globalStore.getMasterAlias();
 
-const initial = TABS.find((item) => item.value === route.query.tab)?.value || 'web';
+const legacyTab = LEGACY_TABS[String(route.query.tab)];
+const initial = legacyTab || TABS.find((item) => item.value === route.query.tab)?.value || 'web';
 const tab = ref<Tab>(initial);
-// Mounted on first visit, then kept (unsaved guard edits survive a switch).
+const guardOpen = ref(!!legacyTab);
+// Mounted on first visit, then kept.
 const opened = reactive<Partial<Record<Tab, boolean>>>({ [initial]: true });
 const online = reactive<Partial<Record<Tab, boolean>>>({ web: true, ai: true });
 const paused = ref(false);
@@ -114,12 +128,9 @@ const clock = ref(clockOf(Date.now()));
 const isFullscreen = ref(false);
 let clockTimer: number | undefined;
 
-const isWeb = computed(() => tab.value === 'web' || tab.value === 'webGuard');
-const isGuard = computed(() => tab.value === 'webGuard' || tab.value === 'aiGuard');
-const help = computed(() => {
-    if (tab.value === 'ai') return t('liveScreen.aiHelp');
-    return tab.value === 'aiGuard' ? t('liveScreen.aiMasterOnly') : '';
-});
+const isWeb = computed(() => tab.value === 'web');
+const help = computed(() => (isWeb.value ? '' : t('liveScreen.aiHelp')));
+const guardTitle = computed(() => t(isWeb.value ? 'liveScreen.tabWebGuard' : 'liveScreen.tabAiGuard'));
 
 watch([tab, nodeName], () => (paused.value = false));
 // Keep the tab in the URL so a refresh or a shared link reopens it.
@@ -145,8 +156,12 @@ const leaveFullscreen = () => {
     if (isFullscreen.value && document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
 };
 
-onDeactivated(leaveFullscreen);
+onDeactivated(() => {
+    guardOpen.value = false;
+    leaveFullscreen();
+});
 onMounted(async () => {
+    if (legacyTab) router.replace({ query: { ...route.query, tab: initial } });
     document.addEventListener('fullscreenchange', onFullscreenChange);
     clockTimer = window.setInterval(() => (clock.value = clockOf(Date.now())), 1000);
     try {
@@ -163,8 +178,9 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped lang="scss">
-.ls {
+<style lang="scss">
+// Global: the dialogs are appended to body and need the same dark palette.
+.ls-dark {
     --ls-bg: #030b18;
     --ls-line: rgba(56, 189, 248, 0.18);
     --ls-text: #e2e8f0;
@@ -202,6 +218,11 @@ onBeforeUnmount(() => {
     --el-disabled-border-color: rgba(56, 189, 248, 0.14);
     --el-mask-color: rgba(3, 11, 24, 0.6);
     --panel-main-bg-color-10: #0a1a30;
+}
+</style>
+
+<style scoped lang="scss">
+.ls {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -214,11 +235,6 @@ onBeforeUnmount(() => {
     border: 1px solid rgba(56, 189, 248, 0.16);
     border-radius: 14px;
     font-variant-numeric: tabular-nums;
-
-    &.is-page {
-        height: auto;
-        min-height: calc(100vh - 150px);
-    }
 
     &.is-fs {
         position: fixed;

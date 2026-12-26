@@ -7,14 +7,12 @@ type WebsiteGuardConfig struct {
 	Enable bool `json:"enable"`
 	// Window is the sliding window in seconds (fail2ban "findtime").
 	Window int `json:"window" validate:"min=10,max=86400"`
-	// MaxProbe: requests to well-known scanner paths (/.env, /.git,
-	// /phpmyadmin, backup archives, ...) answered with 4xx.
+	// MaxProbe: requests to sensitive paths and services (/.env, /.git,
+	// private keys, /phpmyadmin, /actuator, ...) answered with 4xx.
 	MaxProbe int `json:"maxProbe" validate:"min=0,max=100000"`
-	// MaxAttack: requests carrying attack payloads (path traversal, SQL
-	// injection, log4j, shell commands, ...), whatever the response.
+	// MaxAttack: requests carrying attack payloads (path traversal, SQL,
+	// command and template injection, log4j, SSRF, ...), whatever the response.
 	MaxAttack int `json:"maxAttack" validate:"min=0,max=100000"`
-	// MaxNotFound: any 404 response.
-	MaxNotFound int `json:"maxNotFound" validate:"min=0,max=100000"`
 	// MaxRequests: all requests (CC / flood).
 	MaxRequests int `json:"maxRequests" validate:"min=0,max=10000000"`
 	// BanMinutes is the ban duration; 0 bans permanently.

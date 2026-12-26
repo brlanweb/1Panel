@@ -171,7 +171,6 @@ export namespace Website {
         window: number;
         maxProbe: number;
         maxAttack: number;
-        maxNotFound: number;
         maxRequests: number;
         banMinutes: number;
         whitelist: string[];

@@ -375,16 +375,6 @@ export namespace Compute {
         error: string;
         watchFast?: boolean;
     }
-    export interface GuardConfig {
-        enable: boolean;
-        window: number;
-        maxAuthFail: number;
-        maxRequests: number;
-        maxFailures: number;
-        maxTokens: number;
-        banMinutes: number;
-        whitelist: string[];
-    }
     export interface GuardBan {
         kind: 'ip' | 'key';
         target: string;
@@ -400,7 +390,6 @@ export namespace Compute {
         expireAt: number;
     }
     export interface GuardInfo {
-        config: GuardConfig;
         bans: GuardBan[];
         total: number;
         bannedToday: number;

@@ -59,7 +59,6 @@ func (a *ComputeRouter) InitRouter(Router *gin.RouterGroup) {
 		r.POST("/analytics", b.ComputeAnalytics)
 		r.GET("/live", b.ComputeLive)
 		r.GET("/guard", b.ComputeGetGuard)
-		r.POST("/guard/update", b.ComputeUpdateGuard)
 		r.POST("/guard/ban", b.ComputeBanGuard)
 		r.POST("/guard/unban", b.ComputeUnbanGuard)
 

@@ -1,26 +1,9 @@
 package dto
 
-// ComputeGuardConfig is the abnormal-call rule of the model router. Every
-// threshold counts inside the sliding Window (seconds); 0 disables a check.
-type ComputeGuardConfig struct {
-	Enable bool `json:"enable"`
-	Window int  `json:"window" validate:"min=10,max=86400"`
-	// MaxAuthFail: requests with a missing / invalid / disabled key from one IP.
-	MaxAuthFail int `json:"maxAuthFail" validate:"min=0,max=1000000"`
-	// MaxRequests: all requests of one key or one IP.
-	MaxRequests int `json:"maxRequests" validate:"min=0,max=100000000"`
-	// MaxFailures: failed calls of one key or one IP.
-	MaxFailures int `json:"maxFailures" validate:"min=0,max=100000000"`
-	// MaxTokens: prompt + completion tokens of one key or one IP.
-	MaxTokens  int64    `json:"maxTokens" validate:"min=0"`
-	BanMinutes int      `json:"banMinutes" validate:"min=0,max=5256000"`
-	Whitelist  []string `json:"whitelist"`
-}
-
 type ComputeGuardBan struct {
 	Kind     string `json:"kind"`   // ip | key
 	Target   string `json:"target"` // IP / CIDR, or consumer name
-	Reason   string `json:"reason"`
+	Reason   string `json:"reason"` // manual; older blocks may carry a removed automatic rule
 	Hits     int64  `json:"hits"`
 	Model    string `json:"model"`
 	Consumer string `json:"consumer"`
@@ -33,11 +16,10 @@ type ComputeGuardBan struct {
 }
 
 type ComputeGuardInfo struct {
-	Config       ComputeGuardConfig `json:"config"`
-	Bans         []ComputeGuardBan  `json:"bans"`
-	Total        int                `json:"total"`
-	BannedToday  int                `json:"bannedToday"`
-	BlockedToday int                `json:"blockedToday"`
+	Bans         []ComputeGuardBan `json:"bans"`
+	Total        int               `json:"total"`
+	BannedToday  int               `json:"bannedToday"`
+	BlockedToday int               `json:"blockedToday"`
 }
 
 type ComputeGuardBanReq struct {

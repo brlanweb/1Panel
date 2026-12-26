@@ -10,7 +10,7 @@ import (
 func TestGuardConfigDefaultsPassValidation(t *testing.T) {
 	v := validator.New()
 	cfg := WebsiteGuardConfig{
-		Enable: true, Window: 600, MaxProbe: 8, MaxAttack: 3, MaxNotFound: 60,
+		Enable: true, Window: 600, MaxProbe: 8, MaxAttack: 3,
 		MaxRequests: 0, BanMinutes: 1440, Whitelist: []string{}, Keywords: []string{},
 	}
 	if err := v.Struct(cfg); err != nil {

@@ -7,16 +7,9 @@ import (
 	"github.com/1Panel-dev/1Panel/core/app/dto"
 )
 
-// newTestGuard returns an enabled guard that never touches the database.
-func newTestGuard(cfg dto.ComputeGuardConfig) *computeGuardState {
-	cfg.Enable = true
-	if cfg.Window == 0 {
-		cfg.Window = 600
-	}
-	g := &computeGuardState{loaded: true, cfg: cfg,
-		bans: map[string]*dto.ComputeGuardBan{}, tracks: map[string]*computeGuardTrack{}}
-	g.compile()
-	return g
+// newTestGuard returns an empty blocklist that never touches the database.
+func newTestGuard() *computeGuardState {
+	return &computeGuardState{loaded: true, bans: map[string]*dto.ComputeGuardBan{}}
 }
 
 func withGuard(t *testing.T, g *computeGuardState) {
@@ -25,89 +18,58 @@ func withGuard(t *testing.T, g *computeGuardState) {
 	t.Cleanup(func() { computeGuard = saved })
 }
 
-func TestComputeGuardBlocksKeyGuessingIP(t *testing.T) {
-	g := newTestGuard(dto.ComputeGuardConfig{MaxAuthFail: 5, BanMinutes: 60})
+// Whatever a caller does, only an operator may block it.
+func TestComputeGuardNeverBlocksAutomatically(t *testing.T) {
+	g := newTestGuard()
 	withGuard(t, g)
 	now := time.Now().UnixMilli()
-	for i := 0; i < 4; i++ {
+	for i := 0; i < 2000; i++ {
 		computeGuardObserve(dto.ComputeCallLog{Time: now, ClientIP: "203.0.113.5", Status: 401}, true)
+		computeGuardObserve(dto.ComputeCallLog{Time: now, ClientIP: "203.0.113.5", Consumer: "app", Status: 500, PromptTokens: 1000000}, false)
+	}
+	if blocked, reason := computeGuardCheck("203.0.113.5", "app"); blocked || len(g.bans) != 0 {
+		t.Fatalf("blocked automatically: %q %v", reason, g.bans)
+	}
+	if len(g.events) == 0 {
+		t.Fatal("calls not recorded")
+	}
+}
+
+func TestComputeGuardManualBan(t *testing.T) {
+	g := newTestGuard()
+	withGuard(t, g)
+	u := &ComputeService{}
+	req := dto.ComputeGuardBanReq{Kind: computeGuardKindIP, Targets: []string{"203.0.113.5"}, Minutes: 60}
+	for i := 0; i < 2; i++ { // blocking again only renews the block
+		if err := u.BanGuard(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := u.BanGuard(dto.ComputeGuardBanReq{Kind: computeGuardKindKey, Targets: []string{"leaked"}}); err != nil {
+		t.Fatal(err)
+	}
+	if blocked, reason := computeGuardCheck("203.0.113.5", ""); !blocked || reason != ComputeGuardReasonManual {
+		t.Fatalf("IP not blocked: %v %q", blocked, reason)
+	}
+	if blocked, _ := computeGuardCheck("198.51.100.1", "leaked"); !blocked {
+		t.Fatal("key not blocked")
+	}
+	if blocked, _ := computeGuardCheck("203.0.113.6", "app"); blocked {
+		t.Fatal("unrelated caller blocked")
+	}
+	if info := u.GetGuard(); info.Total != 2 || info.BannedToday != 2 || info.BlockedToday != 2 {
+		t.Fatalf("counters: %+v", info)
+	}
+	if err := u.UnbanGuard(dto.ComputeGuardUnbanReq{Targets: []dto.ComputeGuardUnbanTarget{{Kind: computeGuardKindIP, Target: "203.0.113.5"}}}); err != nil {
+		t.Fatal(err)
 	}
 	if blocked, _ := computeGuardCheck("203.0.113.5", ""); blocked {
-		t.Fatal("blocked before the threshold")
-	}
-	computeGuardObserve(dto.ComputeCallLog{Time: now, ClientIP: "203.0.113.5", Status: 401}, true)
-	blocked, reason := computeGuardCheck("203.0.113.5", "")
-	if !blocked || reason != ComputeGuardReasonAuth {
-		t.Fatalf("expected authfail block, got %v %q", blocked, reason)
-	}
-	if g.blockedDay != 1 || g.bannedDay != 1 {
-		t.Fatalf("counters: banned=%d blocked=%d", g.bannedDay, g.blockedDay)
-	}
-	// Another IP is not affected.
-	if blocked, _ := computeGuardCheck("203.0.113.6", ""); blocked {
-		t.Fatal("unrelated IP blocked")
-	}
-}
-
-func TestComputeGuardBlocksRunawayKeyAcrossIPs(t *testing.T) {
-	g := newTestGuard(dto.ComputeGuardConfig{MaxRequests: 10, BanMinutes: 0})
-	withGuard(t, g)
-	now := time.Now().UnixMilli()
-	// A leaked key used from 10 different IPs: no single IP reaches 10,
-	// but the key does.
-	for i := 0; i < 10; i++ {
-		ip := "198.51.100." + string(rune('1'+i%9))
-		computeGuardObserve(dto.ComputeCallLog{Time: now, Consumer: "leaked", Model: "qwen", ClientIP: ip, Success: true}, false)
-	}
-	blocked, reason := computeGuardCheck("", "leaked")
-	if !blocked || reason != ComputeGuardReasonRequests {
-		t.Fatalf("key not blocked: %v %q", blocked, reason)
-	}
-	b := g.bans[computeGuardKey(computeGuardKindKey, "leaked")]
-	if b == nil || b.ExpireAt != 0 || b.Model != "qwen" {
-		t.Fatalf("unexpected ban: %+v", b)
-	}
-}
-
-func TestComputeGuardTokenBudget(t *testing.T) {
-	g := newTestGuard(dto.ComputeGuardConfig{MaxTokens: 100000, BanMinutes: 30})
-	withGuard(t, g)
-	now := time.Now().UnixMilli()
-	computeGuardObserve(dto.ComputeCallLog{Time: now, Consumer: "app", ClientIP: "203.0.113.9", Success: true, PromptTokens: 60000, CompletionTokens: 30000}, false)
-	if blocked, _ := computeGuardCheck("", "app"); blocked {
-		t.Fatal("blocked under the token budget")
-	}
-	computeGuardObserve(dto.ComputeCallLog{Time: now, Consumer: "app", ClientIP: "203.0.113.9", Success: true, PromptTokens: 20000}, false)
-	if blocked, reason := computeGuardCheck("", "app"); !blocked || reason != ComputeGuardReasonTokens {
-		t.Fatalf("token budget not enforced: %v %q", blocked, reason)
-	}
-}
-
-func TestComputeGuardWhitelistDisabledAndOldCalls(t *testing.T) {
-	g := newTestGuard(dto.ComputeGuardConfig{MaxAuthFail: 2, Whitelist: []string{"10.0.0.0/8"}})
-	withGuard(t, g)
-	now := time.Now()
-	for i := 0; i < 5; i++ {
-		computeGuardObserve(dto.ComputeCallLog{Time: now.UnixMilli(), ClientIP: "10.1.2.3"}, true)
-		computeGuardObserve(dto.ComputeCallLog{Time: now.Add(-time.Hour).UnixMilli(), ClientIP: "203.0.113.20"}, true)
-	}
-	if blocked, _ := computeGuardCheck("10.1.2.3", ""); blocked {
-		t.Fatal("whitelisted network blocked")
-	}
-	if blocked, _ := computeGuardCheck("203.0.113.20", ""); blocked {
-		t.Fatal("calls outside the window must not block")
-	}
-	g.cfg.Enable = false
-	for i := 0; i < 5; i++ {
-		computeGuardObserve(dto.ComputeCallLog{Time: now.UnixMilli(), ClientIP: "203.0.113.21"}, true)
-	}
-	if blocked, _ := computeGuardCheck("203.0.113.21", ""); blocked {
-		t.Fatal("disabled guard blocked")
+		t.Fatal("unblocked IP still refused")
 	}
 }
 
 func TestComputeGuardManualCIDRExpiryAndUnban(t *testing.T) {
-	g := newTestGuard(dto.ComputeGuardConfig{})
+	g := newTestGuard()
 	withGuard(t, g)
 	g.bans[computeGuardKey(computeGuardKindIP, "203.0.113.0/24")] = &dto.ComputeGuardBan{
 		Kind: computeGuardKindIP, Target: "203.0.113.0/24", Reason: ComputeGuardReasonManual}
@@ -129,7 +91,7 @@ func TestComputeLiveAggregates(t *testing.T) {
 	saved := computeCallLogs
 	defer func() { computeCallLogs = saved }()
 	computeCallLogs = newTestLogStore(100)
-	withGuard(t, newTestGuard(dto.ComputeGuardConfig{}))
+	withGuard(t, newTestGuard())
 	now := time.Now()
 	for i := 0; i < 3; i++ {
 		computeCallLogs.add(dto.ComputeCallLog{Time: now.UnixMilli(), Model: "qwen", Consumer: "app", Success: true, PromptTokens: 10, CompletionTokens: 5, LatencyMs: 100})
@@ -149,8 +111,7 @@ func TestComputeLiveSources(t *testing.T) {
 	defer func() { computeCallLogs, computeSources = savedLogs, savedSrc }()
 	computeCallLogs = newTestLogStore(100)
 	computeSources = &computeSourceStore{minutes: map[int64]map[string]*computeSourceAgg{}}
-	g := newTestGuard(dto.ComputeGuardConfig{})
-	g.cfg.Enable = false
+	g := newTestGuard()
 	withGuard(t, g)
 	now := time.Now().UnixMilli()
 	for i := 0; i < 4; i++ {

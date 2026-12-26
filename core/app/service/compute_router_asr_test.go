@@ -107,8 +107,7 @@ func TestComputeRouterASRUsage(t *testing.T) {
 	}))
 	defer up.Close()
 
-	// Any counted token bans the caller, so estimates must not count.
-	withGuard(t, newTestGuard(dto.ComputeGuardConfig{MaxTokens: 1, BanMinutes: 30}))
+	withGuard(t, newTestGuard())
 	saved := computeCallLogs
 	t.Cleanup(func() { computeCallLogs = saved })
 
@@ -138,7 +137,7 @@ func TestComputeRouterASRUsage(t *testing.T) {
 		{"translation", "/v1/audio/translations", "false", "application/json", `{"text":"good day"}`, 200, 20, 2, true},
 		{"silence", "/v1/audio/transcriptions", "false", "application/json", `{"text":""}`, 200, 20, 0, true},
 		{"failed", "/v1/audio/transcriptions", "false", "application/json", `{"text":"你好"}`, 400, 0, 0, false},
-		// Last: a reported usage is kept as is and does count for the guard.
+		// A reported usage is kept as is.
 		{"reported", "/v1/audio/transcriptions", "false", "application/json", `{"text":"你好","usage":{"input_tokens":7,"output_tokens":3}}`, 200, 7, 3, false},
 	} {
 		status, respType, respBody = tc.status, tc.respType, tc.respBody
@@ -162,8 +161,8 @@ func TestComputeRouterASRUsage(t *testing.T) {
 		if u := r.usage[c.ID]; u == nil || u.prompt != wantPrompt || u.completion != wantCompletion {
 			t.Fatalf("%s: consumer usage %+v", tc.name, u)
 		}
-		if blocked, reason := computeGuardCheck("", c.Name); blocked != (tc.name == "reported") {
-			t.Fatalf("%s: guard blocked=%v %s", tc.name, blocked, reason)
+		if blocked, reason := computeGuardCheck("", c.Name); blocked {
+			t.Fatalf("%s: blocked: %s", tc.name, reason)
 		}
 	}
 }

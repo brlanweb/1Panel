@@ -67,7 +67,6 @@ type IComputeService interface {
 	// ai call guard + realtime screen
 	Live() dto.ComputeLive
 	GetGuard() dto.ComputeGuardInfo
-	UpdateGuard(req dto.ComputeGuardConfig) error
 	BanGuard(req dto.ComputeGuardBanReq) error
 	UnbanGuard(req dto.ComputeGuardUnbanReq) error
 

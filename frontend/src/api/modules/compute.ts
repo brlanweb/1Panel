@@ -82,7 +82,6 @@ export const getComputeLive = () =>
         errorMessageMode: 'manual',
     } as any);
 export const getComputeGuard = () => get<Compute.GuardInfo>(`/core/compute/guard`);
-export const updateComputeGuard = (req: Compute.GuardConfig) => post<any>(`/core/compute/guard/update`, req);
 export const banComputeGuard = (req: { kind: 'ip' | 'key'; targets: string[]; minutes: number }) =>
     post<any>(`/core/compute/guard/ban`, req);
 export const unbanComputeGuard = (targets: { kind: 'ip' | 'key'; target: string }[]) =>

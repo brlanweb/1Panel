@@ -58,7 +58,7 @@ func TestGuardHTTPEnableSave(t *testing.T) {
 		t.Fatalf("GET guard code=%v", got["code"])
 	}
 	// payload exactly as guard.vue builds it after toggling the switch on
-	body := `{"enable":true,"window":600,"maxProbe":8,"maxAttack":3,"maxNotFound":60,"maxRequests":0,"banMinutes":1440,"whitelist":[],"keywords":[]}`
+	body := `{"enable":true,"window":600,"maxProbe":8,"maxAttack":3,"maxRequests":0,"banMinutes":1440,"whitelist":[],"keywords":[]}`
 	res := do("POST", "/api/v2/websites/guard/update", body)
 	if code, _ := res["code"].(float64); code != 200 {
 		t.Fatalf("update rejected: %v", res)

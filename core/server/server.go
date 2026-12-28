@@ -61,13 +61,10 @@ func Start() {
 	service.StartClusterNodePatrol()
 	service.StartComputeScheduler()
 
-	rootRouter := router.Routers()
-
-	if global.CONF.Base.Mode != "stable" {
-		gin.SetMode(gin.DebugMode)
-	} else {
+	if global.CONF.Base.Mode == "stable" {
 		gin.SetMode(gin.ReleaseMode)
 	}
+	rootRouter := router.Routers()
 
 	global.IPTracker = auth.NewIPTracker()
 

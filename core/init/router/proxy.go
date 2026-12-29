@@ -22,6 +22,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/middleware"
 	rou "github.com/1Panel-dev/1Panel/core/router"
 	"github.com/1Panel-dev/1Panel/core/utils/clusteraccess"
+	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/1Panel-dev/1Panel/core/utils/mcpapi"
 	"github.com/1Panel-dev/1Panel/core/utils/req_helper/proxy_local"
 	terminalsession "github.com/1Panel-dev/1Panel/core/utils/terminal_session"
@@ -92,14 +93,7 @@ func Proxy(policies ...agentProxyPolicy) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		var nodeItem string
-		queryNode := c.Query("operateNode")
-		if queryNode != "" && queryNode != "undefined" {
-			nodeItem = queryNode
-		} else {
-			nodeItem = c.Request.Header.Get("CurrentNode")
-		}
-		currentNode, err := url.QueryUnescape(nodeItem)
+		currentNode, err := common.RequestTargetNode(c)
 		if err != nil {
 			helper.ErrorWithDetail(c, http.StatusBadRequest, "ErrProxy", err)
 			return

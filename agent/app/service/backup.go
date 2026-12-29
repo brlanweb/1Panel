@@ -504,6 +504,12 @@ func uploadWithMap(taskItem task.Task, accountMap map[string]backupClientHelper,
 }
 
 func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMap map[string]backupClientHelper, src, dst, accountIDs string, downloadAccountID, retry uint, cleanOnFailure, removeSrc bool) error {
+	_, err := uploadBackupAccounts(ctx, taskItem, accountMap, src, dst, accountIDs, downloadAccountID, retry, cleanOnFailure, removeSrc)
+	return err
+}
+
+func uploadBackupAccounts(ctx context.Context, taskItem task.Task, accountMap map[string]backupClientHelper, src, dst, accountIDs string, downloadAccountID, retry uint, cleanOnFailure, removeSrc bool) ([]string, error) {
+	var uploaded []string
 	// Overlapping attempts share clients, not the set of destinations they touched.
 	attempted := make(map[string]backupClientHelper)
 	downloadAccount := fmt.Sprint(downloadAccountID)
@@ -536,10 +542,15 @@ accounts:
 			err := ctx.Err()
 			if err == nil {
 				attempted[account] = itemBackup
-				_, err = itemBackup.client.Upload(ctx, src, target)
+				var confirmed bool
+				confirmed, err = itemBackup.client.Upload(ctx, src, target)
+				if err == nil && !confirmed {
+					err = fmt.Errorf("upload to %s was not confirmed", name)
+				}
 				taskItem.LogWithStatus(i18n.GetMsgByKey("Upload"), err)
 			}
 			if err == nil {
+				uploaded = append(uploaded, account)
 				break
 			}
 			if ctxErr := ctx.Err(); ctxErr != nil {
@@ -557,13 +568,13 @@ accounts:
 			if cleanOnFailure {
 				cleanupCronjobBackupArtifacts(attempted, src, dst)
 			}
-			return err
+			return uploaded, err
 		}
 	}
 	if removeSrc {
 		os.RemoveAll(src)
 	}
-	return nil
+	return uploaded, nil
 }
 
 const cronjobCleanupTimeout = 30 * time.Second

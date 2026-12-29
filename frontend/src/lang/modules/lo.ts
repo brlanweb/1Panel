@@ -3054,6 +3054,7 @@ const message = {
         websiteTimeHint: 'ຄຳແນະນຳ: ເຮັດວຽກມື້ລະໜຶ່ງຄັ້ງ',
         websiteTimeInvalid: 'ກະລຸນາເລືອກເວລາເປີດ ແລະ ເວລາປິດ; ເວລາເປີດຕ້ອງກ່ອນເວລາປິດ',
         cutWebsiteLog: 'ການໝູນວຽນບັນທຶກເວັບໄຊ (Rotation)',
+        disableBackupEncryption: 'ຮູບແບບນີ້ບໍ່ຮອງຮັບການເຂົ້າລະຫັດ. ຖ້າສືບຕໍ່ ລະຫັດຜ່ານຈະຖືກລຶບ ແລະ ຫຼັງຈາກບັນທຶກ ຂໍ້ມູນສຳຮອງໃໝ່ຈະບໍ່ຖືກເຂົ້າລະຫັດ. ສືບຕໍ່ບໍ?',
         cutWebsiteLogHelper: 'ໄຟລ໌ບັນທຶກທີ່ໝູນວຽນຈະຖືກສຳຮອງໄວ້ໃນໂຟນເດີສຳຮອງຂອງ XPanel.',
         syncIpGroup: 'ຊິງໂຄໄນກຸ່ມ IP ຂອງ WAF',
         syncIpGroupHelper: 'ຊິງໂຄໄນກຸ່ມ IP ໄລຍະໄກທີ່ໃຊ້ໃນ WAF allowlists ແລະ blocklists',

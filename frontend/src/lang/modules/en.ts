@@ -3806,6 +3806,7 @@ const message = {
         websiteTimeHint: 'Reminder: runs daily',
         websiteTimeInvalid: 'Select both times; start must be earlier than stop',
         cutWebsiteLog: 'Website log rotation',
+        disableBackupEncryption: 'This format does not support encryption. Continuing clears the password. After you save, new backups will be unencrypted. Continue?',
         cutWebsiteLogHelper: 'The rotated log files will be backed up to the backup directory of XPanel.',
         syncIpGroup: 'Sync WAF IP groups',
         syncIpGroupHelper: 'Sync remote IP groups used in WAF allowlists and blocklists',

@@ -107,6 +107,7 @@ ErrBackupCheck: 'Ujian sambungan gagal: {{ .err }}'
 ErrBackupLocalDelete: 'Tidak boleh padam sandaran tempatan'
 ErrBackupLocalCreate: 'Tidak boleh buat sandaran tempatan'
 ErrAlertConfigInUse: 'Konfigurasi amaran sedang digunakan dan tidak boleh dipadamkan'
+ErrClusterBackupPlanAlertUnavailable: "Saluran makluman pada nod utama tidak dapat diakses. Semak versi dan status Agent."
 ErrAlertConfigPhoneExist: 'Nombor telefon sudah wujud'
 
 # aplikasi
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'Pembuatan rangkaian kontena lalai gagal {{ .detail }}'
 ErrFileParse: 'Penghuraian fail karang docker aplikasi gagal'
 ErrInstallDirNotFound: 'Direktori pemasangan tidak wujud. Jika anda perlu menyahpasang, sila pilih Paksa Nyahpasang'
 AppStoreIsUpToDate: 'Gedung aplikasi sudah pun versi terkini'
+ErrOfflineAppStore: "Dayakan repositori aplikasi tersuai pada nod luar talian ini dahulu"
 LocalAppVersionNull: 'Aplikasi ''{{ .name }} tidak disegerakkan ke versi Tidak dapat menambah pada senarai apl'''
 LocalAppVersionErr: '{{ .name }} versi penyegerakan {{ .version }} gagal {{ .err }}'
 ErrFileNotFound: 'Fail {{ .name }} tidak wujud'
@@ -134,6 +136,7 @@ ErrContainerMsg: 'Bekas ''{{ .name }} adalah tidak normal. Sila semak log pada h
 ErrAppBackup: '{{ .name }} sandaran aplikasi gagal {{ .err }}'
 ErrVersionTooLow: 'Versi 1Panel semasa terlalu rendah untuk mengemas kini App Store. Sila tingkatkan versi sebelum beroperasi.'
 ErrAppNameExist: 'Nama aplikasi sudah wujud'
+ErrClusterInstallNameInUse: "Nama ini sudah digunakan pada pelayan yang dipilih. Pilih nama lain untuk ahli kluster."
 ErrAppInstallNameExist: 'Nama pemasangan aplikasi {{ .name }} sudah wujud'
 AppStoreIsSyncing: 'App Store sedang menyegerak, sila cuba sebentar lagi'
 ErrGetCompose: 'Gagal mendapatkan fail docker-compose.yml {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'Tarik tamat masa imej, sila cuba tingkatkan pecutan imej atau
 ErrAppIsDown: 'Status permohonan {{ .name }} tidak normal, sila semak'
 ErrCustomApps: 'Ada aplikasi yang dipasang, sila nyahpasangnya dahulu'
 ErrCustomRuntimes: 'Terdapat persekitaran masa jalan yang dipasang, sila padamkannya dahulu'
+ErrAppStoreSwitchBlocked: "Alih keluar item yang dipasang pada nod ini sebelum menukar repositori (persekitaran masa jalan: {{.runtimes}}, aplikasi bukan setempat: {{.apps}})."
 ErrAppVersionDeprecated: 'Aplikasi {{ .name }} tidak sesuai dengan versi 1Panel saat ini, dilewati'
+ErrDockerDebugLocal: "Hanya soket Docker tempatan lalai disokong."
+ErrDockerLiveRestoreSwarm: "Pastikan Swarm tidak aktif sebelum mengaktifkan Live Restore."
+ErrDockerDebugLevel: "Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat."
+ErrDockerDebugRestored: "Perubahan gagal. Tetapan dan status nyahpepijat asal telah dipulihkan. {{ .detail }}"
+ErrDockerDebugRecovery: "Pemulihan tidak dapat disahkan. Semak daemon.json dan status Docker. {{ .detail }}"
 ErrDockerFailed: 'Keadaan Docker tidak normal, sila periksa status perkhidmatan'
 ErrDockerComposeCmdNotFound: 'Perintah Docker Compose tidak wujud, sila pasang perintah ini di mesin tuan terlebih dahulu'
 UseExistImage: 'Imej sudah wujud, menggunakan imej sedia ada'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'Direktori tidak wujud'
 ErrMovePathFailed: 'Laluan sasaran tidak boleh mengandungi laluan asal'
 ErrFileSameTarget: "Sumber dan destinasi merujuk kepada fail atau folder yang sama."
 ErrLinkPathNotFound: 'Laluan sasaran tidak wujud'
+ErrFileBackupNotRegular: "Hanya fail biasa boleh disandarkan."
+ErrFileBackupSourceChanged: "Fail sumber berubah semasa sandaran. Cuba lagi."
 ErrFileIsExist: 'Fail atau folder sudah wujud'
 ErrFileUpload: '{{ .name }} gagal memuat naik fail {{ .detail }}'
 ErrFileDownloadDir: 'Folder muat turun tidak disokong'
 ErrFileSharePath: 'Laluan fail tidak sah atau sasaran bukan fail'
+ErrFileShareTargetConfirmation: "Sahkan fail sasaran sebelum membuat pautan perkongsian"
+ErrFileShareUnavailable: "Fail yang dikongsi tidak tersedia"
 ErrFileShareInvalid: 'Pautan kongsi tidak sah atau telah tamat tempoh'
 ErrFileShareExpired: 'Pautan kongsi telah tamat tempoh'
 ErrFileSharePassword: 'Kata laluan kongsi tidak betul'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'Kata laluan mestilah sekurang-kurangnya 4 aksara'
 ErrFileShareRateLimit: 'Terlalu banyak permintaan, sila cuba lagi kemudian'
 ErrCmdNotFound: 'Arahan {{ .name }} tidak wujud, sila pasang arahan ini pada hos dahulu'
 ErrSourcePathNotFound: 'Direktori sumber tidak wujud'
+ErrFavoriteDeleteProtected: "Pemadaman ini menjejaskan kegemaran yang dilindungi. Buang item berkenaan daripada kegemaran dahulu."
 ErrFavoriteExist: 'Laluan ini telah digemari'
 ErrInvalidChar: 'Aksara haram tidak dibenarkan'
 ErrPathNotDelete: 'Direktori yang dipilih tidak boleh dipadamkan'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'Fail log melebihi 500MB dan tidak boleh dibuka'
 FileDropFailed: 'Gagal membersihkan fail {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Berjaya membersihkan fail {{ .name }}, {{ .count }} fail dibersihkan, {{ .size }} ruang cakera dibebaskan'
 FileDropSum: 'Pembersihan fail selesai, sejumlah {{ .count }} fail dibersihkan, sejumlah {{ .size }} ruang cakera dibebaskan'
+ErrArchivePasswordRequired: 'Arkib ini disulitkan. Masukkan kata laluan arkib.'
 ErrBadDecrypt: 'Kata laluan penyahsulitan pakej termampat salah, penyahmampatan gagal, sila periksa dan cuba lagi'
 
 # laman web
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'Nyahpasang pemalam'
 TaskRestart: 'Mulakan semula'
 TaskProtect: 'Lindungi'
 TaskBackup: 'Sandaran'
+ClusterBackupPlanAlertType: "Sandaran kluster"
+ClusterBackupPlanWarningTitle: "{{ .name }} selesai dengan amaran"
+ClusterBackupPlanWarningAlert: "Pelan sandaran kluster {{ .name }} selesai dengan amaran pada {{ .node }} ({{ .ip }}). Lihat laporan pelan."
 TaskRecover: 'Pulihkan'
 TaskRollback: 'Pulangkan semula'
 TaskPull: 'Tarik'
@@ -515,6 +533,7 @@ TaskImport: 'Import data'
 TaskExport: 'Eksport'
 Website: 'Laman web'
 App: 'Aplikasi'
+TaskClusterMemberOperation: "{{ .operation }} ahli kluster [{{ .name }}]"
 Runtime: 'Persekitaran masa jalan'
 Database: 'Pangkalan Data'
 ConfigFTP: 'Buat pengguna FTP {{ .name }}'
@@ -678,6 +697,7 @@ SSLAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} sijil SSL akan tamat temp
 DiskUsedAlert: 'Panel {{ .node }}{{ .ip }} Anda, penggunaan cakera {{ .name }} telah mencapai {{ .used }}. Sila log masuk ke panel untuk butiran lanjut.'
 ResourceAlert: 'Panel {{ .node }}{{ .ip }} Anda, kadar penggunaan purata {{ .name }} dalam tempoh {{ .time }} minit ialah {{ .used }}. Sila log masuk ke panel untuk butiran lanjut.'
 PanelVersionAlert: 'Panel {{ .node }}{{ .ip }} Anda, versi panel terkini tersedia untuk dinaik taraf. Sila log masuk ke panel untuk butiran lanjut.'
+AppUpdateAlert: "Kemas kini tersedia untuk {{ .num }} aplikasi pada nod {{ .node }}{{ .ip }}. Lihat butiran di App Store → Kemaskini."
 PanelPwdExpirationAlert: 'Panel {{ .node }}{{ .ip }} Anda, kata laluan panel akan tamat tempoh dalam {{ .day }} hari. Sila log masuk ke panel untuk butiran lanjut.'
 CommonAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .msg }}. Sila log masuk ke panel untuk butiran lanjut.'
 NodeExceptionAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} nod tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
@@ -694,6 +714,9 @@ DeviceNotFound: 'Peranti {{ .name }} tidak ditemui'
 DeviceIsMounted: 'Peranti {{ .name }} telah dikaitkan, sila nyahkaitkan terlebih dahulu'
 PartitionDiskErr: 'Gagal membahagikan, {{ .err }}'
 FormatDiskErr: 'Gagal memformat cakera, {{ .err }}'
+DiskFilesystemUnknown: "Gagal mengaitkan partition. Sistem fail tidak dapat dikenal pasti. Pastikan partition telah diformat dan sistem menyokong format tersebut."
+DiskFilesystemMountFailed: "Gagal mengaitkan partition {{ .name }}. Semak integriti sistem fail dan sokongan pemacu."
+DiskAutoMountConfigFailed: "Cakera telah dikaitkan tetapi tetapan kaitan automatik semasa but gagal disimpan. Semak /etc/fstab."
 MountDiskErr: 'Gagal mengkaitkan cakera, {{ .err }}'
 XfsNotFound: 'Sistem fail xfs tidak dikesan, sila pasang xfsprogs terlebih dahulu'
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: 'Pulihkan peraturan pemajuan port pangkalan 
 FirewallInspectDockerGuardStep: 'Periksa backend firewall Docker dan polisi'
 FirewallInitializeDockerGuardStep: 'Mulakan dan ikat rantai perlindungan port {{ .name }}'
 FirewallPersistDockerGuardStep: 'Simpan status perlindungan port Docker'
+FileTaskBackup: "Sandarkan fail"
+FileTaskBackupDestination: "Laluan sandaran: {{ .path }}"
+FileTaskBackupWaiting: "Menunggu untuk menyandarkan fail"
 FileTaskCopy: 'Salin fail ke {{ .dst }}'
 FileTaskMove: 'Pindahkan fail ke {{ .dst }}'
 FileTaskCompress: 'Mampatkan fail ke {{ .dst }}'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "Pemajuan IPv6 disekat kerana konfigurasi rangkaian tidak 
 ErrSSHPublicKey: "Masukkan kunci awam SSH yang sah"
 ErrSSHPrivateKey: "Kunci peribadi SSH tidak sah atau frasa laluan salah; kunci yang disulitkan memerlukan frasa laluan asal"
 ErrSSHKeyMismatch: "Kunci awam dan peribadi SSH tidak sepadan"
-ErrSSHPasswordAuth: "Pengesahan kata laluan SSH gagal. Semak nama pengguna dan kata laluan serta pastikan hos membenarkan log masuk menggunakan kata laluan."
+ErrSSHAuth: "Pengesahan SSH gagal. Semak nama pengguna dan kata laluan atau kunci SSH, dan pastikan hos sasaran membenarkan kaedah pengesahan yang dipilih."
 
 # mesin maya
 ErrVMNotFound: "Mesin maya tidak wujud"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "Semakan kontena {{ .name }} gagal: {{ .error }}; kep
 ContainerImageCheckSkipped: "Melangkau {{ .name }}: bukan imej Docker Hub bertag, imej setempat atau digest ditetapkan"
 ContainerImageCheckAvailable: "Kontena {{ .name }} mempunyai kemas kini: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Tiada kemas kini ditemui untuk kontena {{ .name }}"
+ContainerImageCheckUsingMirror: "Menggunakan cermin pendaftaran {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "Imej {{ .image }} bagi bekas {{ .name }} berbeza daripada tag yang sama pada cermin. Versi sumber asal belum disahkan."
+ContainerImageCheckMirrorMatches: "Imej {{ .image }} bagi bekas {{ .name }} sepadan dengan tag yang sama pada cermin. Versi sumber asal belum disahkan."
+ContainerImageCheckCurrentTagOnly: "Hanya tag semasa {{ .image }} disemak untuk kontena {{ .name }}. Versi lain belum disemak."
 ContainerImageCheckChanged: "Kontena {{ .name }} telah dipadam atau imejnya berubah; keputusan tidak disimpan"
 ContainerImageCheckSummary: "Semakan selesai: disemak {{ .checked }}, boleh dikemas kini {{ .updates }}, gagal {{ .failed }}, dilangkau {{ .skipped }}"
 ContainerImageCheckFailures: "Semakan {{ .count }} kontena gagal; lihat log tugas"
 
-ErrImageCheckProxyRequired: "Untuk menyemak kemas kini imej dalam persekitaran semasa, sila konfigurasikan pelayan proksi terlebih dahulu."
+ContainerImageCheckStopped: "Semakan dihentikan. {{ .reason }} Baki kontena yang belum disemak: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "Konfigurasi proksi panel tidak sah."
+ErrImageCheckRateLimited: "Had permintaan Docker Hub telah dicapai (HTTP 429). Cuba lagi kemudian."
+ErrImageCheckSourcesUnavailable: "Docker Hub dan semua cermin pendaftaran yang dikonfigurasikan tidak tersedia."
+ErrImageCheckRegistryUnavailable: "Docker Hub tidak tersedia buat sementara waktu. Cuba lagi kemudian."
+ErrImageCheckRegistryUnreachable: "Nod ini tidak dapat menyambung ke Docker Hub. Semak rangkaian atau konfigurasikan cermin pendaftaran Docker atau proksi panel dan cuba lagi."
 
 ErrPHPExtensionsConflict: "Templat sambungan PHP dengan nama ini sudah wujud tetapi kandungannya berbeza; tidak ditulis ganti"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "Status kontena pangkalan data {{ .name }} ti
 ErrClusterInstallDatabaseNotReady: "Pangkalan data gagal dalam semakan kesediaan."
 ErrClusterInstallContainerStartup: "Kontena pangkalan data {{ .name }} belum sedia selepas dimulakan. Semak log kontena."
 ErrClusterAppOnly: "Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi."
+ErrPanelMCPAppOnly: "Pasang atau naik taraf 1Panel MCP dari bahagian Pengurusan MCP."
 ErrClusterUpgradeRequest: "Permintaan naik taraf kluster tidak sah."
 ErrClusterUpgradeMember: "Ahli kluster mesti sedang berjalan sebelum boleh dinaik taraf."
 ErrClusterUpgradeMultipleContainers: "Naik taraf ahli kluster yang mempunyai berbilang bekas tidak disokong."
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "Konfigurasi naik taraf tidak sepadan dengan bekas yang
 ErrClusterUpgradePersistence: "Pengekalan data Redis utama belum sedia. Semak tetapan pengekalan dan status cakera sebelum mencuba lagi."
 ErrClusterUpgradeRecoveryRequired: "Data ahli kluster mungkin berubah semasa naik taraf gagal. Pulihkan sandaran yang disahkan sebagai kluster baharu sebelum menyambung perkhidmatan."
 ErrClusterUpgradeTarget: "Versi ahli kluster telah berubah atau sasaran tidak lagi layak untuk dinaik taraf. Muat semula pelan naik taraf."
+TaskClusterImageInUse: "Imej sedang digunakan. Pemadaman dilangkau."
 ErrClusterUpgradeImageCleanup: "Naik taraf berjaya, tetapi imej lama {{ .name }} tidak dapat dipadamkan."
 ErrClusterUpgradeImageProbe: "Versi {{ .engine }} dalam imej sasaran {{ .image }} tidak dapat disahkan. Semak imej dan templat aplikasi."
 ErrClusterUpgradeImageVersion: "Imej sasaran {{ .image }} mengandungi {{ .engine }} {{ .actual }}, tetapi naik taraf memerlukan {{ .expected }}. Semak templat aplikasi."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose tidak dapat memulakan aplikasi hanya dengan imej setempat yang telah disahkan. Kemas kini Docker Compose atau gunakan tag imej tetap."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose tidak dapat memulakan ahli kluster hanya dengan imej tempatan yang telah disahkan. Kemas kini Docker Compose atau gunakan tag imej tetap."
 ErrClusterArchivePassphraseRequired: "Masukkan kata laluan sandaran."
 ErrClusterArchiveFormat: "Format fail sandaran kluster ini tidak disokong."
 ErrClusterArchiveTruncated: "Fail sandaran kluster tidak lengkap."
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "Data sandaran tidak sepadan dengan metadata sandaran 
 ErrClusterArchiveChecksum: "Jumlah semak data sandaran kluster tidak sepadan."
 ErrClusterArchiveImportHeader: "Pengepala permintaan import sandaran kluster tidak sah."
 ErrClusterBackupID: "ID sandaran kluster tidak sah."
-ErrClusterBackupEngineMismatch: "Enjin pangkalan data dalam sandaran tidak sepadan dengan aplikasi yang dipilih."
+ErrClusterBackupEngineMismatch: "Enjin pangkalan data dalam sandaran tidak sepadan dengan jenis pangkalan data yang dipilih."
 ErrClusterBackupSelectFile: "Pilih fail sandaran kluster (.tar.gz)."
 ErrClusterBackupFileInaccessible: "Fail sandaran kluster tidak dapat diakses."
 ErrClusterBackupRegularFile: "Sandaran kluster mestilah fail biasa."
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "Kelayakan replikasi PostgreSQL 
 ErrClusterBackupRedisNotPrimary: "Tika Redis bukan tika utama."
 ErrClusterBackupRedisVersion: "Versi Redis tidak dapat dikenal pasti."
 ErrClusterBackupUnsupportedEngine: "Enjin pangkalan data ini tidak menyokong sandaran kluster."
+ErrClusterBackupStorageAccount: "Akaun sandaran dikongsi tidak tersedia atau tidak menyokong sandaran kluster."
+ErrClusterBackupStorageLocation: "Lokasi sandaran kluster tidak sah atau telah berubah."
+ErrClusterBackupStorageUpload: "Sandaran kluster tidak dapat dimuat naik."
+ErrClusterBackupStorageDownload: "Sandaran kluster tidak dapat dimuat turun daripada storan."
+ErrClusterBackupStorageDelete: "Sandaran kluster tidak dapat dipadamkan daripada storan."
 ErrClusterCommandFailed: "Gagal menjalankan {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Permintaan penukaran kata laluan kluster tidak sah."
 ErrClusterPasswordMemberUnavailable: "Ahli pangkalan data telah berubah atau bekasnya tidak berjalan."
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "Pemulihan Redis memerlukan konfiguras
 ErrClusterRestoreRedisCatalogRDB: "Pemulihan syot kilat Redis memerlukan konfigurasi RDB daripada templat katalog aplikasi."
 ErrClusterRestoreMySQLCredentials: "Bukti kelayakan pentadbir MySQL yang dipulihkan tidak dapat disahkan. Gunakan bukti kelayakan yang sah semasa sandaran dicipta."
 ErrClusterRestoreCredentialsInvalid: "Tetapan bukti kelayakan pemulihan tidak sah."
-ErrClusterRestoreCredentialsPending: "Data sandaran telah dipulihkan. Kemas kini bukti kelayakan masih belum selesai."
-ErrClusterRestoreCredentialsNotPending: "Tiada kemas kini bukti kelayakan yang belum selesai untuk pemulihan ini."
+ErrClusterRestoreIncomplete: "Pemulihan kluster belum selesai. Semak log tugas pemulihan."
 ErrClusterRestoreReplicationCredentials: "Bukti kelayakan replikasi tidak dapat digunakan atau disahkan."
 ErrClusterRestoreEngineVersion: "Versi enjin pangkalan data {{ .current }} tidak sepadan dengan versi sandaran {{ .expected }}."
 ErrClusterRestoreDatabaseNotReady: "Pangkalan data yang dipulihkan tidak bersedia"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "Dikosongkan: {{ .cleared }}, tiada cache untuk dikosongkan: 
 ProxyCacheReloadFailed: "Cache telah dikosongkan, tetapi OpenResty gagal dimuat semula"
 
 PartedNotFound: 'parted atau partprobe tidak ditemui; pasang pakej parted terlebih dahulu'
+
+ErrDiagnosticTarget: "Sasaran tidak sah"
+ErrDiagnosticBusy: "Diagnostik sibuk. Cuba lagi kemudian."
+ErrDiagnosticNXDomain: "Domain tidak wujud"
+ErrDiagnosticNoRecord: "Tiada rekod jenis yang diminta"
+ErrDiagnosticFailed: "Semakan gagal: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Operasi bahasa pelayan gagal.'
+ErrLocaleReview: 'Pemulihan tidak dapat disahkan. Semak tetapan bahasa sistem.'
+ErrLocaleTransaction: 'Pelan pemasangan tidak dapat disahkan atau menjejaskan pakej lain. Semak kebergantungan.'
+ErrLocaleBusy: 'Operasi bahasa lain sedang berjalan.'
+ErrLocaleConflict: 'Tetapan bahasa berubah atau bercanggah. Semak dan buka semula tetapan.'
+ErrLocaleInvalid: 'Bahasa tidak sah atau tidak tersedia untuk operasi ini.'

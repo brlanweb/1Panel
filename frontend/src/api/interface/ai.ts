@@ -1,7 +1,17 @@
 import { ReqPage } from '.';
 
 export namespace AI {
+    export interface ModelGPUDevices {
+        roceAddresses?: { interface: string; ip: string }[];
+        devices: ModelGPUDevice[];
+        warnings: string[];
+        vendorWarnings?: Record<string, string[]>;
+        numaNodes: ModelNUMANode[];
+    }
     export interface ModelGPUDevice {
+        sharedMemory?: boolean;
+        memoryUsed?: string;
+        memoryTotal?: string;
         warnings?: string[];
         index?: number;
         id: string;
@@ -133,7 +143,8 @@ export namespace AI {
         pcieMaxWidth?: string;
         clockEvents?: string[];
         processStatus?: string;
-        type: 'nvidia' | 'amd';
+        type: 'nvidia' | 'amd' | 'hygon';
+        memoryUtil?: string;
         index: number;
         productName: string;
         persistenceMode: string;

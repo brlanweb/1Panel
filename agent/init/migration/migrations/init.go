@@ -15,6 +15,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	providercatalog "github.com/1Panel-dev/1Panel/agent/app/provider"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
@@ -269,6 +270,10 @@ var InitPHPExtensions = &gormigrate.Migration{
 				Extensions: "curl,gd,pdo_mysql,mysqli,bz2,exif,yaf,imap",
 			},
 			{
+				Name:       "PbootCMS",
+				Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
+			},
+			{
 				Name:       "SeaCMS",
 				Extensions: "mysqli,pdo_mysql,gd,curl",
 			},
@@ -406,7 +411,7 @@ var InitAlertConfig = &gormigrate.Migration{
 				Type:       "common",
 				Title:      "xpack.alert.commonConfig",
 				Status:     "Enable",
-				Config:     `{"isOffline":"Disable","alertSendTimeRange":{"noticeAlert":{"sendTimeRange":"08:00:00 - 23:59:59","type":["ssl","siteEndTime","panelPwdEndTime","panelUpdate"]},"resourceAlert":{"sendTimeRange":"00:00:00 - 23:59:59","type":["clams","cronJob","cpu","memory","load","disk","clusterResource","siteProbe","modelApi"]}}}`,
+				Config:     migrationutils.DefaultCommonAlertConfig,
 				CreateUser: "system",
 				UpdateUser: "system",
 			},
@@ -535,6 +540,11 @@ var AddAlertTaskDeliveryLogID = &gormigrate.Migration{
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.AlertTask{})
 	},
+}
+
+var AddAppUpdateAlertTimeRange = &gormigrate.Migration{
+	ID:      "20261223-add-app-update-alert-time-range",
+	Migrate: migrationutils.MigrateAppUpdateAlertTimeRange,
 }
 
 func migrateAlertConfigUIDAndSecret(tx *gorm.DB) error {
@@ -1024,6 +1034,11 @@ var AddCommonDescription = &gormigrate.Migration{
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.CommonDescription{})
 	},
+}
+
+var RegisterPgvectorDatabases = &gormigrate.Migration{
+	ID:      "20261210-register-pgvector-databases",
+	Migrate: repo.RegisterPgvectorDatabases,
 }
 
 var UpdateDatabase = &gormigrate.Migration{
@@ -2000,5 +2015,70 @@ var AddOllamaModelDescription = &gormigrate.Migration{
 	ID: "20261126-add-ollama-model-description",
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.OllamaModel{})
+	},
+}
+
+var AddWebsiteSortOrder = &gormigrate.Migration{
+	ID: "20261205-add-website-sort-order",
+	Migrate: func(tx *gorm.DB) error {
+		if err := tx.AutoMigrate(&model.Website{}); err != nil {
+			return err
+		}
+		if err := tx.Model(&model.Website{}).Where("favorite IS NULL").UpdateColumn("favorite", false).Error; err != nil {
+			return err
+		}
+		var websites []model.Website
+		if err := tx.Select("id", "favorite", "created_at").
+			Order("favorite DESC, created_at DESC, id DESC").
+			Find(&websites).Error; err != nil {
+			return err
+		}
+		for index, website := range websites {
+			if err := tx.Model(&model.Website{}).
+				Where("id = ?", website.ID).
+				UpdateColumn("sort_order", index).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	},
+}
+
+var AddAppInstallRestorePending = &gormigrate.Migration{
+	ID: "20261207-add-app-install-restore-pending",
+	Migrate: func(tx *gorm.DB) error {
+		migrator := tx.Migrator()
+		if migrator.HasColumn(&model.AppInstall{}, "RestorePending") {
+			return nil
+		}
+		return migrator.AddColumn(&model.AppInstall{}, "RestorePending")
+	},
+}
+
+var AddCronjobSkippedCount = &gormigrate.Migration{
+	ID: "20261208-add-cronjob-skipped-count",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.AutoMigrate(&model.JobRecords{})
+	},
+}
+
+var AddFileShareTargetPath = &gormigrate.Migration{
+	ID: "20261209-add-file-share-target-path",
+	Migrate: func(tx *gorm.DB) error {
+		migrator := tx.Migrator()
+		if migrator.HasColumn(&model.FileShare{}, "TargetPath") {
+			return nil
+		}
+		return migrator.AddColumn(&model.FileShare{}, "TargetPath")
+	},
+}
+
+var AddPbootCMSPHPExtensions = &gormigrate.Migration{
+	ID: "20261220-add-pbootcms-php-extensions",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.Where("name = ?", "PbootCMS").FirstOrCreate(&model.PHPExtensions{
+			Name:       "PbootCMS",
+			Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
+		}).Error
 	},
 }

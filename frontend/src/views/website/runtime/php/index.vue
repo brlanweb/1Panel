@@ -17,12 +17,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
+                <TableSearch
+                    v-model:searchName="req.name"
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    @search="search"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="php-runtime-refresh" @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [req.name]"
                     :pagination-config="paginationConfig"
                     :data="items"
                     @search="search()"
@@ -84,7 +90,7 @@
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status" width="100px">
                         <template #default="{ row }">
-                            <RuntimeStatus :row="row" />
+                            <RuntimeStatus :row="row" @open-log="openLog(row)" />
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('commons.button.log')" prop="">
@@ -190,7 +196,7 @@ import Config from '@/views/website/runtime/php/config/index.vue';
 import Supervisor from '@/views/website/runtime/php/supervisor/index.vue';
 import RuntimeStatus from '@/views/website/runtime/components/runtime-status.vue';
 import Terminal from '@/views/website/runtime/components/terminal.vue';
-import { disabledButton } from '@/utils/runtime';
+import { disabledButton, findExecutingRuntimeTask, isRuntimeCreating } from '@/utils/runtime';
 import DockerStatus from '@/views/container/docker-status/index.vue';
 import { operateRuntime, updateRuntimeRemark } from '../common/utils';
 import { routerToFileWithPath } from '@/utils/router';
@@ -203,20 +209,21 @@ const paginationConfig = reactive({
     pageSize: 20,
     total: 0,
 });
-useSearchState(
-    'website/runtime/php/index',
-    {
-        page: toRef(paginationConfig, 'currentPage'),
-        pageSize: toRef(paginationConfig, 'pageSize'),
-    },
-    { onRevisit: () => search() },
-);
 let req = reactive<Runtime.RuntimeReq>({
     name: '',
     page: 1,
     pageSize: 40,
     type: 'php',
 });
+useSearchState(
+    'website/runtime/php/index',
+    {
+        search: toRef(req, 'name'),
+        page: toRef(paginationConfig, 'currentPage'),
+        pageSize: toRef(paginationConfig, 'pageSize'),
+    },
+    { onRevisit: () => search() },
+);
 const logRef = ref();
 const extensionsRef = ref();
 const extManagementRef = ref();
@@ -364,7 +371,14 @@ const openTerminal = (row: Runtime.Runtime) => {
     terminalRef.value.acceptParams({ containerID: container, container: container, user: 'www-data' });
 };
 
-const openLog = (row: Runtime.RuntimeDTO) => {
+const openLog = async (row: Runtime.RuntimeDTO) => {
+    if (isRuntimeCreating(row.status)) {
+        const taskID = await findExecutingRuntimeTask(row.id);
+        if (taskID) {
+            taskLogRef.value.openWithTaskID(taskID);
+            return;
+        }
+    }
     logRequest++;
     if (row.status === 'Running') {
         logTab.value = 'run';

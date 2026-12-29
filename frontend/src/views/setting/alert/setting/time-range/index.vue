@@ -166,6 +166,7 @@ const generateData = (): Option[] => {
     if (!isEE.value) {
         data.push({ key: 'panelUpdate', label: i18n.global.t('xpack.alert.panelUpdate'), disabled: false });
     }
+    data.push({ key: 'appUpdate', label: i18n.global.t('xpack.alert.appUpdate'), disabled: false });
     return data;
 };
 

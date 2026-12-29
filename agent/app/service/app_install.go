@@ -23,6 +23,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
+	"github.com/1Panel-dev/1Panel/agent/utils/ai_tools/vllm"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
@@ -84,27 +85,23 @@ func (a *AppInstallService) Page(req request.AppInstalledSearch) (int64, []respo
 	return a.PageWithContext(context.Background(), req)
 }
 
-func (a *AppInstallService) PageWithContext(ctx context.Context, req request.AppInstalledSearch) (int64, []response.AppInstallDTO, error) {
+func queryAppInstalls(ctx context.Context, req request.AppInstalledSearch) (int64, []model.AppInstall, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, nil, err
 	}
-	var (
-		opts     []repo.DBOption
-		total    int64
-		installs []model.AppInstall
-		err      error
-	)
+	var opts []repo.DBOption
 	opts = append(opts, repo.WithOrderRuleBy("favorite", "descending"))
 	opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
-	var excludedKeys []string
-	if req.AppStore {
-		excludedKeys = append(excludedKeys, constant.AppOpenclaw, constant.AppCopaw, constant.AppHermesAgent, constant.AppDeepSeekHarness, constant.AppOctop, "vllm")
-	}
 	if req.AppStore || req.Update {
-		excludedKeys = append(excludedKeys, constant.ClusterAppKeys()...)
-	}
-	if len(excludedKeys) > 0 {
-		appIDs, err := appRepo.GetIDs(ctx, appRepo.WithKeyIn(excludedKeys))
+		clusterKeys := constant.ClusterAppKeys()
+		excluded := appRepo.WithKeyIn(clusterKeys)
+		if req.AppStore {
+			excluded = appRepo.WithKeyOrTypeIn(clusterKeys, []string{
+				constant.RuntimePHP, constant.RuntimeNode, constant.RuntimeJava,
+				constant.RuntimeGo, constant.RuntimePython, constant.RuntimeDotNet,
+			})
+		}
+		appIDs, err := appRepo.GetIDs(ctx, excluded)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -139,17 +136,45 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 	}
 
 	if req.Update {
-		installs, err = appInstallRepo.ListBy(ctx, opts...)
-		if err != nil {
-			return 0, nil, err
+		installs, err := appInstallRepo.ListBy(ctx, opts...)
+		return int64(len(installs)), installs, err
+	}
+	return appInstallRepo.PageWithContext(ctx, req.Page, req.PageSize, opts...)
+}
+
+// Startup alerts need only the upgrade count, without Docker sync or Compose rendering.
+func countUpgradableApps() (int, error) {
+	_, installs, err := queryAppInstalls(context.Background(), request.AppInstalledSearch{AppStore: true, Update: true})
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	for _, installed := range installs {
+		if ignoreUpdate(installed) || !supportsAppUpdates(installed) {
+			continue
 		}
-	} else {
-		total, installs, err = appInstallRepo.PageWithContext(ctx, req.Page, req.PageSize, opts...)
+		available, _, err := checkAppUpgrade(installed)
 		if err != nil {
+			return 0, err
+		}
+		if available {
+			total++
+		}
+	}
+	return total, nil
+}
+
+func (a *AppInstallService) PageWithContext(ctx context.Context, req request.AppInstalledSearch) (int64, []response.AppInstallDTO, error) {
+	total, installs, err := queryAppInstalls(ctx, req)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	if req.AppStore && req.SyncDatabases && req.Sync && !req.Update {
+		if err := repo.RegisterPgvectorDatabases(global.DB.WithContext(ctx)); err != nil {
 			return 0, nil, err
 		}
 	}
-
 	installDTOs, err := handleInstalledWithContext(ctx, installs, req.Update, req.Sync, req.CheckUpdate)
 	if err != nil {
 		return 0, nil, err
@@ -294,7 +319,7 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 	if constant.IsClusterApp(install.App.Key) {
 		switch req.Operate {
 		case constant.Start, constant.Stop, constant.Restart, constant.Rebuild, constant.Delete:
-			unlock, err := lockClusterDataOperation(install)
+			unlock, err := LockAppOperation(install.ID)
 			if err != nil {
 				return err
 			}
@@ -304,14 +329,11 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 					unlockClusterOperation()
 				}
 			}()
-			if err := guardClusterRestore(install); err != nil {
+			if err := GuardClusterRestore(install); err != nil {
 				return err
 			}
 			if req.Operate == constant.Start || req.Operate == constant.Restart || req.Operate == constant.Rebuild {
-				if err := guardClusterRestoreCredentials(install); err != nil {
-					return err
-				}
-				if err := guardClusterUpgradeRecovery(install); err != nil {
+				if err := guardClusterStart(install); err != nil {
 					return err
 				}
 			}
@@ -440,7 +462,7 @@ func operateTrackedClusterLifecycle(install model.AppInstall, req request.AppIns
 	default:
 		return buserr.New("ErrInvalidParams")
 	}
-	operationTask, err := task.NewTaskWithOps(install.Name, operation, task.TaskScopeApp, req.TaskID, install.ID)
+	operationTask, err := newAppInstanceTask(install, operation, req.TaskID)
 	if err != nil {
 		return err
 	}
@@ -530,7 +552,7 @@ func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, o
 					return err
 				}
 			}
-			if req.UseLifecycleScripts {
+			if req.UseLifecycleScripts || (install.App.Key == vllmAppKeyForUpgrade && vllm.IsGB10Version(install.Version)) {
 				if err := runScript(t, &install, operation); err != nil {
 					return err
 				}
@@ -612,7 +634,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		return err
 	}
 	if constant.IsClusterApp(installed.App.Key) {
-		unlock, err := lockClusterDataOperation(installed)
+		unlock, err := LockAppOperation(installed.ID)
 		if err != nil {
 			return err
 		}
@@ -621,13 +643,10 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		if err != nil {
 			return err
 		}
-		if err := guardClusterRestore(installed); err != nil {
+		if err := GuardClusterRestore(installed); err != nil {
 			return err
 		}
-		if err := guardClusterRestoreCredentials(installed); err != nil {
-			return err
-		}
-		if err := guardClusterUpgradeRecovery(installed); err != nil {
+		if err := guardClusterStart(installed); err != nil {
 			return err
 		}
 	}
@@ -649,7 +668,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 	if ok {
 		portN := int(math.Ceil(port.(float64)))
 		if portN != installed.HttpPort {
-			httpPort, err := checkPort("PANEL_APP_PORT_HTTP", req.Params)
+			httpPort, err := checkPort("PANEL_APP_PORT_HTTP", req.Params, false)
 			if err != nil {
 				return err
 			}
@@ -660,7 +679,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 	if ok {
 		portN := int(math.Ceil(ports.(float64)))
 		if portN != installed.HttpsPort {
-			httpsPort, err := checkPort("PANEL_APP_PORT_HTTPS", req.Params)
+			httpsPort, err := checkPort("PANEL_APP_PORT_HTTPS", req.Params, false)
 			if err != nil {
 				return err
 			}
@@ -854,6 +873,9 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 }
 
 func (a *AppInstallService) SyncAll(systemInit bool) error {
+	if err := repo.RegisterPgvectorDatabases(global.DB); err != nil {
+		return err
+	}
 	allList, err := appInstallRepo.ListBy(context.Background())
 	if err != nil {
 		return err
@@ -872,6 +894,14 @@ func (a *AppInstallService) SyncAll(systemInit bool) error {
 			continue
 		}
 		if i.Status == constant.StatusWaitingRestart {
+			if i.RestorePending {
+				i.Status = constant.StatusInstallErr
+				i.Message = buserr.New("ErrClusterRestoreIncomplete").Error()
+				if err := appInstallRepo.UpdateStatus(&i, true); err != nil {
+					return err
+				}
+				continue
+			}
 			dockerComposePath := i.GetComposePath()
 			_, _ = compose.Up(dockerComposePath)
 			i.Status = constant.StatusRunning
@@ -898,7 +928,7 @@ func (a *AppInstallService) GetServices(key string) ([]response.AppService, erro
 		case constant.AppMysql:
 			types = []string{constant.AppMysql, constant.AppMysqlCluster}
 		case constant.AppPostgresql:
-			types = []string{constant.AppPostgresql, constant.AppPostgresqlCluster}
+			types = []string{constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster}
 		case constant.AppRedis:
 			types = []string{constant.AppRedis, constant.AppRedisCluster}
 		}
@@ -965,15 +995,19 @@ func (a *AppInstallService) GetServices(key string) ([]response.AppService, erro
 
 func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]dto.AppVersion, error) {
 	install, err := appInstallRepo.GetFirst(repo.WithByID(req.AppInstallID))
-	var versions []dto.AppVersion
 	if err != nil {
-		return versions, err
+		return nil, err
 	}
 	app, err := appRepo.GetFirst(repo.WithByID(install.AppId))
 	if err != nil {
-		return versions, err
+		return nil, err
 	}
-	if constant.IsClusterApp(app.Key) {
+	return getAppUpdateVersions(app, install, req)
+}
+
+func getAppUpdateVersions(app model.App, install model.AppInstall, req request.AppUpdateVersion) ([]dto.AppVersion, error) {
+	var versions []dto.AppVersion
+	if constant.IsClusterApp(app.Key) || isPanelMCPApp(app) {
 		return []dto.AppVersion{}, nil
 	}
 	var feishuLegacy, feishuConfigured, feishuChecked bool
@@ -1045,10 +1079,6 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 		if target == -1 {
 			return versions, buserr.New("ErrAppVersionUnavailable")
 		}
-	}
-	if app.Key == vllmAppKeyForUpgrade {
-		versions[target].DockerCompose = install.DockerCompose
-		return versions, nil
 	}
 	for _, detail := range details {
 		if detail.ID != versions[target].DetailId {
@@ -1455,7 +1485,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 	envKey := ""
 	switch param {
 	case "password":
-		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			envKey = "PANEL_DB_ROOT_PASSWORD="
 		} else {
 			envKey = "PANEL_REDIS_ROOT_PASSWORD="
@@ -1496,7 +1526,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 			"param": strings.ReplaceAll(appInstall.Param, oldVal, newVal),
 			"env":   strings.ReplaceAll(appInstall.Env, oldVal, newVal),
 		}, repo.WithByID(appInstall.ID))
-		if appKey == "mysql" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			return nil
 		}
 	}
@@ -1564,9 +1594,8 @@ func (a *AppInstallService) GetAppInstallInfo(installID uint) (*response.AppInst
 		ComposePath: appInstall.GetComposePath(),
 	}
 	if constant.IsClusterApp(appInstall.App.Key) {
-		res.RecoveryRequired, res.RecoveryTaskID = readClusterUpgradeRecovery(appInstall)
-		_, markerErr := loadClusterRestoreCredentialMarker(appInstall)
-		res.RestoreCredentialsPending = markerErr == nil
+		res.RecoveryRequired, res.RecoveryTaskID = ReadClusterUpgradeRecovery(appInstall)
+		res.RestorePending = appInstall.RestorePending
 	}
 	for k, v := range envMap {
 		if strings.Contains(strings.ToUpper(k), "PANEL_APP_PORT") {

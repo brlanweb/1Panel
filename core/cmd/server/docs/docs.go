@@ -7410,7 +7410,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageCompose"
 						}
 					}
 				],
@@ -8933,7 +8933,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -10053,7 +10053,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -17271,6 +17271,53 @@ const docTemplate = `{
 				]
 			}
 		},
+		"/files/backup": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/request.FileBackup"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Task ID",
+						"schema": {
+							"type": "string"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Back up a file to the same directory",
+				"tags": [
+					"File"
+				],
+				"x-panel-log": {
+					"BeforeFunctions": [],
+					"bodyKeys": [
+						"path"
+					],
+					"formatEN": "Back up file [path]",
+					"formatZH": "备份文件 [path]",
+					"paramKeys": []
+				}
+			}
+		},
 		"/files/batch/check": {
 			"post": {
 				"consumes": [
@@ -17832,6 +17879,44 @@ const docTemplate = `{
 					"formatZH": "删除文件/文件夹 [path]",
 					"paramKeys": []
 				}
+			}
+		},
+		"/files/del/check": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/request.FilePathsCheck"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"schema": {
+							"type": "boolean"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Check file deletion restrictions",
+				"tags": [
+					"File"
+				]
 			}
 		},
 		"/files/depth/size": {
@@ -19079,6 +19164,44 @@ const docTemplate = `{
 					}
 				],
 				"summary": "Get file share QR code image",
+				"tags": [
+					"File"
+				]
+			}
+		},
+		"/files/share/resolve": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/dto.FilePath"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"schema": {
+							"$ref": "#/definitions/response.FileShareTarget"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Preview the target path for a file share",
 				"tags": [
 					"File"
 				]
@@ -36564,7 +36687,8 @@ const docTemplate = `{
 					"enum": [
 						"SystemIP",
 						"DockerSockPath",
-						"FileRecycleBin"
+						"FileRecycleBin",
+						"FileFavoriteProtection"
 					],
 					"type": "string"
 				},
@@ -44485,6 +44609,33 @@ const docTemplate = `{
 			},
 			"type": "object"
 		},
+		"dto.PageCompose": {
+			"properties": {
+				"excludeAppStore": {
+					"type": "boolean"
+				},
+				"info": {
+					"type": "string"
+				},
+				"order": {
+					"type": "string"
+				},
+				"orderBy": {
+					"type": "string"
+				},
+				"page": {
+					"type": "integer"
+				},
+				"pageSize": {
+					"type": "integer"
+				}
+			},
+			"required": [
+				"page",
+				"pageSize"
+			],
+			"type": "object"
+		},
 		"dto.PageContainer": {
 			"properties": {
 				"excludeAppStore": {
@@ -44507,6 +44658,7 @@ const docTemplate = `{
 				"orderBy": {
 					"enum": [
 						"name",
+						"imageName",
 						"createdAt",
 						"state"
 					],
@@ -44538,6 +44690,43 @@ const docTemplate = `{
 				"page",
 				"pageSize",
 				"state"
+			],
+			"type": "object"
+		},
+		"dto.PageContainerResource": {
+			"properties": {
+				"excludeAppStore": {
+					"type": "boolean"
+				},
+				"info": {
+					"type": "string"
+				},
+				"order": {
+					"enum": [
+						"null",
+						"ascending",
+						"descending"
+					],
+					"type": "string"
+				},
+				"orderBy": {
+					"enum": [
+						"name",
+						"driver",
+						"createdAt"
+					],
+					"type": "string"
+				},
+				"page": {
+					"type": "integer"
+				},
+				"pageSize": {
+					"type": "integer"
+				}
+			},
+			"required": [
+				"page",
+				"pageSize"
 			],
 			"type": "object"
 		},
@@ -46189,6 +46378,9 @@ const docTemplate = `{
 					"type": "string"
 				},
 				"dockerSockPath": {
+					"type": "string"
+				},
+				"fileFavoriteProtection": {
 					"type": "string"
 				},
 				"fileRecycleBin": {
@@ -48170,6 +48362,9 @@ const docTemplate = `{
 				"isImmutable": {
 					"type": "boolean"
 				},
+				"isRegular": {
+					"type": "boolean"
+				},
 				"isSymlink": {
 					"type": "boolean"
 				},
@@ -50010,6 +50205,17 @@ const docTemplate = `{
 			],
 			"type": "object"
 		},
+		"request.FileBackup": {
+			"properties": {
+				"path": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"path"
+			],
+			"type": "object"
+		},
 		"request.FileBatchDelete": {
 			"properties": {
 				"isDir": {
@@ -50609,6 +50815,10 @@ const docTemplate = `{
 		},
 		"request.FileShareCreate": {
 			"properties": {
+				"confirmedTargetPath": {
+					"description": "Required when the target preview returns a nonempty target path.",
+					"type": "string"
+				},
 				"expireMinutes": {
 					"maximum": 10080,
 					"minimum": 0,
@@ -53447,7 +53657,7 @@ const docTemplate = `{
 						"createdAt",
 						"expire_date",
 						"created_at",
-						"favorite"
+						"sort_order"
 					],
 					"type": "string"
 				},
@@ -54508,6 +54718,9 @@ const docTemplate = `{
 				"isImmutable": {
 					"type": "boolean"
 				},
+				"isRegular": {
+					"type": "boolean"
+				},
 				"isSymlink": {
 					"type": "boolean"
 				},
@@ -54632,6 +54845,9 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				},
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"
@@ -54649,6 +54865,14 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				}
+			},
+			"type": "object"
+		},
+		"response.FileShareTarget": {
+			"properties": {
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"

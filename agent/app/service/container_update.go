@@ -63,6 +63,9 @@ func (u *ContainerService) ContainerUpdate(req dto.ContainerOperate) error {
 				return err
 			}
 			config, hostConf, networkConf, err := loadConfigInfo(false, req, &oldContainer)
+			if err == nil {
+				err = applyContainerGPU(hostConf, req.GPU, client.DaemonHost())
+			}
 			taskItem.LogWithStatus(i18n.GetMsgByKey("ContainerLoadInfo"), err)
 			if err != nil {
 				return err
@@ -213,6 +216,10 @@ type containerOperationMutex struct {
 }
 
 var containerOperationLock containerOperationMutex
+
+func LockAppContainerOperation(ctx context.Context, name string) (func(), error) {
+	return containerOperationLock.lockContext(ctx, name)
+}
 
 type containerOperationLockEntry struct {
 	token      chan struct{}

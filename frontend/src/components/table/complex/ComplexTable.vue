@@ -26,10 +26,11 @@
                 </template>
             </fu-table>
             <template v-if="currentViewMode === 'card'">
-                <div v-if="tableData.length" class="complex-table__card-grid">
+                <div v-if="tableData.length" ref="cardGridRef" class="complex-table__card-grid">
                     <el-card
                         v-for="(cardRow, cardIndex) in tableData"
                         :key="getRowKey(cardRow, cardIndex)"
+                        :data-card-index="cardIndex"
                         class="complex-table__card"
                         @click="handleRowClick(cardRow, undefined, $event)"
                         @contextmenu="handleRightClick(cardRow, undefined, $event)"
@@ -74,6 +75,7 @@
                                 v-for="contentColumn in cardColumns.content"
                                 :key="getColumnKey(contentColumn)"
                                 class="complex-table__card-item"
+                                :data-card-column-prop="contentColumn.props?.prop"
                             >
                                 <span class="complex-table__card-label">
                                     {{ getColumnLabel(contentColumn, cardRow) }}
@@ -162,7 +164,11 @@
             <li
                 v-for="(btn, buttonIndex) in visibleRightButtons"
                 :key="buttonIndex"
-                :class="[{ disabled: isRightButtonDisabled(btn) }, { divided: btn.divided }]"
+                :class="{
+                    disabled: isRightButtonDisabled(btn),
+                    divided: isOperationDivided(btn, visibleRightButtons[buttonIndex - 1]),
+                    'is-danger': btn.type === 'danger',
+                }"
                 @click="!isRightButtonDisabled(btn) && rightButtonClick(btn)"
             >
                 {{ btn.label }}
@@ -174,7 +180,12 @@
 import { panelCacheKey, writePanelCache } from '@/utils/panel-cache';
 import { computed, onDeactivated, onMounted, ref, useAttrs } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { flattenVNodes, TABLE_OVERFLOW_TOOLTIP_OPTIONS, type FuTableOperationButton } from '@/components/table/shared';
+import {
+    flattenVNodes,
+    isOperationDivided,
+    TABLE_OVERFLOW_TOOLTIP_OPTIONS,
+    type FuTableOperationButton,
+} from '@/components/table/shared';
 import { useCardColumns } from './useCardColumns';
 import { useContextMenu } from './useContextMenu';
 import { useResponsivePagination } from './useResponsivePagination';
@@ -240,6 +251,7 @@ usePaginationCache({
 });
 const tableRef = ref();
 const complexTableRef = ref<HTMLElement>();
+const cardGridRef = ref<HTMLElement>();
 const tableHeight = ref<number | string>('');
 const menuRef = ref<HTMLElement | null>(null);
 const leftSelect = ref(false);
@@ -459,6 +471,7 @@ defineExpose({
     sort,
     clearSort,
     closeRightClick,
+    getCardGridElement: () => cardGridRef.value ?? null,
 });
 
 function calcHeight() {
@@ -747,6 +760,9 @@ onBeforeUnmount(() => {
 .context-menu li.disabled {
     color: var(--el-border-color);
     cursor: not-allowed;
+}
+.context-menu li.is-danger:not(.disabled) {
+    color: var(--el-color-danger);
 }
 .context-menu li.divided {
     border-top: 1px solid var(--el-border-color);

@@ -17,8 +17,9 @@ export const searchApp = (req: App.AppReq) => {
 };
 
 export const getAppByKey = (key: string, node?: string) => {
-    const params = node ? `?operateNode=${node}` : '';
-    return http.get<App.AppDTO>('apps/' + key + `${params}`);
+    return http.get<App.AppDTO>('apps/' + key, node ? { operateNode: node } : undefined, {
+        headers: { CurrentNode: node },
+    });
 };
 
 export const getAppTags = () => {
@@ -153,6 +154,6 @@ export const updateLocalAppSyncConfig = (config: App.LocalAppSyncConfig) => {
     return http.post('/core/xpack/settings/app/local-sync', config);
 };
 
-export const dispatchLocalAppSync = (req: App.AppStoreSync) => {
-    return http.post('/core/xpack/settings/app/local-sync/dispatch', req);
+export const dispatchAppSync = (req: App.AppStoreSync & { type: App.AppSyncType }) => {
+    return http.post('/core/xpack/settings/app/sync/dispatch', req);
 };

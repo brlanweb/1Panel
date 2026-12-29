@@ -4,6 +4,9 @@ import { Host } from '../interface/host';
 import { TerminalSession } from '../interface/terminal';
 import { encodeBase64Fields } from '@/utils/base64';
 import { deepCopy } from '@/utils/misc';
+export const getHostUsers = () => {
+    return http.postLocalNode<string[]>(`/hosts/users`, {});
+};
 export const searchHosts = (params: Host.SearchWithPage) => {
     return http.postLocalNode<ResPage<Host.Host>>(`/hosts/search`, params);
 };
@@ -47,6 +50,9 @@ export const editHost = (params: Host.HostOperate) => {
 };
 export const editHostGroup = (params: Host.GroupChange) => {
     return http.postLocalNode(`/hosts/update/group`, params);
+};
+export const batchUpdateHostGroup = (params: { ids: number[]; groupID: number }) => {
+    return http.postLocalNode(`/hosts/batch/group`, params);
 };
 export const deleteHost = (params: { ids: number[] }) => {
     return http.postLocalNode(`/hosts/del`, params);

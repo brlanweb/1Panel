@@ -1,3 +1,4 @@
+import type { AI } from '../interface/ai';
 import http from '@/api';
 import type { AxiosRequestConfig } from 'axios';
 import { ResPage, SearchWithPage } from '../interface';
@@ -56,8 +57,14 @@ export const loadContainerStatus = (currentNode?: string, containersOnly = false
         signal,
     });
 };
-export const loadResourceLimit = () => {
-    return http.get<Container.ResourceLimit>(`/containers/limit`);
+export const loadContainerGPUDevices = (node?: string) =>
+    http.get<AI.ModelGPUDevices & { detected: boolean; unsupported?: boolean }>('/containers/gpu/devices', undefined, {
+        headers: node ? { CurrentNode: node } : undefined,
+        timeout: TimeoutEnum.T_40S,
+        errorMessageMode: 'manual',
+    });
+export const loadResourceLimit = (node?: string) => {
+    return http.get<Container.ResourceLimit>(`/containers/limit`, undefined, { headers: { CurrentNode: node } });
 };
 export const createContainer = (params: Container.ContainerHelper) => {
     return http.post(`/containers`, params, TimeoutEnum.T_10M);
@@ -272,8 +279,8 @@ export const loadDaemonJson = () => {
 export const loadDaemonJsonFile = () => {
     return http.get<string>(`/containers/daemonjson/file`);
 };
-export const loadDockerStatus = () => {
-    return http.get<Container.DockerStatus>(`/containers/docker/status`);
+export const loadDockerStatus = (node?: string) => {
+    return http.get<Container.DockerStatus>(`/containers/docker/status`, undefined, { headers: { CurrentNode: node } });
 };
 export const updateDaemonJson = (key: string, value: string) => {
     return http.post(`/containers/daemonjson/update`, { key: key, value: value }, TimeoutEnum.T_3M);

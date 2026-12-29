@@ -92,6 +92,7 @@ ErrBackupCheck: 'ການທົດສອບການເຊື່ອມຕໍ່
 ErrBackupLocalDelete: 'ບໍ່ສາມາດລຶບບັນຊີສຳຮອງພາຍໃນເຄື່ອງໄດ້'
 ErrBackupLocalCreate: 'ບໍ່ສາມາດສ້າງບັນຊີສຳຮອງພາຍໃນເຄື່ອງໄດ້'
 ErrAlertConfigInUse: 'ການຕັ້ງຄ່າການແຈ້ງເຕືອນກຳລັງຖືກໃຊ້ງານ ແລະ ບໍ່ສາມາດລຶບໄດ້'
+ErrClusterBackupPlanAlertUnavailable: "ບໍ່ສາມາດເຂົ້າເຖິງຊ່ອງທາງແຈ້ງເຕືອນໃນໂນດຫຼັກ. ກວດເບິ່ງເວີຊັນແລະສະຖານະຂອງ Agent."
 ErrAlertConfigPhoneExist: 'ເບີໂທລະສັບມີຢູ່ໃນລະບົບແລ້ວ'
 
 #app
@@ -107,6 +108,7 @@ Err1PanelNetworkFailed: 'ການສ້າງເຄືອຂ່າຍຄອນ�
 ErrFileParse: 'ການວິເຄາະໄຟລ໌ docker-compose ຂອງແອັບລົ້ມເຫຼວ'
 ErrInstallDirNotFound: 'ບໍ່ພົບໂຟນເດີທີ່ຕິດຕັ້ງ; ກະລຸນາໃຊ້ການຖອນການຕິດຕັ້ງແບບບັງຄັບ (Force Uninstall)'
 AppStoreIsUpToDate: 'ຮ້ານຄ້າແອັບເປັນເວີຊັນຫຼ້າສຸດແລ້ວ'
+ErrOfflineAppStore: "ກະລຸນາເປີດໃຊ້ຄັງແອັບແບບກຳນົດເອງໃນໂນດອອບລາຍນີ້ກ່ອນ"
 LocalAppVersionNull: 'ແອັບ {{ .name }} ບໍ່ມີເວີຊັນທີ່ຊິງຄ໌ (Sync)'
 LocalAppVersionErr: 'ຊິງຄ໌ເວີຊັນ {{ .version }} ຂອງ {{ .name }} ລົ້ມເຫຼວ: {{ .err }}'
 ErrFileNotFound: 'ບໍ່ມີໄຟລ໌ {{ .name }} ຢູ່'
@@ -124,6 +126,7 @@ ErrContainerMsg: 'ຄອນເທນເນີ {{ .name }} ຜິດປົກກ�
 ErrAppBackup: 'ການສຳຮອງຂໍ້ມູນແອັບລົ້ມເຫຼວ: {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'ເວີຊັນ 1Panel ຕ່ຳເກີນໄປ ບໍ່ສາມາດອັບເດດ App Store ໄດ້'
 ErrAppNameExist: 'ຊື່ແອັບພລິເຄຊັນມີຢູ່ໃນລະບົບແລ້ວ'
+ErrClusterInstallNameInUse: "ຊື່ນີ້ຖືກໃຊ້ໃນເຊີບເວີທີ່ເລືອກແລ້ວ. ກະລຸນາເລືອກຊື່ອື່ນໃຫ້ສະມາຊິກຄລັສເຕີ."
 ErrAppInstallNameExist: 'ຊື່ການຕິດຕັ້ງແອັບ {{ .name }} ມີຢູ່ໃນລະບົບແລ້ວ'
 AppStoreIsSyncing: 'App Store ກຳລັງຊິງຄ໌ຂໍ້ມູນ; ກະລຸນາລອງໃໝ່ພາຍຫຼັງ'
 ErrGetCompose: 'ອ່ານໄຟລ໌ docker-compose.yml ລົ້ມເຫຼວ: {{ .detail }}'
@@ -152,7 +155,13 @@ PullImageTimeout: 'ດຶງຮູບພາບເກີນກຳນົດເວ�
 ErrAppIsDown: 'ແອັບ {{ .name }} ຜິດປົກກະຕິ'
 ErrCustomApps: 'ກວດພົບແອັບທີ່ຕິດຕັ້ງແລ້ວ; ກະລຸນາຖອນການຕິດຕັ້ງກ່ອນ'
 ErrCustomRuntimes: 'ກວດພົບ runtime ທີ່ຕິດຕັ້ງແລ້ວ; ກະລຸນາລຶບອອກກ່ອນ'
+ErrAppStoreSwitchBlocked: "ກ່ອນປ່ຽນຄັງແອັບ ໃຫ້ລຶບລາຍການທີ່ຕິດຕັ້ງຢູ່ໂນດນີ້ກ່ອນ (runtime: {{.runtimes}}, ແອັບທີ່ບໍ່ແມ່ນແອັບພາຍໃນ: {{.apps}})."
 ErrAppVersionDeprecated: "ແອັບພລິເຄຊັນ {{ .name }} ບໍ່ຮອງຮັບກັບເວີຊັນ 1Panel ປັດຈຸບັນ, ຈຶ່ງຖືກຂ້າມໄປ"
+ErrDockerDebugLocal: "ຮອງຮັບສະເພາະ socket Docker ພາຍໃນເຄື່ອງເລີ່ມຕົ້ນ."
+ErrDockerLiveRestoreSwarm: "ກວດສອບວ່າ Swarm ປິດຢູ່ກ່ອນເປີດ Live Restore."
+ErrDockerDebugLevel: "ຕັ້ງ log-level ເປັນ info ຫຼື debug ກ່ອນເປີດໂໝດດີບັກ."
+ErrDockerDebugRestored: "ປ່ຽນບໍ່ສຳເລັດ. ກູ້ຄືນການຕັ້ງຄ່າ ແລະ ສະຖານະດີບັກເດີມແລ້ວ. {{ .detail }}"
+ErrDockerDebugRecovery: "ຢືນຢັນການກູ້ຄືນບໍ່ໄດ້. ກວດສອບ daemon.json ແລະ ສະຖານະ Docker. {{ .detail }}"
 ErrDockerFailed: 'Docker ຜິດປົກກະຕິ; ກະລຸນາກວດສອບສະຖານະການບໍລິການ'
 ErrDockerComposeCmdNotFound: 'ບໍ່ພົບຄຳສັ່ງ Docker Compose ໃນເຄື່ອງ'
 UseExistImage: 'ມີຮູບພາບຢູ່ແລ້ວ; ກຳລັງໃຊ້ຮູບພາບທີ່ມີຢູ່'
@@ -184,10 +193,14 @@ ErrPathNotFound: 'ບໍ່ມີໂຟນເດີນີ້ຢູ່'
 ErrMovePathFailed: 'ເສັ້ນທາງປາຍທາງບໍ່ສາມາດລວມເອົາເສັ້ນທາງຕົ້ນທາງໄດ້'
 ErrFileSameTarget: "ແຫຼ່ງຕົ້ນທາງ ແລະ ປາຍທາງເປັນໄຟລ໌ ຫຼື ໂຟນເດີດຽວກັນ."
 ErrLinkPathNotFound: 'ເສັ້ນທາງປາຍທາງບໍ່ມີຢູ່!'
+ErrFileBackupNotRegular: "ສາມາດສຳຮອງໄດ້ສະເພາະໄຟລ໌ປົກກະຕິ."
+ErrFileBackupSourceChanged: "ໄຟລ໌ຕົ້ນສະບັບມີການປ່ຽນແປງໃນຂະນະສຳຮອງ. ກະລຸນາລອງໃໝ່."
 ErrFileIsExist: 'ໄຟລ໌ ຫຼື ໂຟນເດີມີຢູ່ໃນລະບົບແລ້ວ!'
 ErrFileUpload: 'ອັບໂຫຼດລົ້ມເຫຼວ: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'ບໍ່ຮອງຮັບການດາວໂຫຼດແບບທັງໂຟນເດີ'
 ErrFileSharePath: 'ເສັ້ນທາງໄຟລ໌ບໍ່ຖືກຕ້ອງ ຫຼື ປາຍທາງບໍ່ແມ່ນໄຟລ໌'
+ErrFileShareTargetConfirmation: "ຢືນຢັນໄຟລ໌ເປົ້າໝາຍກ່ອນສ້າງລິ້ງແບ່ງປັນ"
+ErrFileShareUnavailable: "ບໍ່ສາມາດເຂົ້າເຖິງໄຟລ໌ທີ່ແບ່ງປັນ"
 ErrFileShareInvalid: 'ລິ້ງການແບ່ງປັນບໍ່ຖືກຕ້ອງ ຫຼື ໝົດອາຍຸແລ້ວ'
 ErrFileShareExpired: 'ລິ້ງການແບ່ງປັນໝົດອາຍຸແລ້ວ'
 ErrFileSharePassword: 'ລະຫັດຜ່ານການແບ່ງປັນບໍ່ຖືກຕ້ອງ'
@@ -196,6 +209,7 @@ ErrFileSharePasswordPolicy: 'ລະຫັດຜ່ານຕ້ອງມີຢ່
 ErrFileShareRateLimit: 'ຄຳຮ້ອງຂໍຫຼາຍເກີນໄປ, ກະລຸນາລອງໃໝ່ພາຍຫຼັງ'
 ErrCmdNotFound: 'ບໍ່ພົບຄຳສັ່ງ: {{ .name }}'
 ErrSourcePathNotFound: 'ບໍ່ມີໂຟນເດີຕົ້ນທາງຢູ່'
+ErrFavoriteDeleteProtected: "ການລຶບນີ້ກະທົບລາຍການທີ່ມັກທີ່ຖືກປ້ອງກັນ. ກະລຸນາເອົາລາຍການດັ່ງກ່າວອອກຈາກລາຍການທີ່ມັກກ່ອນ."
 ErrFavoriteExist: 'ເສັ້ນທາງນີ້ຢູ່ໃນລາຍການທີ່ມັກແລ້ວ'
 ErrInvalidChar: 'ບໍ່ອະນຸຍາດໃຫ້ໃຊ້ຕົວອັກສອນທີ່ບໍ່ຖືກຕ້ອງ'
 ErrPathNotDelete: 'ໂຟນເດີທີ່ເລືອກບໍ່ສາມາດລຶບໄດ້'
@@ -203,6 +217,7 @@ ErrLogFileToLarge: 'ໄຟລ໌ບັນທຶກ (Log) ມີຂະໜາດ�
 FileDropFailed: 'ການລຶບໄຟລ໌ລົ້ມເຫຼວ: {{ .name }} {{ .err }}'
 FileDropSuccess: 'ລຶບ {{ .name }} ສຳເລັດ; ໄຟລ໌: {{ .count }}, ຄືນພື້ນທີ່: {{ .size }}'
 FileDropSum: 'ການລຶບສຳເລັດແລ້ວ; ໄຟລ໌: {{ .count }}, ຄືນພື້ນທີ່: {{ .size }}'
+ErrArchivePasswordRequired: 'ໄຟລ໌ບີບອັດນີ້ຖືກເຂົ້າລະຫັດ. ກະລຸນາປ້ອນລະຫັດຜ່ານຂອງໄຟລ໌.'
 ErrBadDecrypt: 'ລະຫັດຜ່ານໄຟລ໌ບີບອັດບໍ່ຖືກຕ້ອງ; ການແຕກໄຟລ໌ລົ້ມເຫຼວ'
 
 #website
@@ -493,6 +508,9 @@ AgentPluginUninstall: 'ຖອນການຕິດຕັ້ງປລັກອິ
 TaskRestart: 'ເລີ່ມໃໝ່'
 TaskProtect: "ປ້ອງກັນ"
 TaskBackup: 'ສຳຮອງຂໍ້ມູນ'
+ClusterBackupPlanAlertType: "ສຳຮອງຄລັດສະເຕີ"
+ClusterBackupPlanWarningTitle: "{{ .name }} ສຳເລັດແຕ່ມີຄຳເຕືອນ"
+ClusterBackupPlanWarningAlert: "ແຜນສຳຮອງ {{ .name }} ສຳເລັດແຕ່ມີຄຳເຕືອນໃນ {{ .node }} ({{ .ip }}). ເບິ່ງລາຍງານແຜນ."
 TaskRecover: 'ກູ້ຄືນ'
 TaskRollback: 'ຍ້ອນກັບ'
 TaskPull: 'ດຶງຂໍ້ມູນ (Pull)'
@@ -505,6 +523,7 @@ TaskImport: "ນຳເຂົ້າ"
 TaskExport: "ສົ່ງອອກ"
 Website: 'ເວັບໄຊ'
 App: 'ແອັບພລິເຄຊັນ'
+TaskClusterMemberOperation: "{{ .operation }} ສະມາຊິກຄລັສເຕີ [{{ .name }}]"
 Runtime: 'ສະພາບແວດລ້ອມຣັນທາມ'
 Database: 'ຖານຂໍ້ມູນ'
 ConfigFTP: 'ສ້າງຜູ້ໃຊ້ FTP {{ .name }}'
@@ -668,6 +687,7 @@ SSLAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ໃບຮັບຮ�
 DiskUsedAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ການໃຊ້ງານດິສກ໌ {{ .name }} ຮອດ {{ .used }}. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
 ResourceAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ການໃຊ້ງານ {{ .name }} ສະເລ່ຍໃນ {{ .time }} ນາທີແມ່ນ {{ .used }}. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
 PanelVersionAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ມີເວີຊັນໃໝ່ພ້ອມໃຫ້ອັບເດດ. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
+AppUpdateAlert: "ໂນດ {{ .node }}{{ .ip }} ມີ {{ .num }} ແອັບທີ່ສາມາດອັບເດດໄດ້. ເບິ່ງລາຍລະອຽດທີ່ “ຮ້ານແອັບ → ມີການອັບເດດ”."
 PanelPwdExpirationAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ລະຫັດຜ່ານແຜງຄວບຄຸມຈະໝົດອາຍຸໃນ {{ .day }} ວັນ. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
 CommonAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: {{ .msg }}. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
 NodeExceptionAlert: "ແຜງຄວບຄຸມ {{ .node }}{{ .ip }}: ໂນດ {{ .num }} ແຫ່ງຜິດປົກກະຕິ. ເຂົ້າສູ່ລະບົບເພື່ອເບິ່ງລາຍລະອຽດ."
@@ -684,6 +704,9 @@ DeviceNotFound: "ບໍ່ພົບອຸປະກອນ {{ .name }}"
 DeviceIsMounted: 'ອຸປະກອນ {{ .name }} ຖືກ Mount ຢູ່; ກະລຸນາຍົກເລີກການ Mount ກ່ອນ'
 PartitionDiskErr: 'ການແບ່ງພາທິຊັນລົ້ມເຫຼວ: {{ .err }}'
 FormatDiskErr: 'ການຟໍແມັດລົ້ມເຫຼວ: {{ .err }}'
+DiskFilesystemUnknown: "ການ Mount ລົ້ມເຫຼວ ແລະ ບໍ່ສາມາດລະບຸລະບົບໄຟລ໌ໄດ້. ກວດສອບວ່າພາທິຊັນຖືກຟໍແມັດແລ້ວ ແລະ ລະບົບຮອງຮັບຮູບແບບນີ້."
+DiskFilesystemMountFailed: "ບໍ່ສາມາດ Mount ພາທິຊັນ {{ .name }} ໄດ້. ກວດສອບຄວາມສົມບູນຂອງລະບົບໄຟລ໌ ແລະ ການຮອງຮັບຂອງໄດຣເວີ."
+DiskAutoMountConfigFailed: "Mount ດິສກ໌ສຳເລັດແລ້ວ ແຕ່ບໍ່ສາມາດບັນທຶກການຕັ້ງຄ່າ Mount ອັດຕະໂນມັດເມື່ອເລີ່ມລະບົບ. ກະລຸນາກວດສອບ /etc/fstab."
 MountDiskErr: 'ການ Mount ລົ້ມເຫຼວ: {{ .err }}'
 XfsNotFound: 'ບໍ່ພົບ xfs; ກະລຸນາຕິດຕັ້ງ xfsprogs ກ່ອນ'
 
@@ -748,6 +771,9 @@ FirewallRestoreForwardingRulesStep: 'ກູ້ຄືນກົດສົ່ງຕ�
 FirewallInspectDockerGuardStep: 'ກວດສອບ backend firewall Docker ແລະ ນະໂຍບາຍ'
 FirewallInitializeDockerGuardStep: 'ເລີ່ມຕົ້ນ ແລະ ຜູກ chain ປ້ອງກັນພອດ {{ .name }}'
 FirewallPersistDockerGuardStep: 'ບັນທຶກສະຖານະປ້ອງກັນພອດ Docker'
+FileTaskBackup: "ສຳຮອງໄຟລ໌"
+FileTaskBackupDestination: "ເສັ້ນທາງສຳຮອງ: {{ .path }}"
+FileTaskBackupWaiting: "ກຳລັງລໍຖ້າສຳຮອງໄຟລ໌"
 FileTaskCopy: 'ສຳເນົາໄຟລ໌ໄປທີ່ {{ .dst }}'
 FileTaskMove: 'ຍ້າຍໄຟລ໌ໄປທີ່ {{ .dst }}'
 FileTaskCompress: 'ບີບອັດໄຟລ໌ໄປທີ່ {{ .dst }}'
@@ -766,7 +792,7 @@ ErrIPv6RACheckFailed: "ການສົ່ງຕໍ່ IPv6 ຖືກບລັອ
 ErrSSHPublicKey: "ກະລຸນາປ້ອນຄີສາທາລະນະ SSH ທີ່ຖືກຕ້ອງ"
 ErrSSHPrivateKey: "ຄີສ່ວນຕົວ SSH ບໍ່ຖືກຕ້ອງ ຫຼື ລະຫັດຜ່ານຜິດ; ຄີທີ່ເຂົ້າລະຫັດຕ້ອງໃຊ້ລະຫັດຜ່ານເດີມ"
 ErrSSHKeyMismatch: "ຄີສາທາລະນະ ແລະ ຄີສ່ວນຕົວ SSH ບໍ່ກົງກັນ"
-ErrSSHPasswordAuth: "ການຢືນຢັນຕົວຕົນ SSH ດ້ວຍລະຫັດຜ່ານບໍ່ສຳເລັດ. ກະລຸນາກວດສອບຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານ ແລະ ກວດສອບວ່າໂຮສປາຍທາງອະນຸຍາດໃຫ້ເຂົ້າລະບົບດ້ວຍລະຫັດຜ່ານ."
+ErrSSHAuth: "ການຢືນຢັນຕົວຕົນ SSH ລົ້ມເຫຼວ. ກະລຸນາກວດສອບຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານ ຫຼື ກະແຈ SSH ແລະ ກວດສອບວ່າໂຮສປາຍທາງອະນຸຍາດໃຫ້ໃຊ້ວິທີຢືນຢັນຕົວຕົນທີ່ເລືອກ."
 
 # virtual machine
 ErrVMNotFound: "ບໍ່ມີເຄື່ອງສະເໝືອນ"
@@ -845,11 +871,20 @@ ContainerImageCheckFailed: "ກວດສອບຄອນເທນເນີ {{ .na
 ContainerImageCheckSkipped: "ຂ້າມ {{ .name }}: ບໍ່ແມ່ນອິມເມຈ Docker Hub ທີ່ມີແທັກ, ເປັນອິມເມຈພາຍໃນ ຫຼື ກຳນົດ digest ຄົງທີ່"
 ContainerImageCheckAvailable: "ຄອນເທນເນີ {{ .name }} ມີອັບເດດ: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "ບໍ່ພົບອັບເດດສຳລັບຄອນເທນເນີ {{ .name }}"
+ContainerImageCheckUsingMirror: "ໃຊ້ເຊີບເວີສຳເນົາ {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "ອິມເມຈ {{ .image }} ຂອງຄອນເທນເນີ {{ .name }} ຕ່າງຈາກແທັກດຽວກັນໃນມິເຣີ. ຍັງບໍ່ໄດ້ຢືນຢັນເວີຊັນຕົ້ນທາງ."
+ContainerImageCheckMirrorMatches: "ອິມເມຈ {{ .image }} ຂອງຄອນເທນເນີ {{ .name }} ກົງກັບແທັກດຽວກັນໃນມິເຣີ. ຍັງບໍ່ໄດ້ຢືນຢັນເວີຊັນຕົ້ນທາງ."
+ContainerImageCheckCurrentTagOnly: "ກວດສະເພາະແທັກປັດຈຸບັນຂອງ {{ .image }} ສຳລັບຄອນເທນເນີ {{ .name }}. ຍັງບໍ່ໄດ້ກວດເວີຊັນອື່ນ."
 ContainerImageCheckChanged: "ຄອນເທນເນີ {{ .name }} ຖືກລຶບ ຫຼື ອິມເມຈປ່ຽນແປງ; ບໍ່ໄດ້ບັນທຶກຜົນ"
 ContainerImageCheckSummary: "ກວດສອບສິ້ນສຸດ: ກວດແລ້ວ {{ .checked }}, ອັບເກຣດໄດ້ {{ .updates }}, ລົ້ມເຫຼວ {{ .failed }}, ຂ້າມ {{ .skipped }}"
 ContainerImageCheckFailures: "ກວດສອບ {{ .count }} ຄອນເທນເນີລົ້ມເຫຼວ; ກະລຸນາເບິ່ງບັນທຶກວຽກ"
 
-ErrImageCheckProxyRequired: "ເພື່ອກວດສອບການອັບເດດອິມເມຈໃນສະພາບແວດລ້ອມປັດຈຸບັນ ກະລຸນາຕັ້ງຄ່າພຣັອກຊີເຊີບເວີກ່ອນ."
+ContainerImageCheckStopped: "ຢຸດການກວດສອບແລ້ວ. {{ .reason }} ຍັງມີ {{ .remaining }} ຄອນເທນເນີທີ່ບໍ່ທັນໄດ້ກວດສອບ."
+ErrImageCheckProxyInvalid: "ການຕັ້ງຄ່າພຣັອກຊີຂອງແຜງຄວບຄຸມບໍ່ຖືກຕ້ອງ."
+ErrImageCheckRateLimited: "ຄຳຂໍໄປຫາ Docker Hub ຮອດຂີດຈຳກັດແລ້ວ (HTTP 429). ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckSourcesUnavailable: "Docker Hub ແລະເຊີບເວີສຳເນົາທີ່ຕັ້ງຄ່າໄວ້ທັງໝົດບໍ່ພ້ອມໃຊ້ງານ."
+ErrImageCheckRegistryUnavailable: "Docker Hub ບໍ່ພ້ອມໃຊ້ງານຊົ່ວຄາວ. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckRegistryUnreachable: "ໂນດນີ້ເຊື່ອມຕໍ່ Docker Hub ບໍ່ໄດ້. ໃຫ້ກວດສອບເຄືອຂ່າຍ ຫຼື ຕັ້ງຄ່າ Docker registry mirror ຫຼື ພຣັອກຊີຂອງແຜງຄວບຄຸມ ແລ້ວລອງໃໝ່."
 
 ErrPHPExtensionsConflict: "ມີແມ່ແບບສ່ວນຂະຫຍາຍ PHP ຊື່ນີ້ຢູ່ແລ້ວແຕ່ເນື້ອຫາຕ່າງກັນ; ບໍ່ໄດ້ຂຽນທັບ"
 
@@ -865,6 +900,7 @@ ErrClusterInstallContainerInspect: "ບໍ່ສາມາດອ່ານສະ�
 ErrClusterInstallDatabaseNotReady: "ຖານຂໍ້ມູນບໍ່ຜ່ານການກວດຄວາມພ້ອມ."
 ErrClusterInstallContainerStartup: "ຄອນເທນເນີຖານຂໍ້ມູນ {{ .name }} ບໍ່ພ້ອມໃຊ້ຫຼັງຈາກເລີ່ມເຮັດວຽກ. ກວດເບິ່ງບັນທຶກຂອງຄອນເທນເນີ."
 ErrClusterAppOnly: "ຕິດຕັ້ງ ແລະ ອັບເກຣດແອັບນີ້ໃນສ່ວນຄວາມພ້ອມໃຊ້ງານສູງຂອງແອັບ."
+ErrPanelMCPAppOnly: "ຕິດຕັ້ງ ຫຼື ອັບເກຣດ 1Panel MCP ໃນສ່ວນການຈັດການ MCP."
 ErrClusterUpgradeRequest: "ຄຳຂໍອັບເກຣດຄລັສເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterUpgradeMember: "ສະມາຊິກຄລັສເຕີຕ້ອງກຳລັງເຮັດວຽກຈຶ່ງຈະອັບເກຣດໄດ້."
 ErrClusterUpgradeMultipleContainers: "ບໍ່ຮອງຮັບການອັບເກຣດສະມາຊິກຄລັສເຕີທີ່ມີຫຼາຍຄອນເທນເນີ."
@@ -875,10 +911,11 @@ ErrClusterUpgradeLayout: "ການຕັ້ງຄ່າອັບເກຣດບ
 ErrClusterUpgradePersistence: "ການບັນທຶກຂໍ້ມູນຖາວອນຂອງ Redis ຫຼັກຍັງບໍ່ພ້ອມ. ກວດສອບການຕັ້ງຄ່າແລະສະຖານະດິສກ່ອນລອງໃໝ່."
 ErrClusterUpgradeRecoveryRequired: "ຂໍ້ມູນຂອງສະມາຊິກຄລັສເຕີອາດປ່ຽນແປງໃນລະຫວ່າງອັບເກຣດທີ່ລົ້ມເຫຼວ. ກູ້ຄືນຂໍ້ມູນສຳຮອງທີ່ກວດສອບແລ້ວເປັນຄລັສເຕີໃໝ່ກ່ອນໃຊ້ງານຕໍ່."
 ErrClusterUpgradeTarget: "ເວີຊັນຂອງສະມາຊິກປ່ຽນແປງ ຫຼື ເວີຊັນເປົ້າໝາຍບໍ່ຮອງຮັບການອັບເກຣດແລ້ວ. ໂຫຼດແຜນອັບເກຣດຄືນໃໝ່."
+TaskClusterImageInUse: "ອິມເມຈກຳລັງຖືກໃຊ້ງານ ຈຶ່ງຂ້າມການລຶບ."
 ErrClusterUpgradeImageCleanup: "ອັບເກຣດສຳເລັດ ແຕ່ບໍ່ສາມາດລຶບອິມເມຈເກົ່າ {{ .name }}."
 ErrClusterUpgradeImageProbe: "ບໍ່ສາມາດກວດສອບເວີຊັນ {{ .engine }} ໃນອິມເມຈເປົ້າໝາຍ {{ .image }} ໄດ້. ກະລຸນາກວດສອບອິມເມຈແລະແມ່ແບບແອັບ."
 ErrClusterUpgradeImageVersion: "ອິມເມຈເປົ້າໝາຍ {{ .image }} ມີ {{ .engine }} {{ .actual }}, ແຕ່ການອັບເກຣດຕ້ອງການ {{ .expected }}. ກະລຸນາກວດສອບແມ່ແບບແອັບ."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose ບໍ່ສາມາດເລີ່ມແອັບໂດຍໃຊ້ສະເພາະອິມເມຈທ້ອງຖິ່ນທີ່ກວດສອບແລ້ວ. ກະລຸນາອັບເດດ Docker Compose ຫຼື ໃຊ້ແທັກອິມເມຈຄົງທີ່."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose ບໍ່ສາມາດເລີ່ມສະມາຊິກຄລັສເຕີໂດຍໃຊ້ພຽງອິມເມຈທ້ອງຖິ່ນທີ່ກວດສອບແລ້ວ. ອັບເດດ Docker Compose ຫຼືໃຊ້ແທັກອິມເມຈແບບຄົງທີ່."
 ErrClusterArchivePassphraseRequired: "ກະລຸນາປ້ອນລະຫັດຜ່ານຂອງໄຟລ໌ສຳຮອງ."
 ErrClusterArchiveFormat: "ບໍ່ຮອງຮັບຮູບແບບໄຟລ໌ສຳຮອງຂອງຄລັສເຕີນີ້."
 ErrClusterArchiveTruncated: "ໄຟລ໌ສຳຮອງຂອງຄລັສເຕີບໍ່ຄົບຖ້ວນ."
@@ -892,7 +929,7 @@ ErrClusterArchivePayload: "ຂໍ້ມູນສຳຮອງບໍ່ກົງ�
 ErrClusterArchiveChecksum: "ຄ່າກວດສອບຂອງຂໍ້ມູນສຳຮອງຂອງຄລັສເຕີບໍ່ກົງກັນ."
 ErrClusterArchiveImportHeader: "ສ່ວນຫົວຂອງຄຳຂໍນຳເຂົ້າໄຟລ໌ສຳຮອງຂອງຄລັສເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterBackupID: "ID ຂອງໄຟລ໌ສຳຮອງຄລັສເຕີບໍ່ຖືກຕ້ອງ."
-ErrClusterBackupEngineMismatch: "ກົນໄກຖານຂໍ້ມູນຂອງໄຟລ໌ສຳຮອງບໍ່ກົງກັບແອັບທີ່ເລືອກ."
+ErrClusterBackupEngineMismatch: "ເຄື່ອງຈັກຖານຂໍ້ມູນໃນໄຟລ໌ສຳຮອງບໍ່ກົງກັບປະເພດຖານຂໍ້ມູນທີ່ເລືອກ."
 ErrClusterBackupSelectFile: "ກະລຸນາເລືອກໄຟລ໌ສຳຮອງຄລັສເຕີ (.tar.gz)."
 ErrClusterBackupFileInaccessible: "ບໍ່ສາມາດເຂົ້າເຖິງໄຟລ໌ສຳຮອງຄລັສເຕີ."
 ErrClusterBackupRegularFile: "ໄຟລ໌ສຳຮອງຄລັສເຕີຕ້ອງເປັນໄຟລ໌ປົກກະຕິ."
@@ -906,6 +943,11 @@ ErrClusterBackupPostgresReplicationCredentials: "ຂໍ້ມູນຢືນຢ�
 ErrClusterBackupRedisNotPrimary: "ອິນສະແຕນ Redis ບໍ່ແມ່ນອິນສະແຕນຫຼັກ."
 ErrClusterBackupRedisVersion: "ບໍ່ສາມາດລະບຸເວີຊັນ Redis."
 ErrClusterBackupUnsupportedEngine: "ກົນໄກຖານຂໍ້ມູນນີ້ບໍ່ຮອງຮັບການສຳຮອງຄລັສເຕີ."
+ErrClusterBackupStorageAccount: "ບັນຊີສຳຮອງທີ່ແບ່ງປັນໃຊ້ງານບໍ່ໄດ້ ຫຼື ບໍ່ຮອງຮັບການສຳຮອງຄລັສເຕີ."
+ErrClusterBackupStorageLocation: "ຕຳແໜ່ງສຳຮອງຄລັສເຕີບໍ່ຖືກຕ້ອງ ຫຼື ຖືກປ່ຽນແລ້ວ."
+ErrClusterBackupStorageUpload: "ບໍ່ສາມາດອັບໂຫຼດໄຟລ໌ສຳຮອງຄລັສເຕີໄດ້."
+ErrClusterBackupStorageDownload: "ບໍ່ສາມາດດາວໂຫຼດໄຟລ໌ສຳຮອງຄລັສເຕີຈາກບ່ອນເກັບໄດ້."
+ErrClusterBackupStorageDelete: "ບໍ່ສາມາດລຶບໄຟລ໌ສຳຮອງຄລັສເຕີຈາກບ່ອນເກັບໄດ້."
 ErrClusterCommandFailed: "ບໍ່ສາມາດເອີ້ນໃຊ້ {{ .name }}"
 ErrClusterPasswordRequestInvalid: "ຄຳຂໍປ່ຽນລະຫັດຜ່ານຄລັດສະເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterPasswordMemberUnavailable: "ສະມາຊິກຖານຂໍ້ມູນປ່ຽນແລ້ວ ຫຼືຄອນເທນເນີບໍ່ໄດ້ເຮັດວຽກ."
@@ -937,8 +979,7 @@ ErrClusterRestoreRedisCatalogPersistence: "ການກູ້ຄືນ Redis ຕ
 ErrClusterRestoreRedisCatalogRDB: "ການກູ້ຄືນສະແນັບຊັອດ Redis ຕ້ອງໃຊ້ການຕັ້ງຄ່າ RDB ຈາກແມ່ແບບໃນລາຍການແອັບ."
 ErrClusterRestoreMySQLCredentials: "ບໍ່ສາມາດຢືນຢັນຂໍ້ມູນເຂົ້າລະບົບຂອງຜູ້ບໍລິຫານ MySQL ຫຼັງຈາກກູ້ຄືນ. ກະລຸນາໃຊ້ຂໍ້ມູນທີ່ໃຊ້ໄດ້ໃນເວລາສ້າງຂໍ້ມູນສຳຮອງ."
 ErrClusterRestoreCredentialsInvalid: "ການຕັ້ງຄ່າຂໍ້ມູນເຂົ້າລະບົບສຳລັບການກູ້ຄືນບໍ່ຖືກຕ້ອງ."
-ErrClusterRestoreCredentialsPending: "ກູ້ຄືນຂໍ້ມູນສຳຮອງແລ້ວ. ການອັບເດດຂໍ້ມູນເຂົ້າລະບົບຍັງລໍຖ້າຢູ່."
-ErrClusterRestoreCredentialsNotPending: "ການກູ້ຄືນນີ້ບໍ່ມີການອັບເດດຂໍ້ມູນເຂົ້າລະບົບທີ່ຍັງລໍຖ້າ."
+ErrClusterRestoreIncomplete: "ການກູ້ຄືນຄລັສເຕີຍັງບໍ່ສຳເລັດ. ກະລຸນາກວດເບິ່ງບັນທຶກວຽກກູ້ຄືນ."
 ErrClusterRestoreReplicationCredentials: "ບໍ່ສາມາດນຳໃຊ້ ຫຼື ກວດສອບຂໍ້ມູນເຂົ້າລະບົບສຳລັບການຈຳລອງໄດ້."
 ErrClusterRestoreEngineVersion: "ເວີຊັນເຄື່ອງຈັກຖານຂໍ້ມູນ {{ .current }} ບໍ່ກົງກັບເວີຊັນຂໍ້ມູນສຳຮອງ {{ .expected }}."
 ErrClusterRestoreDatabaseNotReady: "ຖານຂໍ້ມູນທີ່ກູ້ຄືນຍັງບໍ່ພ້ອມ"
@@ -986,3 +1027,17 @@ ProxyCacheSummary: "ລ້າງແລ້ວ {{ .cleared }}, ບໍ່ມີແ�
 ProxyCacheReloadFailed: "ລ້າງແຄຊແລ້ວ ແຕ່ໂຫຼດ OpenResty ຄືນໃໝ່ບໍ່ສຳເລັດ"
 
 PartedNotFound: 'ບໍ່ພົບ parted ຫຼື partprobe; ກະລຸນາຕິດຕັ້ງແພັກເກດ parted ກ່ອນ'
+
+ErrDiagnosticTarget: "ເປົ້າໝາຍບໍ່ຖືກຕ້ອງ"
+ErrDiagnosticBusy: "ລະບົບກຳລັງຫຍຸ້ງ ລອງໃໝ່ພາຍຫຼັງ"
+ErrDiagnosticNXDomain: "ບໍ່ພົບໂດເມນ"
+ErrDiagnosticNoRecord: "ບໍ່ພົບບັນທຶກປະເພດນີ້"
+ErrDiagnosticFailed: "ການກວດສອບລົ້ມເຫຼວ: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'ການຈັດການພາສາເຊີບເວີລົ້ມເຫຼວ.'
+ErrLocaleReview: 'ຢືນຢັນການກູ້ຄືນບໍ່ໄດ້. ກະລຸນາກວດສອບພາສາລະບົບ.'
+ErrLocaleTransaction: 'ຢືນຢັນແຜນການຕິດຕັ້ງບໍ່ໄດ້ ຫຼື ມີຜົນຕໍ່ແພັກເກດອື່ນ. ກະລຸນາກວດສອບ.'
+ErrLocaleBusy: 'ກຳລັງດຳເນີນການອື່ນກ່ຽວກັບພາສາ.'
+ErrLocaleConflict: 'ການຕັ້ງຄ່າພາສາປ່ຽນແປງ ຫຼື ຂັດແຍ່ງກັນ. ກວດສອບແລ້ວເປີດການຕັ້ງຄ່າຄືນໃໝ່.'
+ErrLocaleInvalid: 'ພາສາບໍ່ຖືກຕ້ອງ ຫຼື ໃຊ້ກັບການດຳເນີນການນີ້ບໍ່ໄດ້.'

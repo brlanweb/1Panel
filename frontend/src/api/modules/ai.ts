@@ -46,13 +46,11 @@ export const updateBindDomain = (req: AI.BindDomain) => {
     return http.post(`/ai/domain/update`, req);
 };
 
-export const loadModelGPUDevices = (currentNode?: string) => {
-    return http.get<{
-        devices: AI.ModelGPUDevice[];
-        warnings: string[];
-        vendorWarnings?: Record<string, string[]>;
-        numaNodes: AI.ModelNUMANode[];
-    }>('/ai/model/gpu/devices', {}, { headers: currentNode ? { CurrentNode: currentNode } : undefined });
+export const loadModelGPUDevices = (currentNode?: string, options?: { roce: boolean; signal: AbortSignal }) => {
+    return http.get<AI.ModelGPUDevices>('/ai/model/gpu/devices', options?.roce ? { roce: true } : {}, {
+        headers: currentNode ? { CurrentNode: currentNode } : undefined,
+        ...(options && { signal: options.signal, errorMessageMode: 'manual', timeout: TimeoutEnum.T_40S }),
+    });
 };
 
 export const loadGPUInfo = (refresh = false, currentNode?: string) => {
@@ -429,8 +427,10 @@ export const approveAgentChannelPairing = (req: AI.AgentChannelPairingApproveReq
 
 export const listGPUGroups = (currentNode?: string) =>
     http.get<AI.GPUGroup[]>('/ai/gpu/groups', {}, { headers: currentNode ? { CurrentNode: currentNode } : undefined });
-export const saveGPUGroup = (data: Pick<AI.GPUGroup, 'id' | 'name' | 'description' | 'imageType' | 'gpu'>) =>
-    http.post('/ai/gpu/groups/save', data);
+export const saveGPUGroup = (
+    data: Pick<AI.GPUGroup, 'id' | 'name' | 'description' | 'imageType' | 'gpu'>,
+    node?: string,
+) => http.post('/ai/gpu/groups/save', data, undefined, { CurrentNode: node });
 export const deleteGPUGroup = (id: number) => http.post('/ai/gpu/groups/del', { id });
 
 export const loadModelGPUUsage = (params: {

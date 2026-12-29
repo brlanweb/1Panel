@@ -23,6 +23,7 @@ const (
 	Sftp        = "SFTP"
 	OneDrive    = "OneDrive"
 	MinIo       = "MINIO"
+	RustFS      = "RUSTFS"
 	Cos         = "COS"
 	Kodo        = "KODO"
 	WebDAV      = "WebDAV"
@@ -134,6 +135,7 @@ var WebUrlMap = map[string]struct{}{
 
 	"/hosts":                  {},
 	"/hosts/files":            {},
+	"/hosts/monitor/export":   {},
 	"/hosts/monitor/monitor":  {},
 	"/hosts/monitor/setting":  {},
 	"/hosts/firewall/rules":   {},
@@ -147,7 +149,6 @@ var WebUrlMap = map[string]struct{}{
 	"/hosts/ssh/session":      {},
 	"/hosts/disk":             {},
 	"/hosts/memo":             {},
-	"/hosts/monitor/export":   {},
 	"/hosts/network":          {},
 	"/hosts/esim":             {},
 
@@ -176,6 +177,7 @@ var WebUrlMap = map[string]struct{}{
 	"/settings/expired":       {},
 
 	"/toolbox":              {},
+	"/toolbox/network":      {},
 	"/toolbox/device":       {},
 	"/toolbox/supervisor":   {},
 	"/toolbox/clam":         {},
@@ -186,8 +188,8 @@ var WebUrlMap = map[string]struct{}{
 
 	"/websites":                  {},
 	"/websites/templates":        {},
-	"/websites/ssl":              {},
 	"/websites/dns-record":       {},
+	"/websites/ssl":              {},
 	"/websites/ssl/ca":           {},
 	"/websites/ssl/acme-account": {},
 	"/websites/ssl/dns-account":  {},
@@ -282,6 +284,7 @@ var WebUrlMap = map[string]struct{}{
 var DynamicRoutes = []string{
 	`^/ai/benchmark/[0-9]+$`,
 	`^/ai/model-services/pools/(cluster|router|[0-9]+)$`,
+	`^/ai/benchmark/compare/[0-9]+/[0-9]+$`,
 	`^/containers/composeDetail/[^/]+$`,
 	`^/databases/mysql/setting/[^/]+/[^/]+$`,
 	`^/databases/postgresql/setting/[^/]+/[^/]+$`,

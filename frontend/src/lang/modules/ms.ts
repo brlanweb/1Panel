@@ -22,6 +22,10 @@ const message = {
         specifiedIPs: 'IP tertentu',
         anyIP: 'Sebarang IP',
         ipHelp: 'Masukkan satu IP atau CIDR setiap baris. Pilih Sebarang IP secara nyata untuk membenarkan semua sumber.',
+        currentIP: 'IP dikesan',
+        addCurrentIP: 'Tambah ke senarai dibenarkan',
+        currentIPError: 'IP tidak dapat dikesan. Semak tetapan proksi dipercayai dan muat semula untuk mencuba lagi.',
+        currentIPLimit: 'Penambahan alamat ini akan melebihi had panjang senarai. Pendekkan senarai sedia ada dahulu.',
         signatureWindow: 'Tempoh sah tandatangan permintaan',
         expiresAt: 'Tarikh luput kunci',
         never: 'Tidak tamat tempoh',
@@ -163,6 +167,9 @@ const message = {
             delete: 'Padam',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Masa mula',
             timeEnd: 'Masa tamat',
             timeRange: 'Hingga',
@@ -201,6 +208,7 @@ const message = {
             selectColumn: 'Pilih lajur',
             local: 'Tempatan',
             serialNumber: 'Nombor siri',
+            setGroup: 'Tetapkan Kumpulan',
             manageGroup: 'Urus Kumpulan',
             backToList: 'Kembali ke Senarai',
             keepEdit: 'Teruskan Mengedit',
@@ -606,6 +614,8 @@ const message = {
         permission: 'Kebenaran',
         format: 'Set Aksara',
         collation: 'Kolasi',
+        mysqlNameHelper:
+            'Elakkan % dan _ dalam nama pangkalan data. Semasa memberikan keizinan, MySQL mungkin menganggap aksara ini sebagai kad bebas dan memberikan pengguna akses kepada pangkalan data lain yang sepadan.',
         collationHelper: 'Jika kosong, gunakan kolasi lalai set aksara {0}',
         permissionForIP: 'IP',
         permissionAll: 'Kesemuanya(%)',
@@ -1249,6 +1259,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Konfigurasikan keupayaan NVIDIA GPU untuk bekas. Biasanya disyorkan untuk mengekalkan pilihan lalai.\n• gpu: Membenarkan bekas mengakses GPU. Wajib dipilih.\n• utility: Menyokong semakan status dan pemantauan GPU, seperti nvidia-smi.\n• compute: Menyokong pengiraan GPU, termasuk CUDA. Biasanya diperlukan untuk inferens model.',
             gpuSelectRequired: 'Pilih sekurang-kurangnya satu peranti GPU yang tersedia.',
+            gpuCustomReadOnly: 'Tetapan GPU tersuai bekas ini akan dikekalkan semasa penyuntingan.',
+            gpuDriverUnavailable: 'GPU NVIDIA dikesan tetapi tidak tersedia. Semak pemacu.',
             gpuUnsupported: 'Tidak disokong',
             gpuNotDetected: 'Tiada pemecut yang disokong dikesan',
             gpuMissing: 'Tidak tersedia',
@@ -1393,6 +1405,12 @@ const message = {
             imageCategory: 'Jenis imej',
             standardImage: 'Imej standard',
             customImage: 'Imej tersuai',
+            clusterHead: 'Nod utama (menjalankan perkhidmatan vLLM)',
+            clusterWorker: 'Nod pekerja {0}',
+            clusterManualIP: 'Masukkan secara manual',
+            clusterIP: 'Alamat IPv4 RoCE',
+            clusterIPHelp:
+                'Gunakan alamat IPv4 RoCE setiap nod dan benarkan SSH tanpa kata laluan dari nod utama ke semua nod pekerja.',
             vllmVersionHelper: {
                 qwen4: 'Imej rasmi komuniti vLLM untuk menjalankan model Qwen4.',
                 qwen38: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk Qwen3.8-Flash-Next-NVFP4.',
@@ -1405,7 +1423,7 @@ const message = {
                 rtxPro5000:
                     'Versi tersuai untuk NVIDIA RTX Pro 5000, dioptimumkan untuk DeepSeek-V4.1-Flash-1017. Imej diselenggara oleh XPanel.',
                 dspark: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4-Flash. Imej diselenggara oleh XPanel.',
-                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4.1-Flash.',
+                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk {model}.',
             },
             syncModelAccount: 'Segerakkan ke perkhidmatan model',
             modelAccountAddressHelper:
@@ -1420,7 +1438,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Hanya DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp disokong. Kedua-dua peranti memerlukan model lengkap pada laluan yang sama.',
             vllmGB10FourNodeModelHelper:
-                'Hanya DeepSeek-V4.1-Flash disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
+                'Hanya {model} disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
             modelDirectoryPlaceholder: 'Cari model atau masukkan laluan penuh',
             selectModel: 'Pilih model',
             selectModelDirectory: 'Pilih direktori',
@@ -2370,12 +2388,22 @@ const message = {
         installNow: 'Pasang sekarang',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Naik taraf versi',
+        upgradeAvailable: 'Versi {0} tersedia. Klik untuk menaik taraf.',
         reloadInstallConfirm: 'Muat semula dan timpa tetapan yang belum disimpan?',
         serviceOperateConfirm: 'Confirm {0} for the XPanel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Masukkan rujukan imej Docker yang sah dengan tag atau ringkasan SHA-256.',
+        appVersion: 'Versi aplikasi',
+        adapterVersion: 'Versi masa jalan',
+        currentAppVersion: 'Versi aplikasi semasa',
+        existingImage: 'Imej sedia ada',
+        selectAppVersion: 'Pilih versi aplikasi',
+        versionCatalogUnavailable: '1Panel MCP tidak ditemui. Segerakkan kedai aplikasi rasmi dan muat semula.',
+        noCompatibleVersions: 'Tiada versi aplikasi yang serasi dengan panel dan nod utama ini.',
+        noUpgradeVersions: 'Tiada versi aplikasi yang lebih baharu tersedia.',
+        versionSelectionChanged: 'Versi yang dipilih telah berubah atau ditarik balik. Pilih semula versi.',
+        versionLoadFailed: 'Versi aplikasi tidak dapat dimuatkan. Muat semula untuk mencuba lagi.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2554,8 +2582,51 @@ const message = {
             'Ujian semula mengekalkan parameter tugas. Sahkan perkhidmatan model semasa; kelayakan dimuatkan daripada perkhidmatan yang dipilih.',
     },
     benchmarkOverview: {
+        singleLevel: 'Hanya tahap keserentakan {concurrency} ditetapkan. Uji tahap lain untuk membandingkan prestasi.',
+        tooFewRequests:
+            'Pada sesetengah tahap, bilangan permintaan setiap percubaan kurang daripada keserentakan. Gunakan sekurang-kurangnya sebanyak tahap keserentakan dan bandingkan dua tahap yang sah.',
+        tooFewResults:
+            'Cadangan memerlukan sekurang-kurangnya dua tahap dengan kiraan lengkap, tiada permintaan gagal dan ukuran daya pemprosesan output.',
+        showLevels: 'Tunjukkan hasil mengikut tahap keserentakan',
+        taskStatus: 'Status tugas',
+        scenarioRecommendation: 'Cadangan mengikut senario',
+        recommendedConcurrency: 'Keserentakan yang disyorkan',
+        peakShare: 'Peratus daya pemprosesan puncak',
+        overallConclusion: 'Kesimpulan keseluruhan',
+        recommendationRule:
+            'Bandingkan tahap dengan kiraan permintaan lengkap dan tiada kegagalan dalam setiap percubaan. Jika terdapat sekurang-kurangnya dua tahap, pilih keserentakan terendah yang mencapai {share} daripada daya pemprosesan output puncak yang sah bagi senario itu.',
+        recommendationResult: {
+            common: 'Gunakan keserentakan {concurrency} untuk konfigurasi bersama. Tahap ini memenuhi sasaran dalam semua senario yang diuji.',
+            tradeoff:
+                'Senario mencapai sasaran pada tahap berbeza. Bandingkan daya pemprosesan dan masa ke token pertama.',
+            insufficient: 'Tahap sah yang boleh dibandingkan tidak mencukupi untuk mengesyorkan konfigurasi bersama.',
+        },
+        outputUp: 'Daya pemprosesan output meningkat',
+        outputDown: 'Daya pemprosesan output menurun',
+        ttftUp: 'Masa P99 ke token pertama meningkat',
+        ttftDown: 'Masa P99 ke token pertama menurun',
+        tradeoff: 'Peningkatan daya pemprosesan terhad dengan masa P99 ke token pertama lebih tinggi',
+        reportTab: 'Ringkasan laporan',
+        elapsed: 'Tempoh tugas',
+        successRate: 'Kadar kejayaan permintaan',
+        coverage: 'Titik dengan kiraan permintaan / jumlah',
+        findings: 'Dapatan ujian',
+        pending: 'Dapatan tersedia setelah tugas selesai.',
+        noDifference:
+            'Antara tahap keserentakan bersebelahan yang boleh dibandingkan, perubahan {metrics} tidak mencapai ambang laporan.',
+        insufficient: 'Tahap keserentakan yang boleh dibandingkan atau metrik sah tidak mencukupi.',
+        failureDistribution: 'Permintaan gagal mengikut beban',
+        pointDifferences: 'Perbezaan titik ujian',
+        legacyPoints: 'Laporan lama ini tiada titik ujian beban. Lihat hasilnya dalam laporan individu.',
+        selectTwo: 'Pilih dua laporan yang berbeza.',
+        compareReports: 'Bandingkan laporan',
+        noCommonPoint: 'Kedua-dua laporan perlu mempunyai hasil yang sah untuk beban yang sama.',
         comparison: 'Perbandingan senario dan keserentakan',
-        comparisonHelp: 'Klik nama senario untuk melihat butiran gabungan itu.',
+        comparisonHelp: 'Pilih senario dan tahap keserentakan untuk melihat metrik bagi gabungan tersebut.',
+        dataComparison: 'Perbandingan data',
+        comparedResults: 'Hasil untuk dibandingkan',
+        showTestParameters: 'Paparkan parameter ujian',
+        baseline: 'Hasil rujukan',
         sharedPrefix: 'Nisbah awalan dikongsi',
         sharedPrefixHelp:
             'Nisbah token awalan yang dikonfigurasi kepada panjang input, bukan kadar hit cache yang diukur.',
@@ -2613,6 +2684,17 @@ const message = {
             'Sambungan strim log telah terputus. Sambung semula untuk memuatkan log terkini dan meneruskan penstriman.',
         logsUnavailable:
             'Kontena tidak wujud atau telah dipadamkan. Log kontena tidak tersedia. Cipta semula kontena dan cuba lagi.',
+        daemonLogLevel: 'Tahap log',
+        viewDaemonLog: 'Lihat log',
+        daemonDebug: 'Mod nyahpepijat',
+        daemonDebugHelp: 'Rekod log terperinci Docker Engine. Matikan selepas diagnosis untuk mengehadkan saiz log.',
+        debugConfirm:
+            '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker? Perubahan lain yang menyokong muat semula juga mungkin berkuat kuasa.',
+        debugLevelConflict: 'Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat.',
+        debugLevelWarning:
+            'Jika log-level ialah debug, Docker mungkin merekodkan log nyahpepijat selepas dimulakan semula walaupun mod ini dimatikan.',
+        debugUnavailable: 'Tetapan atau status tidak dapat dibaca. Semak perkhidmatan Docker dan fail konfigurasi.',
+        debugMismatch: 'Suis menunjukkan status semasa yang berbeza daripada fail konfigurasi.',
         nvidiaSupport: 'Sokongan GPU NVIDIA',
         nvidiaHelper:
             'Daftarkan runtime kontena NVIDIA. Pasang NVIDIA Container Toolkit dahulu. Peruntukkan GPU kepada setiap kontena secara berasingan.',
@@ -2634,18 +2716,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Untuk menyemak kemas kini imej dalam persekitaran semasa, sila konfigurasikan pelayan proksi terlebih dahulu.',
         imageCheckUpdateConfigureProxy: 'Konfigurasi',
         imageCheckUpdateAvailableVersion: 'Versi tersedia “{version}”',
         imageCheckUpdateContentChanged: '(kandungan imej berubah)',
+        currentTagChanged: 'Tag semasa dikemas kini. Versi lain belum disemak.',
+        currentTagUnchanged: 'Tag semasa tidak berubah. Versi lain belum disemak.',
+        imageMirrorDiffers: 'Imej berbeza daripada tag yang sama pada cermin. Versi sumber asal belum disahkan.',
+        imageMirrorMatches: 'Imej sepadan dengan tag yang sama pada cermin. Versi sumber asal belum disahkan.',
+        imageUpdateUnknown: 'Semakan gagal. Status kemas kini tidak diketahui.',
         imageCheckUpdates: 'Semak kemas kini imej',
         imageCheckUpdateNow: 'Semak sekarang',
         imageCheckUpdateSchedule: 'Semakan berjadual',
         imageCheckUpdateDisable: 'Matikan semakan berjadual',
-        imageCheckUpdateStarted: 'Menyemak kemas kini imej yang digunakan oleh semua kontena pada nod ini',
-        imageCheckUpdateResult:
-            'Semakan selesai: disemak {checked}, boleh dikemas kini {updates}, gagal {failed}, dilangkau {skipped}',
 
         createByCommand: 'Cipta melalui perintah',
         importContainerBackupTip: 'Import fail sandaran kontena, hanya format .tar.gz disokong',
@@ -2702,6 +2784,7 @@ const message = {
         fetch: 'Dapatkan',
         lines: 'Baris',
         linesHelper: 'Sila masukkan bilangan log yang betul untuk diambil!',
+        copySelection: 'Salin pilihan',
         downloadLinesHelper: 'Pilih atau masukkan bilangan baris log untuk dimuat turun.',
         lastDay: 'Hari terakhir',
         last4Hour: '4 jam terakhir',
@@ -2926,7 +3009,7 @@ const message = {
         ipv6TablesHelper: 'Konfigurasi automatik Docker IPv6 untuk peraturan iptables.',
         experimentalHelper:
             'Mengaktifkan ip6tables memerlukan konfigurasi ini dihidupkan; jika tidak, ip6tables akan diabaikan.',
-        cutLog: 'Pilihan log',
+        cutLog: 'Putaran log bekas',
         cutLogHelper1: 'Konfigurasi semasa hanya akan mempengaruhi kontena yang baru dicipta.',
         cutLogHelper2: 'Kontena sedia ada perlu dicipta semula agar konfigurasi berkuat kuasa.',
         cutLogHelper3:
@@ -2972,6 +3055,7 @@ const message = {
         goSetting: 'Pergi ke tetapan',
     },
     cronjob: {
+        skippedCount: 'Bilangan pelaksanaan berjadual yang dilangkau',
         websiteGroupDynamicHelper:
             'Pilihan “Semua” dalam kumpulan mengikuti perubahan ahli kumpulan; laman web yang dipilih secara individu disimpan sebagai senarai tetap.',
         websiteSelectionMissing: 'Pilihan tidak tersedia',
@@ -2981,6 +3065,11 @@ const message = {
         disableMsg:
             'Ini akan menghentikan tugas berjadual daripada dilaksanakan secara automatik. Adakah anda mahu meneruskan?',
         enableMsg: 'Ini akan membenarkan tugas berjadual dilaksanakan secara automatik. Adakah anda mahu meneruskan?',
+        clusterBackup: 'Sandarkan kluster',
+        clusterBackupImportHelper:
+            'Sasaran dipadankan mengikut jenis pangkalan data dan nama kluster. Tugas yang diimport dinyahdayakan. Tetapkan semula kata laluan arkib dan amaran jika diperlukan.',
+        batchOperationFailed: 'Operasi gagal: {0}',
+        batchPartialFailure: 'Operasi gagal untuk beberapa tugas: {0}',
         taskType: 'Jenis',
         record: 'Rekod',
         viewRecords: 'Rekod',
@@ -3081,6 +3170,7 @@ const message = {
         cleanData: 'Bersihkan data',
         cleanRemoteData: 'Padam data jarak jauh',
         cleanDataHelper: 'Padam fail sandaran yang dijana semasa tugas ini.',
+        cleanClusterBackupRuns: 'Kosongkan sejarah pelaksanaan pelan ini? Fail sandaran akan disimpan.',
         noLogs: 'Tiada keluaran tugas lagi...',
         errPath: 'Laluan sandaran [{0}] salah, tidak boleh dimuat turun!',
         websiteStartStop: 'Mula/hentikan laman web',
@@ -3348,6 +3438,25 @@ const message = {
             swapOff: 'Saiz minimum partition adalah 40 KB. Menetapkannya kepada 0 akan mematikan partition Swap.',
         },
         device: {
+            language: 'Bahasa pelayan',
+            installLanguagePack: 'Pasang terjemahan yang tiada ({0})',
+            confirmLanguagePack: 'Pasang {0}? Bahasa pelayan tidak akan berubah.',
+            legacyLanguage:
+                'Tetapan tempat semasa ({0}) tidak menyatakan UTF-8. Pilih tetapan tempat UTF-8 supaya aksara dipaparkan dengan betul dalam terminal.',
+            languageHint:
+                'Pilih tetapan tempat UTF-8 untuk terminal. Selepas menukar bahasa, buka sesi terminal baharu. Sesetengah perkhidmatan mungkin perlu dimulakan semula.',
+            switchLanguage: 'Tukar',
+            currentLanguage: 'Bahasa semasa: {0}',
+            switchConfirm: 'Tukar bahasa pelayan kepada {0}?',
+            switchInstalled: 'Tukar kepada bahasa yang dipasang',
+            newLanguage: 'Pasang bahasa baharu',
+            chooseLanguage: 'Pilih bahasa untuk dipasang',
+            installHint: 'Gunakan senarai di atas untuk bertukar antara bahasa yang dipasang.',
+            packQueryFailed:
+                'Pakej terjemahan tidak dapat disemak. Tetapan tempat masih boleh dijana, tetapi sesetengah mesej mungkin kekal dalam bahasa Inggeris.',
+            noLanguages: 'Tiada bahasa yang tersedia untuk pemasangan automatik.',
+            removeOverrides: 'Tetapan yang bercanggah akan dialih keluar: {0}.',
+            terminalHint: 'Gunakan terminal untuk memasang bahasa lain.',
             dnsHelper: 'Pelayan DNS',
             dnsAlert:
                 'Perhatian! Mengubah konfigurasi fail /etc/resolv.conf akan mengembalikan fail ke nilai lalai selepas sistem dimulakan semula.',
@@ -3483,6 +3592,14 @@ const message = {
         operation: 'Log Operasi',
         login: 'Log Masuk',
         loginIP: 'IP Log Masuk',
+        sourceIP: 'IP sumber',
+        unauthenticated: 'Belum disahkan',
+        apiKeyAccessSuccess: 'Akses dengan kunci API berjaya',
+        apiKeyAccessSuccessNamed: 'Akses dengan kunci API [{name}] berjaya',
+        viaAPIKey: '(melalui kunci API)',
+        viaAPIKeyNamed: '(melalui kunci API [{name}])',
+        apiKeyAccessHelp:
+            'Bagi setiap IP sumber, dalam 60 saat, paling banyak satu akses berjaya bagi setiap kunci API dan satu kegagalan pengesahan bagi setiap sebab direkodkan. Maklumat pengguna dan kelayakan tidak direkodkan jika pengesahan gagal.',
         loginAddress: 'Alamat Log Masuk',
         loginAgent: 'Ejen Log Masuk',
         loginStatus: 'Status',
@@ -3504,9 +3621,25 @@ const message = {
         message: 'Mesej',
         deleteLogs: 'Bersihkan Log',
         resource: 'Sumber',
+        mcpCredential: {
+            create: 'Cipta kelayakan MCP',
+            update: 'Edit kelayakan MCP',
+            reveal: 'Tunjukkan token MCP',
+            rotate: 'Jana semula token MCP',
+            export: 'Eksport panduan sambungan MCP',
+            delete: 'Padam kelayakan MCP',
+            fallback: 'Operasi kelayakan MCP',
+            invalidArguments: 'Permintaan tidak sah',
+            secretInvalid: 'Token tidak dapat dinyahsulit. Jana semula.',
+            secretKeyUnavailable: 'Penyulitan bukti kelayakan tidak tersedia. Cuba lagi kemudian.',
+            inactive: 'Bukti kelayakan dinyahdayakan, tamat tempoh atau dibatalkan.',
+            policyChanged: 'Katalog alat atau kebenaran berubah. Muat semula dan semak sebelum menyimpan.',
+            auditUnavailable: 'Audit operasi tidak tersedia. Sahkan hasil operasi dahulu.',
+        },
         detail: {
             dashboard: 'Overview',
             ai: 'AI',
+            mcp: '@:menu.mcp',
             skills_hub: 'Repositori Skills',
             ai_proxy: 'Proksi AI',
             ai_benchmark: 'Penanda Aras',
@@ -3537,6 +3670,7 @@ const message = {
             users: 'Pengurusan pengguna',
             roles: 'Peranan',
             auth: 'Pengesahan log masuk',
+            api_key: '@:apiKeyManagement.title',
             auth_sources: 'Tetapan Pengesahan',
             alert: 'Pemberitahuan amaran',
             sync: 'Penyegerakan Sumber',
@@ -3745,6 +3879,9 @@ const message = {
         shareMaxDownloadsHint: '0 bermakna tanpa had',
         shareGenerate: 'Cipta pautan',
         shareRegenerate: 'Kongsi semula',
+        shareTargetPath: 'Laluan sasaran sebenar',
+        shareTargetConfirm:
+            'Sahkan laluan di bawah. Perkongsian akan terus menggunakan laluan ini walaupun pautan simbolik menunjuk ke lokasi lain. Untuk berkongsi sasaran lain, batalkan perkongsian ini dan buat perkongsian baharu.',
         shareClose: 'Tutup',
         shareCancel: 'Batalkan perkongsian',
         shareCancelConfirm: 'Adakah anda pasti mahu membatalkan perkongsian fail ini?',
@@ -3796,6 +3933,9 @@ const message = {
         clearRecycleBin: 'Bersihkan',
         clearRecycleBinHelper: 'Adakah anda mahu membersihkan tong kitar semula?',
         favorite: 'Kegemaran',
+        favoriteProtection: 'Lindungi kegemaran daripada pemadaman',
+        favoriteProtectionHelp:
+            'Apabila dihidupkan, kegemaran, kandungan folder kegemaran dan folder yang mengandungi kegemaran tidak boleh dipadam atau dipindahkan ke tong kitar semula.',
         removeFavorite: 'Buang daripada kegemaran?',
         addFavorite: 'Tambah/Buang ke Kegemaran',
         addFavoriteAction: 'Tambah ke Kegemaran',
@@ -4122,6 +4262,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mode',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Gunakan port API S3 (lalai 9000). Jika RustFS setempat, kecualikan direktori sandaran daripada syot kilat.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV sambungkan Alist boleh merujuk kepada dokumentasi rasmi',
@@ -4189,6 +4332,8 @@ const message = {
         backupCACertHelp:
             'Biarkan kosong untuk menggunakan CA sistem. Untuk storan HTTPS yang dihos sendiri, tampal sijil CA. Pengesahan sijil sentiasa diaktifkan.',
         loadBucket: 'Dapatkan baldi',
+        ossRegionHelp:
+            'Biarkan kosong untuk mengesan rantau daripada titik akhir secara automatik. Untuk domain tersuai atau dipercepat, masukkan rantau baldi.',
         accountName: 'Nama akaun',
         accountKey: 'Kunci akaun',
         address: 'Alamat',
@@ -4720,7 +4865,7 @@ const message = {
         link: 'Pautan',
         showCurrentArch: 'Aplikasi seni bina pelayan semasa',
         syncLocalApp: 'Segerakkan Aplikasi Tempatan',
-        localAppSyncToNodes: 'Sertakan nod anak semasa menyegerakkan aplikasi tempatan',
+        localAppSyncToNodes: 'Sertakan nod anak semasa menyegerakkan aplikasi',
         memoryRequiredHelper: 'Aplikasi semasa memerlukan {0} memori',
         gpuConfig: 'Aktifkan Sokongan GPU',
         gpuConfigHelper:
@@ -4734,7 +4879,7 @@ const message = {
             'Nod semasa belum mempunyai alamat akses lalai yang dikonfigurasi. Sila tetapkan dalam parameter aplikasi atau pergi ke tetapan panel untuk mengkonfigurasinya!',
         toLink: 'Loncat',
         customAppHelper:
-            'Sebelum memasang pakej kedai aplikasi tersuai, sila pastikan tidak ada aplikasi yang dipasang.',
+            'Sebelum mendayakan atau melumpuhkan repositori tersuai atau menukar sumbernya, alih keluar persekitaran masa jalan dan aplikasi bukan setempat yang dipasang pada nod ini.',
         forceUninstall: 'Paksa Nyahpasang',
         syncCustomApp: 'Segerakan Aplikasi Tersuai',
         ignoreAll: 'Abaikan semua versi berikutnya',
@@ -4742,6 +4887,25 @@ const message = {
         specifyIP: 'Bind IP Hos',
         specifyIPHelper:
             'Tetapkan alamat hos/antara muka rangkaian untuk mengikat port (jika anda tidak pasti mengenai ini, jangan isi)',
+        storeSettings: {
+            title: 'Tetapan gedung aplikasi',
+            enabled: '{0} daripada {1} diaktifkan',
+            upgrade: 'Naik taraf',
+            uninstall: 'Pembersihan semasa nyahpasang',
+            install: 'Pemasangan dan penyegerakan',
+            repository: 'Repositori dan imej',
+            upgradeBackup:
+                'Pilihan sandaran ditandakan secara lalai supaya aplikasi boleh dipulihkan selepas naik taraf.',
+            upgradeDeleteImage:
+                'Pilihan memadam imej lama ditandakan secara lalai semasa naik taraf untuk mengosongkan ruang cakera.',
+            uninstallDeleteBackup: 'Pilihan memadam sandaran ditandakan secara lalai semasa menyahpasang aplikasi.',
+            uninstallDeleteImage: 'Pilihan memadam imej kontena ditandakan secara lalai semasa menyahpasang aplikasi.',
+            installAllowPort: 'Benarkan akses luaran ke port aplikasi secara lalai semasa pemasangan.',
+            localSync:
+                'Apabila aplikasi disegerakkan secara manual pada nod utama, semua nod anak melakukan penyegerakan yang sama.',
+            customStore: 'Gunakan repositori tempatan atau jauh sebagai sumber gedung aplikasi.',
+            imagePrefix: 'Gunakan awalan yang ditetapkan pada rujukan imej dalam fail Compose aplikasi.',
+        },
         uninstallDeleteBackup: 'Cop Terhapus Semasa Nyahpasang Aplikasi',
         uninstallDeleteImage: 'Imej Terhapus Semasa Nyahpasang Aplikasi',
         upgradeBackup: 'Sandaran Aplikasi Sebelum Naik Taraf',
@@ -4833,11 +4997,16 @@ const message = {
         dnsRecordCreate: 'Tambah rekod',
         dnsRecordNoAccount:
             'Tiada penyedia DNS yang disokong ditemui. Tambah penyedia Cloudflare, AliYun, AWS Route53 atau TencentCloud terlebih dahulu.',
-        dnsRecordHostHelper: 'Gunakan @ untuk domain akar',
         dnsRecordUseIP: 'Guna IP',
         dnsRecordUseIPMismatch: 'Alamat sistem "{0}" bukan IP yang sah untuk jenis rekod ini.',
         dnsRecordUseIPEmpty: 'IP pelayan belum ditetapkan. Tetapkan dahulu dalam Tetapan Panel.',
         dnsRecordValueHelper: 'Untuk Route 53, letakkan berbilang nilai pada baris berasingan',
+        dnsRecordLine: 'Laluan DNS',
+        dnsRecordSetId: 'Pengecam set rekod',
+        dnsRecordReadOnly: 'Baca sahaja',
+        dnsRecordMxHelper:
+            'Masukkan keutamaan (0–65535) dan pelayan mel pada setiap baris, contohnya 10 mail.example.com.',
+        dnsRecordProxyChange: 'Menukar kepada jenis rekod ini akan mematikan proksi Cloudflare untuk rekod ini.',
         dnsRecordCfTTLHelper: '0 atau 1 bermaksud automatik',
         renewSSL: 'Perbaharui',
         renewHelper: 'Adakah anda pasti mahu memperbaharui sijil?',
@@ -5362,6 +5531,9 @@ const message = {
         deprecated: 'akan dihentikan',
         deprecatedHelper:
             'Penyelenggaraan telah dihentikan dan mungkin akan dibuang dalam versi masa hadapan. Sila gunakan kaedah Tencent Cloud untuk analisis',
+        hurricaneHelp:
+            'Cipta rekod TXT untuk _acme-challenge.example.org di dns.he.net, aktifkan kemas kini dinamik dan jana token. Gunakan format example.org:token dan pisahkan entri dengan koma.',
+        hurricaneEdit: 'Biarkan kosong untuk mengekalkan token sedia ada. Senarai baharu menggantikan semua token.',
         dnsPodRemoved: 'dialih keluar',
         dnsPodRemovedTip:
             'DnsPod telah dialih keluar dalam lego v5; akaun ini tidak boleh digunakan untuk permohonan/pembaharuan sijil. Sila tukar kepada akaun TencentCloud DNS.',
@@ -5617,6 +5789,10 @@ const message = {
         reject: 'Tolak',
         allPorts: 'Semua Port',
         allProtocolHelper: 'Semua protokol dan port',
+        allIPv4: 'Semua IPv4',
+        allIPv6: 'Semua IPv6',
+        allIPv4AndIPv6: 'Semua IPv4 dan IPv6',
+        customSource: 'Tersuai',
         sourceAddressPlaceholder: 'contoh: 172.16.10.11, 172.16.0.0/24, 2001:db8::1 atau 2001:db8::/64',
         whitelistServicePortsHelper:
             'Masukkan satu port (1-65535). Ini tidak mengubah port pendengaran perkhidmatan. Menukar port dalam tetapan perkhidmatan turut mengemas kini entri senarai putih ini.',
@@ -8088,6 +8264,9 @@ const message = {
             siteEndTime: 'Tamat Tempoh Laman Web',
             panelPwdEndTime: 'Kata Laluan Panel Tamat Tempoh',
             panelUpdate: 'Versi Panel Baharu Tersedia',
+            appUpdate: 'Pemberitahuan Versi Baharu Aplikasi',
+            appUpdateHelper:
+                'Hanya aplikasi dalam senarai App Store → Kemaskini dikira. Aplikasi dan versi yang diabaikan dikecualikan.',
             cpu: 'Amaran CPU Pelayan',
             memory: 'Amaran Memori Pelayan',
             load: 'Amaran Beban Pelayan',
@@ -8156,6 +8335,7 @@ const message = {
             timeRule: 'Masa baki kurang daripada {0} hari (jika tidak diurus, akan dihantar semula keesokan hari)',
             panelUpdateRule:
                 'Hantar satu amaran apabila versi panel baharu dikesan (jika tidak diurus, akan dihantar semula keesokan hari)',
+            appUpdateRule: 'Hantar sehingga {0} peringatan sehari apabila kemas kini aplikasi tersedia',
             avgRule:
                 'Purata penggunaan {1} melebihi {2}% dalam {0} minit, mencetuskan amaran, dihantar {3} kali sehari',
             diskRule:
@@ -8367,6 +8547,17 @@ const message = {
             menu: 'Penyegerakan Sumber',
             file: 'Pemindahan Fail',
             fileSyncConfirm: 'Pindahkan fail/folder {1} dari nod {0} ke direktori {3} pada nod {2}?',
+            model: 'Penyegerakan model',
+            modelNodeHint:
+                'Nod Edisi Komuniti tidak menyokong penghantaran model dan dikecualikan. “Semua” hanya merangkumi nod pekerja yang disokong.',
+            modelHint:
+                'Model dihantar ke direktori model yang ditetapkan pada setiap nod sasaran. Laluan sedia ada akan dilangkau.',
+            transferMode: 'Mod pemindahan',
+            serial: 'Berurutan',
+            parallel: 'Selari',
+            concurrentNodes: 'Bilangan nod serentak',
+            modelAll: 'Model berikut akan dihantar ke semua nod sekunder. Teruskan?',
+            modelSelected: 'Model berikut akan dihantar ke {0}. Teruskan?',
             fileBatchDesc: 'Pilih fail atau folder daripada mana-mana nod dan edarkannya ke beberapa nod sasaran.',
             fileSourceTitle: 'Pilih fail sumber',
             fileSourceNode: 'Nod sumber',
@@ -8730,6 +8921,20 @@ const message = {
             dir: 'Direktori Setempat',
         },
         cluster: {
+            planNextRun: 'Pelaksanaan seterusnya',
+            planScheduleCustomHelp:
+                'Gunakan ungkapan cron lima medan seperti {0} atau selang masa seperti {1} atau {2}.',
+            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia.',
+            planAlertReselectTask:
+                'Kluster yang dikaitkan dengan tugas asal “{0}” tidak tersedia. Sila pilih tugas lain.',
+            planAlertNoChannels: 'Tiada saluran pemberitahuan yang tersedia.',
+            planAlertUpgradeRequired: 'Kemas kini Core untuk mencipta makluman sandaran kluster dari halaman ini.',
+            planAlertUnavailable: 'Saluran makluman daripada nod utama tidak dapat dimuatkan buat masa ini.',
+            planPasswordKeep: 'Biarkan kosong untuk mengekalkan kata laluan yang disimpan.',
+            planPasswordClear: 'Kosongkan kata laluan yang disimpan',
+            planUploadWarning: 'Selesai dengan amaran',
+            planBackupResponseInvalid:
+                'Sandaran untuk pelan ini gagal dimuatkan. Pastikan Core panel telah dikemas kini dan cuba lagi.',
             cluster: 'Aplikasi Tinggi Ketersediaan',
             name: 'Nama Kluster',
             addCluster: 'Tambah Kluster',
@@ -8777,19 +8982,19 @@ const message = {
             restoreOriginalWarning:
                 'Sambungan pangkalan data akan terputus. Kluster asal akan kembali ke keadaan semasa sandaran dan replika akan disegerakkan semula.',
             restoreOriginalConfirm: 'Masukkan nama kluster {0} untuk mengesahkan penimpaan.',
-            restoreCredentials:
-                'Masukkan bukti kelayakan pentadbir dan replikasi yang sah semasa sandaran dibuat. Jika anda memilih untuk menggantikan bukti kelayakan replikasi, masukkan pengguna dan kata laluan replikasi baharu.',
-            restoreCredentialAtBackup: '{0} semasa sandaran dibuat',
-            restoreSetNewAdminPassword: 'Tetapkan kata laluan pentadbir baharu',
             restoreNewAdminPassword: 'Kata laluan pentadbir baharu',
-            restoreReplaceReplicationCredentials: 'Gantikan bukti kelayakan replikasi',
             restoreNewReplicationUser: 'Pengguna replikasi baharu',
             restoreNewReplicationPassword: 'Kata laluan replikasi baharu',
-            restoreRetryCredentials: 'Cuba kemas kini bukti kelayakan semula',
-            restoreRetryCredentialsHelp:
-                'Data telah dipulihkan. Masukkan semula bukti kelayakan yang anda pilih untuk dikemas kini semasa pemulihan.',
+            restoreReplicationUserFormat: 'Guna huruf ASCII, digit atau _. Mula dengan huruf atau _.',
+            restoreReplicationUserReserved: 'Nama pengguna ini dikhaskan.',
+            restoreCredentialPasswordFormat:
+                'Kata laluan boleh mengandungi sehingga 512 bait UTF-8 dan tidak boleh mengandungi aksara kawalan.',
             archiveImportHint:
-                'Pilih sandaran kluster .tar.gz yang dihasilkan oleh HA Aplikasi. Jika disulitkan, masukkan kata laluan asal.',
+                'Hanya sandaran kluster .tar.gz yang dihasilkan oleh ciri Ketersediaan Tinggi Aplikasi disokong. Arkib mesti mengandungi fail manifest.json.',
+            archiveImportCrossServerHint:
+                'Sandaran daripada pelayan lain boleh diimport dan dipulihkan sebagai kluster baharu pada nod tempat sandaran diimport. Nod itu mesti menyokong jenis dan versi pangkalan data yang digunakan oleh sandaran.',
+            archiveImportPasswordHint: 'Untuk sandaran yang disulitkan, masukkan kata laluan asal semasa pemulihan.',
+            validateArchive: 'Sahkan sandaran',
             backupDataSize: 'Saiz Data',
             appStoreOnly: 'Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi.',
             noMatchingReplicaVersion: 'Nod ini tidak mempunyai templat replika yang sepadan dengan versi nod utama.',
@@ -8853,10 +9058,16 @@ const message = {
             noParameters: 'Tiada parameter untuk dipaparkan',
             lagSeconds: 'Kelewatan replikasi (saat)',
             offsetBytes: 'Ofset replikasi (bait)',
+            memberOperationConfirm: 'Jalankan tindakan “{1}” pada ahli kluster “{0}”?',
             taskQueued: 'Tugas diterima',
             removeRecord: 'Padam Rekod',
             removeClusterRecordNotice: 'Tindakan ini akan memadamkan rekod kluster.',
             removeMemberRecordNotice: 'Tindakan ini akan memadamkan rekod ahli kluster.',
+            deleteImageHelper:
+                'Padam imej ahli kluster ini daripada nodnya. Imej yang masih digunakan oleh kontena akan dilangkau. Penyahpasangan diteruskan jika pembersihan gagal.',
+            deleteClusterBackups: 'Padam Sandaran Kluster Ini',
+            deleteClusterBackupsHelper:
+                'Selepas penyahpasangan berjaya, semua sandaran kluster ini akan dipadamkan, termasuk sandaran sebelum naik taraf.',
             primaryRemovalBlocked:
                 'Nyahpasang semua {0} dalam kluster ini terlebih dahulu. Jika tika tidak lagi wujud, padamkan rekodnya.',
             taskAwaitingConfirmation: 'Menunggu pengesahan pelayan',
@@ -8933,6 +9144,41 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        maxHops: 'Had lompatan ({0}) dicapai tanpa pengesahan ketibaan',
+        limit: 'Had masa keseluruhan (s)',
+        normal: 'Tiada kehilangan paket',
+        loss: 'Kehilangan paket {0}',
+        noReply: 'Tiada respons',
+        reached: 'Destinasi dicapai',
+        unconfirmed: 'Ketibaan tidak dapat disahkan',
+        unreachable: 'Destinasi tidak dapat dicapai',
+        refused: 'Sambungan ditolak',
+        reset: 'Sambungan ditetapkan semula',
+        resolution: 'Resolusi DNS gagal',
+        certificate: 'Pengesahan sijil gagal',
+        connected: 'Disambungkan',
+        resolved: 'Nama diselesaikan',
+        packets: 'Dihantar {0}, diterima {1}',
+        hops: 'Lompatan terakhir {0}',
+        redacted: 'Sejarah hanya menyimpan alamat laman. Semak laluan dan parameter sebelum menguji semula.',
+        ttfb: 'Masa sehingga bait pertama termasuk persediaan sambungan.',
+        result: 'Hasil',
+        title: 'Diagnostik rangkaian',
+        target: 'Sasaran',
+        run: 'Mulakan semakan',
+        count: 'Bilangan paket',
+        record: 'Jenis rekod',
+        empty: 'Masukkan sasaran dan mulakan semakan untuk melihat hasil.',
+        recent: 'Semakan terkini',
+        clear: 'Kosongkan',
+        server: 'IP pelayan DNS',
+        redirect: 'Ikut pengalihan (maksimum 5)',
+        hint: 'Semakan dijalankan dari nod semasa. HTTP menggunakan GET.',
+        completed: 'Selesai',
+        failed: 'Gagal',
+        timeout: 'Tamat masa',
+    },
     ...getFuLocaleMessage('ms'),
     ...message,
 };

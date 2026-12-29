@@ -7,7 +7,7 @@
             v-model="terminalValue"
             addable
             @tab-add="showConnections = !showConnections"
-            @tab-change="quickCmd = ''"
+            @tab-change="quickCmd = undefined"
             @edit="handleTabsRemove"
         >
             <el-tab-pane
@@ -139,7 +139,7 @@ import AiSetting from '@/views/terminal/setting/ai/index.vue';
 import { TerminalSessionStore } from '@/store';
 import type { TerminalSessionEntry } from '@/store/modules/terminal-session';
 import ConnectionMenu from '@/components/terminal/connection-menu/index.vue';
-import type { TerminalConnectionOptions } from '@/components/terminal/connection-menu/types';
+import type { HostConnectTarget, TerminalConnectionOptions } from '@/components/terminal/connection-menu/types';
 
 const { isFullScreen, isMobile, isNodeAdmin, openMenuTabs } = useGlobalStore();
 const store = TerminalSessionStore();
@@ -162,19 +162,34 @@ const commandTree = ref();
 const quickCommandProps = {
     expandTrigger: 'hover' as const,
 };
-let quickCmd = ref();
+const quickCmd = ref<string[]>();
 let batchVal = ref();
 let isBatch = ref<boolean>(false);
 
 const showConnections = ref(false);
 const initCmd = ref('');
 
-const acceptParams = async () => {
+let initialization: Promise<void> | undefined;
+const acceptParams = async (target?: HostConnectTarget) => {
+    // A normal tab activation shares initialization; explicit connections wait their turn.
+    while (initialization) {
+        await initialization;
+        if (!target) return;
+    }
+    initialization = initialize(target);
+    try {
+        await initialization;
+    } finally {
+        initialization = undefined;
+    }
+};
+
+const initialize = async (target?: HostConnectTarget) => {
     isFullScreen.value = false;
     loadCommandTree();
-    if (store.entries.length === 0) {
+    if (store.entries.length === 0 && !target) {
         await openDefaultLocalConn();
-    } else {
+    } else if (store.entries.length > 0) {
         if (!store.find(terminalValue.value)) {
             terminalValue.value = store.entries[0].key;
         }
@@ -183,6 +198,10 @@ const acceptParams = async () => {
     }
     cleanTimer();
     timer = setInterval(store.sync, 1000 * 5);
+    if (target) {
+        await nextTick();
+        await connectionMenuRef.value?.connectHost(target);
+    }
 };
 
 const openDefaultLocalConn = async () => {
@@ -278,12 +297,13 @@ const sendToTerminals = (command: string, all: boolean) => {
     }
 };
 
-const handleQuickCommandChange = (val: Array<string>) => {
+const handleQuickCommandChange = async (val: string[]) => {
     if (!val?.length) {
         return;
     }
     sendToTerminals(val[val.length - 1] + '\n', isBatch.value);
-    quickCmd.value = '';
+    await nextTick();
+    quickCmd.value = undefined;
 };
 
 function batchInput() {

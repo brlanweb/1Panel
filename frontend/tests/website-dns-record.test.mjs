@@ -16,7 +16,6 @@ const DNS_KEYS = [
     'dnsRecordRemark',
     'dnsRecordCreate',
     'dnsRecordNoAccount',
-    'dnsRecordHostHelper',
     'dnsRecordUseIP',
     'dnsRecordUseIPMismatch',
     'dnsRecordUseIPEmpty',
@@ -48,8 +47,7 @@ test('every language defines the Manage DNS strings', () => {
         const src = readFileSync(new URL(file, dir), 'utf8');
         assert.match(src, /^ {8}dnsRecord: '/m, `${file}: menu.dnsRecord`);
         for (const key of DNS_KEYS) {
-            // Prettier wraps long values onto the next line, so the quote may not be on the key's line.
-            assert.match(src, new RegExp(`^ {8}${key}:\\s*'`, 'm'), `${file}: website.${key}`);
+            assert.match(src, new RegExp(`^ {8}${key}:\\s*['"]`, 'm'), `${file}: website.${key}`);
         }
     }
 });

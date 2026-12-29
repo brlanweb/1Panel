@@ -152,6 +152,7 @@ export namespace App {
     }
 
     export interface AppInstallSearch extends ReqPage {
+        syncDatabases?: boolean;
         appStore?: boolean;
         name?: string;
         tags?: string[];
@@ -372,6 +373,8 @@ export namespace App {
     export interface CancelAppIgnore {
         id: number;
     }
+
+    export type AppSyncType = 'local' | 'remote';
 
     export interface AppStoreSync {
         taskID: string;

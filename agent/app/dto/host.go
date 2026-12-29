@@ -2,6 +2,11 @@ package dto
 
 import "time"
 
+type BatchHostGroup struct {
+	IDs     []uint `json:"ids" validate:"required,min=1,dive,gt=0"`
+	GroupID uint   `json:"groupID" validate:"required"`
+}
+
 type HostOperate struct {
 	ConfigurePasswordless bool   `json:"configurePasswordless"`
 	BootstrapAuth         string `json:"bootstrapAuth" validate:"required_if=ConfigurePasswordless true,omitempty,oneof=password key"`
@@ -34,6 +39,13 @@ type HostConnTest struct {
 	Password              string `json:"password"`
 	PrivateKey            string `json:"privateKey"`
 	PassPhrase            string `json:"passPhrase"`
+}
+
+type HostSearch struct {
+	SearchPageWithGroup
+	OrderBy    string `json:"orderBy" validate:"omitempty,oneof=addr user port group authMode"`
+	Order      string `json:"order" validate:"omitempty,oneof=ascending descending"`
+	UserFilter string `json:"userFilter"`
 }
 
 type SearchForTree struct {

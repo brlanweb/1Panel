@@ -131,7 +131,10 @@ const loadConfigMap = async () => {
         configMap.value = map;
     } catch {}
 };
-const resourceTypes = [
+const dailyCountTypes = [
+    'appUpdate',
+    'cronJob',
+    'clams',
     'cpu',
     'memory',
     'load',
@@ -232,11 +235,13 @@ const formatClusterMessage = (row: Alert.AlertDetail) => {
 
 const formatMessage = (row: Alert.AlertDetail) => {
     const type = row.type === 'cronJob' ? row.subType : row.type;
-    if (cronjobAlertTypes.includes(type)) {
-        const title =
-            getCronjobAlertResult(row.params) === 'success'
-                ? 'xpack.alert.notificationSuccessTitle'
-                : 'cronjob.alertTitle';
+    if (type === 'clusterBackup' || cronjobAlertTypes.includes(type)) {
+        const result = getCronjobAlertResult(row.params);
+        if (result === 'warning' && type === 'clusterBackup') {
+            const title = t('xpack.alert.notificationTitle', [t('cronjob.clusterBackup'), row.project]);
+            return `${title} · ${t('xpack.cluster.planUploadWarning')}`;
+        }
+        const title = result === 'success' ? 'xpack.alert.notificationSuccessTitle' : 'cronjob.alertTitle';
         return t(title, [t('cronjob.' + type), row.project]);
     }
     const messageTemplates = {
@@ -250,6 +255,7 @@ const formatMessage = (row: Alert.AlertDetail) => {
         },
         panelPwdEndTime: () => t('xpack.alert.panelPwdEndTimeTitle'),
         panelUpdate: () => t('xpack.alert.panelUpdateTitle'),
+        appUpdate: () => t('xpack.alert.appUpdate'),
         cpu: () => t('xpack.alert.cpuTitle'),
         memory: () => t('xpack.alert.memoryTitle'),
         load: () => t('xpack.alert.loadTitle'),
@@ -323,9 +329,7 @@ const formatMethod = (row: Alert.AlertLog) => {
 };
 
 const formatCount = (row: Alert.AlertInfo) => {
-    return resourceTypes.includes(row.type) || row.type === 'cronJob' || row.type === 'clams'
-        ? t('xpack.alert.daily', [row.count])
-        : t('xpack.alert.cumulative', [row.count]);
+    return t(dailyCountTypes.includes(row.type) ? 'xpack.alert.daily' : 'xpack.alert.cumulative', [row.count]);
 };
 
 const search = async () => {

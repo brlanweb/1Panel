@@ -33,8 +33,8 @@ export const loadShanghaiComposite = () => {
 export const loadDaemonJsonPath = () => {
     return http.get<string>(`/settings/daemonjson`, {});
 };
-export const updateAgentSetting = (param: Setting.SettingUpdate) => {
-    return http.post(`/settings/update`, param);
+export const updateAgentSetting = (param: Setting.SettingUpdate, currentNode?: string) => {
+    return http.post(`/settings/update`, param, undefined, currentNode ? { CurrentNode: currentNode } : undefined);
 };
 export const getAgentSettingInfo = (currentNode?: string, options?: { skipAuthRedirect?: boolean }) => {
     if (options?.skipAuthRedirect) {

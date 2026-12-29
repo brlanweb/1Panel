@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -35,6 +36,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"github.com/1Panel-dev/1Panel/agent/utils/dockerhub"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/build"
 	"github.com/docker/docker/api/types/container"
@@ -62,12 +64,12 @@ type IContainerService interface {
 	List() []dto.ContainerOptions
 	ListByImage(imageName string) []dto.ContainerOptions
 	LoadStatus(ctx context.Context, containersOnly bool) (dto.ContainerStatus, error)
-	PageNetwork(req dto.SearchWithPage) (int64, interface{}, error)
+	PageNetwork(req dto.PageContainerResource) (int64, interface{}, error)
 	ListNetwork() ([]dto.Options, error)
-	PageVolume(req dto.SearchWithPage) (int64, interface{}, error)
+	PageVolume(req dto.PageContainerResource) (int64, interface{}, error)
 	ListVolume() ([]dto.Options, error)
 
-	PageCompose(req dto.SearchWithPage) (int64, interface{}, error)
+	PageCompose(req dto.PageCompose) (int64, interface{}, error)
 	LoadComposeEnv(name string) (string, error)
 	CreateCompose(req dto.ComposeCreate) error
 	ComposeOperation(req dto.ComposeOperation) error
@@ -103,7 +105,7 @@ type IContainerService interface {
 	GetContainerFileContent(req dto.ContainerFileReq) (*dto.ContainerFileContent, error)
 	GetContainerFileSize(req dto.ContainerFileReq) (int64, error)
 	DeleteContainerFile(req dto.ContainerFileBatchDeleteReq) error
-	DownloadContainerFile(req dto.ContainerFileReq) (io.ReadCloser, string, string, error)
+	DownloadContainerFile(ctx context.Context, req dto.ContainerFileReq) (io.ReadCloser, string, string, error)
 
 	StreamLogs(ctx *gin.Context, params dto.StreamLog)
 }
@@ -129,38 +131,18 @@ func (u *ContainerService) Page(ctx context.Context, req dto.PageContainer) (int
 	}
 	records := searchWithFilter(req, containers)
 
-	var backData []dto.ContainerInfo
-	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
-	if start > total {
-		backData = make([]dto.ContainerInfo, 0)
-	} else {
-		if end >= total {
-			end = total
-		}
-		backData = records[start:end]
-	}
-
-	// Batch-load persisted checks; never contact Docker Hub while rendering the list.
-	ids := make([]string, 0, len(backData))
-	for _, row := range backData {
-		ids = append(ids, row.ContainerID)
-	}
-	if len(ids) > 0 {
-		var checks []model.ContainerImageCheckUpdate
-		if err := global.DB.Where("container_id IN ?", ids).Find(&checks).Error; err != nil {
+	// 镜像列优先显示缓存中的来源名称，按该列排序时须在分页前补全。
+	if req.OrderBy == "imageName" {
+		if err := loadContainerImageChecks(ctx, records); err != nil {
 			return 0, nil, err
 		}
-		byID := make(map[string]model.ContainerImageCheckUpdate, len(checks))
-		for _, check := range checks {
-			byID[check.ContainerID] = check
-		}
-		for i := range backData {
-			check, ok := byID[backData[i].ContainerID]
-			if ok && sameContainerImage(check.ImageID, backData[i].ImageId) && check.ImageName == backData[i].ImageName {
-				backData[i].LatestVersion = check.LatestVersion
-				backData[i].TargetImage = check.TargetImage
-				backData[i].HasUpdate = check.HasUpdate
-			}
+	}
+	sortContainerRecords(records, req)
+	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
+	backData := records[min(start, total):min(end, total)]
+	if req.OrderBy != "imageName" {
+		if err := loadContainerImageChecks(ctx, backData); err != nil {
+			return 0, nil, err
 		}
 	}
 	for i := 0; i < len(backData); i++ {
@@ -176,6 +158,45 @@ func (u *ContainerService) Page(ctx context.Context, req dto.PageContainer) (int
 	}
 
 	return int64(total), backData, nil
+}
+
+func loadContainerImageChecks(ctx context.Context, records []dto.ContainerInfo) error {
+	// 仅分批读取本地检查结果，避免全量排序时超过数据库参数上限。
+	for batch := range slices.Chunk(records, 500) {
+		ids := make([]string, 0, len(batch))
+		for _, row := range batch {
+			ids = append(ids, row.ContainerID)
+		}
+		var checks []model.ContainerImageCheckUpdate
+		if err := global.DB.WithContext(ctx).Where("container_id IN ?", ids).Find(&checks).Error; err != nil {
+			return err
+		}
+		byID := make(map[string]model.ContainerImageCheckUpdate, len(checks))
+		for _, check := range checks {
+			byID[check.ContainerID] = check
+		}
+		for i := range batch {
+			row := &batch[i]
+			check, ok := byID[row.ContainerID]
+			if !ok || !sameContainerImage(check.ImageID, row.ImageId) {
+				continue
+			}
+			if check.ImageName != row.ImageName {
+				repository, tag, supported := dockerhub.Reference(check.ImageName)
+				if !supported || !sameContainerImage(row.ImageName, row.ImageId) {
+					continue
+				}
+				row.SourceImage = "docker.io/" + repository + ":" + tag
+			}
+			row.CheckStatus = check.CheckStatus
+			if check.CheckStatus != "failed" {
+				row.LatestVersion = check.LatestVersion
+				row.TargetImage = check.TargetImage
+				row.HasUpdate = check.HasUpdate
+			}
+		}
+	}
+	return nil
 }
 
 func (u *ContainerService) List() []dto.ContainerOptions {
@@ -338,30 +359,7 @@ func (u *ContainerService) ContainerListStats(ctx context.Context, ids []string)
 	if err != nil {
 		return nil, err
 	}
-	datas := make([]dto.ContainerListStats, len(list))
-	jobs := make(chan int)
-	var wg sync.WaitGroup
-	for worker := 0; worker < min(8, len(list)); worker++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for index := range jobs {
-				datas[index].ContainerID = list[index].ID
-				if ctx.Err() == nil && list[index].State == "running" {
-					datas[index] = loadCpuAndMem(ctx, client, list[index].ID)
-				}
-				if len(list[index].Names) > 0 {
-					datas[index].ContainerName = strings.TrimPrefix(list[index].Names[0], "/")
-				}
-			}
-		}()
-	}
-	for index := range list {
-		jobs <- index
-	}
-	close(jobs)
-	wg.Wait()
-	return datas, nil
+	return collectContainerListStats(ctx, client, list), nil
 }
 
 func (u *ContainerService) Inspect(req dto.InspectReq) (string, error) {
@@ -588,6 +586,9 @@ func (u *ContainerService) ContainerCreate(req dto.ContainerOperate, inThread bo
 
 	taskItem.AddSubTask(i18n.GetWithName("ContainerCreate", req.Name), func(t *task.Task) error {
 		config, hostConf, networkConf, err := loadConfigInfo(true, req, nil)
+		if err == nil {
+			err = applyContainerGPU(hostConf, req.GPU, client.DaemonHost())
+		}
 		taskItem.LogWithStatus(i18n.GetMsgByKey("ContainerLoadInfo"), err)
 		if err != nil {
 			return err
@@ -672,6 +673,8 @@ func (u *ContainerService) ContainerInfo(req dto.OperationWithName) (*dto.Contai
 	data.Tty = oldContainer.Config.Tty
 	data.Entrypoint = oldContainer.Config.Entrypoint
 	data.Env = oldContainer.Config.Env
+	gpu, _, gpuErr := readContainerGPU(oldContainer.HostConfig.DeviceRequests)
+	data.GPU, data.GPUReadOnly = gpu, gpuErr != nil
 	data.CPUShares = oldContainer.HostConfig.CPUShares
 	for key, val := range oldContainer.Config.Labels {
 		data.Labels = append(data.Labels, fmt.Sprintf("%s=%s", key, val))
@@ -1410,7 +1413,10 @@ func (u *ContainerService) GetContainerFileSize(req dto.ContainerFileReq) (int64
 	return size, nil
 }
 
-func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.ReadCloser, string, string, error) {
+func (u *ContainerService) DownloadContainerFile(ctx context.Context, req dto.ContainerFileReq) (io.ReadCloser, string, string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if len(req.Path) == 0 {
 		req.Path = "/"
 	}
@@ -1419,7 +1425,6 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		return nil, "", "", err
 	}
 
-	ctx := context.Background()
 	stat, err := cli.ContainerStatPath(ctx, req.ContainerID, req.Path)
 	if err != nil {
 		_ = cli.Close()
@@ -1442,7 +1447,7 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		if parentPath == "." || parentPath == "" {
 			parentPath = "/"
 		}
-		tarStream, err := runContainerCommandStream(cli, req.ContainerID, []string{
+		tarStream, err := runContainerCommandStream(ctx, cli, req.ContainerID, []string{
 			"tar", "-czf", "-", "-C", parentPath, "--", targetName,
 		})
 		if err != nil {
@@ -1458,7 +1463,7 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		}, fileName, "application/gzip", nil
 	}
 
-	fileStream, err := runContainerCommandStream(cli, req.ContainerID, []string{"cat", "--", req.Path})
+	fileStream, err := runContainerCommandStream(ctx, cli, req.ContainerID, []string{"cat", "--", req.Path})
 	if err != nil {
 		_ = cli.Close()
 		return nil, "", "", err
@@ -1490,20 +1495,23 @@ func runContainerCommand(cli *client.Client, containerID string, command []strin
 
 type closeHookReader struct {
 	io.ReadCloser
-	onClose func() error
+	onClose   func() error
+	closeOnce sync.Once
+	closeErr  error
 }
 
 func (r *closeHookReader) Close() error {
-	var closeErr error
-	if r.ReadCloser != nil {
-		closeErr = r.ReadCloser.Close()
-	}
-	if r.onClose != nil {
-		if err := r.onClose(); err != nil && closeErr == nil {
-			closeErr = err
+	r.closeOnce.Do(func() {
+		if r.ReadCloser != nil {
+			r.closeErr = r.ReadCloser.Close()
 		}
-	}
-	return closeErr
+		if r.onClose != nil {
+			if err := r.onClose(); err != nil && r.closeErr == nil {
+				r.closeErr = err
+			}
+		}
+	})
+	return r.closeErr
 }
 
 func runContainerCommandRaw(cli *client.Client, containerID string, command []string) ([]byte, error) {
@@ -1549,8 +1557,10 @@ func runContainerCommandRaw(cli *client.Client, containerID string, command []st
 	return stdout.Bytes(), nil
 }
 
-func runContainerCommandStream(cli *client.Client, containerID string, command []string) (io.ReadCloser, error) {
-	ctx := context.Background()
+func runContainerCommandStream(ctx context.Context, cli *client.Client, containerID string, command []string) (io.ReadCloser, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	resp, err := cli.ContainerExecCreate(ctx, containerID, container.ExecOptions{
 		Cmd:          command,
 		AttachStdout: true,
@@ -1564,16 +1574,34 @@ func runContainerCommandStream(cli *client.Client, containerID string, command [
 		return nil, err
 	}
 
+	streamCtx, streamCancel := context.WithCancel(ctx)
 	pipeReader, pipeWriter := io.Pipe()
+	var closeOnce sync.Once
+	closeHijack := func() {
+		closeOnce.Do(func() {
+			hijack.Close()
+		})
+	}
+	// Close the attached stream on cancel so a silent StdCopy read does not block exit.
+	stopCancel := context.AfterFunc(streamCtx, func() {
+		closeHijack()
+		_ = pipeWriter.CloseWithError(streamCtx.Err())
+	})
 	go func() {
-		defer hijack.Close()
+		defer closeHijack()
+		defer streamCancel()
+		defer stopCancel()
 		var stderr bytes.Buffer
 		_, copyErr := stdcopy.StdCopy(pipeWriter, &stderr, hijack.Reader)
 		if copyErr != nil {
+			if streamCtx.Err() != nil {
+				_ = pipeWriter.CloseWithError(streamCtx.Err())
+				return
+			}
 			_ = pipeWriter.CloseWithError(copyErr)
 			return
 		}
-		info, inspectErr := cli.ContainerExecInspect(ctx, resp.ID)
+		info, inspectErr := cli.ContainerExecInspect(streamCtx, resp.ID)
 		if inspectErr != nil {
 			_ = pipeWriter.CloseWithError(inspectErr)
 			return
@@ -1588,7 +1616,14 @@ func runContainerCommandStream(cli *client.Client, containerID string, command [
 		}
 		_ = pipeWriter.Close()
 	}()
-	return pipeReader, nil
+	return &closeHookReader{
+		ReadCloser: pipeReader,
+		onClose: func() error {
+			streamCancel()
+			closeHijack()
+			return nil
+		},
+	}, nil
 }
 
 func toContainerFileInfo(filePath string, stat container.PathStat, isDir bool) dto.ContainerFileInfo {
@@ -1789,38 +1824,85 @@ func selectImageRepo(imageName string, repos []model.ImageRepo) *model.ImageRepo
 	return selected
 }
 
-func loadCpuAndMem(ctx context.Context, client *client.Client, containerItem string) dto.ContainerListStats {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	data := dto.ContainerListStats{
-		ContainerID: containerItem,
-	}
-	res, err := client.ContainerStats(ctx, containerItem, false)
-	if err != nil {
-		return data
-	}
-
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return data
-	}
-	var stats *container.StatsResponse
-	if err := json.Unmarshal(body, &stats); err != nil {
-		return data
+func collectContainerListStats(ctx context.Context, cli *client.Client, list []container.Summary) []dto.ContainerListStats {
+	data := make([]dto.ContainerListStats, len(list))
+	running := make([]int, 0, len(list))
+	for i, item := range list {
+		data[i].ContainerID = item.ID
+		if len(item.Names) > 0 {
+			data[i].ContainerName = strings.TrimPrefix(item.Names[0], "/")
+		}
+		if item.State == "running" {
+			running = append(running, i)
+		}
 	}
 
-	data.CPUTotalUsage = stats.CPUStats.CPUUsage.TotalUsage - stats.PreCPUStats.CPUUsage.TotalUsage
-	data.SystemUsage = stats.CPUStats.SystemUsage - stats.PreCPUStats.SystemUsage
-	data.CPUPercent = calculateCPUPercentUnix(stats)
-	data.PercpuUsage = len(stats.CPUStats.CPUUsage.PercpuUsage)
+	previous := make([]*container.CPUStats, len(list))
+	sample := func(indices []int) {
+		jobs := make(chan int)
+		var wg sync.WaitGroup
+		for range min(8, len(indices)) {
+			wg.Go(func() {
+				for i := range jobs {
+					stats := readContainerStats(ctx, cli, list[i].ID)
+					if stats == nil {
+						continue
+					}
+					row := &data[i]
+					row.MemoryCache = stats.MemoryStats.Stats["cache"]
+					row.MemoryUsage = calculateMemUsageUnixNoCache(stats.MemoryStats)
+					row.MemoryLimit = stats.MemoryStats.Limit
+					row.MemoryPercent = calculateMemPercentUnix(stats.MemoryStats)
+					row.PercpuUsage = len(stats.CPUStats.CPUUsage.PercpuUsage)
+					if previous[i] == nil {
+						cpu := stats.CPUStats
+						previous[i] = &cpu
+						continue
+					}
+					stats.PreCPUStats = *previous[i]
+					if stats.CPUStats.SystemUsage > stats.PreCPUStats.SystemUsage && stats.CPUStats.CPUUsage.TotalUsage >= stats.PreCPUStats.CPUUsage.TotalUsage {
+						row.CPUTotalUsage = stats.CPUStats.CPUUsage.TotalUsage - stats.PreCPUStats.CPUUsage.TotalUsage
+						row.SystemUsage = stats.CPUStats.SystemUsage - stats.PreCPUStats.SystemUsage
+						row.CPUPercent = calculateCPUPercentUnix(stats)
+					}
+				}
+			})
+		}
+		for _, i := range indices {
+			if ctx.Err() != nil {
+				break
+			}
+			jobs <- i
+		}
+		close(jobs)
+		wg.Wait()
+	}
 
-	data.MemoryCache = stats.MemoryStats.Stats["cache"]
-	data.MemoryUsage = calculateMemUsageUnixNoCache(stats.MemoryStats)
-	data.MemoryLimit = stats.MemoryStats.Limit
-
-	data.MemoryPercent = calculateMemPercentUnix(stats.MemoryStats)
+	sample(running)
+	running = slices.DeleteFunc(running, func(i int) bool { return previous[i] == nil })
+	if len(running) > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(500 * time.Millisecond):
+			sample(running)
+		}
+	}
 	return data
+}
+
+func readContainerStats(ctx context.Context, cli *client.Client, id string) *container.StatsResponse {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	res, err := cli.ContainerStatsOneShot(ctx, id)
+	if err != nil {
+		return nil
+	}
+	defer res.Body.Close()
+	var stats container.StatsResponse
+	if err := json.NewDecoder(res.Body).Decode(&stats); err != nil {
+		return nil
+	}
+	return &stats
 }
 
 func checkPortStats(ports []dto.PortHelper, checkInUse bool) (nat.PortMap, error) {
@@ -2079,71 +2161,30 @@ func loadContainerPortForInfo(itemPorts []container.Port) []dto.PortHelper {
 }
 
 func searchWithFilter(req dto.PageContainer, containers []container.Summary) []dto.ContainerInfo {
-	var (
-		records []dto.ContainerInfo
-		list    []container.Summary
-	)
+	byID := loadDescriptionsByID("container")
 
-	if req.ExcludeAppStore {
-		for _, item := range containers {
-			if created, ok := item.Labels[composeCreatedBy]; ok && created == "Apps" {
-				continue
-			}
-			list = append(list, item)
+	records := make([]dto.ContainerInfo, 0, len(containers))
+	for _, item := range containers {
+		if req.ExcludeAppStore && item.Labels[composeCreatedBy] == "Apps" {
+			continue
 		}
-	} else {
-		list = containers
-	}
-
-	if len(req.Name) != 0 {
-		length, count := len(list), 0
-		for count < length {
-			if !strings.Contains(list[count].Names[0][1:], req.Name) && !strings.Contains(list[count].Image, req.Name) {
-				list = append(list[:count], list[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
+		if req.State != "all" && item.State != req.State {
+			continue
 		}
-	}
-	if req.State != "all" {
-		length, count := len(list), 0
-		for count < length {
-			if list[count].State != req.State {
-				list = append(list[:count], list[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
+		if req.Name != "" && !strings.Contains(item.Names[0][1:], req.Name) &&
+			!strings.Contains(item.Image, req.Name) && !strings.Contains(byID[item.ID].Description, req.Name) {
+			continue
 		}
-	}
-	switch req.OrderBy {
-	case "name":
-		sort.Slice(list, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return list[i].Names[0][1:] < list[j].Names[0][1:]
-			}
-			return list[i].Names[0][1:] > list[j].Names[0][1:]
-		})
-	default:
-		sort.Slice(list, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return list[i].Created < list[j].Created
-			}
-			return list[i].Created > list[j].Created
-		})
-	}
-	for _, item := range list {
-		IsFromCompose := false
-		if _, ok := item.Labels[composeProjectLabel]; ok {
-			IsFromCompose = true
-		}
-		IsFromApp := false
-		if created, ok := item.Labels[composeCreatedBy]; ok && created == "Apps" {
-			IsFromApp = true
+		composeName, isFromCompose := item.Labels[composeProjectLabel]
+		isFromApp := item.Labels[composeCreatedBy] == "Apps"
+		if isFromApp {
+			composeName = ""
 		}
 		exposePorts := transPortToStr(item.Ports)
+		desc := byID[item.ID]
 		info := dto.ContainerInfo{
+			Description:   desc.Description,
+			IsPinned:      desc.IsPinned,
 			ContainerID:   item.ID,
 			CreateTime:    time.Unix(item.Created, 0).Format(constant.DateTimeLayout),
 			Name:          item.Names[0][1:],
@@ -2152,8 +2193,9 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 			ImageName:     item.Image,
 			State:         item.State,
 			RunTime:       item.Status,
-			IsFromApp:     IsFromApp,
-			IsFromCompose: IsFromCompose,
+			IsFromApp:     isFromApp,
+			IsFromCompose: isFromCompose,
+			ComposeName:   composeName,
 		}
 		if item.NetworkSettings != nil && len(item.NetworkSettings.Networks) > 0 {
 			networks := make([]string, 0, len(item.NetworkSettings.Networks))
@@ -2165,17 +2207,31 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 		}
 		records = append(records, info)
 	}
-	descriptions, _ := settingRepo.GetDescriptionList(repo.WithByType("container"))
-	for i := 0; i < len(records); i++ {
-		for _, desc := range descriptions {
-			if desc.ID == records[i].ContainerID {
-				records[i].Description = desc.Description
-				records[i].IsPinned = desc.IsPinned
-			}
-		}
-	}
-	sort.Slice(records, func(i, j int) bool {
-		return records[i].IsPinned && !records[j].IsPinned
-	})
 	return records
+}
+
+func sortContainerRecords(records []dto.ContainerInfo, req dto.PageContainer) {
+	slices.SortFunc(records, func(a, b dto.ContainerInfo) int {
+		if a.IsPinned != b.IsPinned {
+			if a.IsPinned {
+				return -1
+			}
+			return 1
+		}
+		var order int
+		switch req.OrderBy {
+		case "name":
+			order = strings.Compare(a.Name, b.Name)
+		case "imageName":
+			order = strings.Compare(cmp.Or(a.SourceImage, a.ImageName), cmp.Or(b.SourceImage, b.ImageName))
+		case "state":
+			order = strings.Compare(a.State, b.State)
+		default:
+			order = strings.Compare(a.CreateTime, b.CreateTime)
+		}
+		if req.Order != constant.OrderAsc {
+			order = -order
+		}
+		return cmp.Or(order, strings.Compare(a.Name, b.Name), strings.Compare(a.ContainerID, b.ContainerID))
+	})
 }

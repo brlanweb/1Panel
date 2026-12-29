@@ -107,6 +107,7 @@ ErrBackupCheck: 'Bağlantı testi başarısız: {{ .err }}'
 ErrBackupLocalDelete: 'Yerel yedek silme yok'
 ErrBackupLocalCreate: 'Yerel yedek oluşturma yok'
 ErrAlertConfigInUse: 'Uyarı yapılandırması kullanımda ve silinemez'
+ErrClusterBackupPlanAlertUnavailable: "Ana düğümdeki uyarı kanallarına erişilemedi. Agent sürümünü ve durumunu kontrol edin."
 ErrAlertConfigPhoneExist: 'Telefon numarasi zaten mevcut'
 
 # uygulama
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'Varsayılan konteyner ağ oluşturma başarısız {{ .d
 ErrFileParse: 'Uygulama docker-compose dosya ayrıştırma başarısız'
 ErrInstallDirNotFound: 'Kurulum dizini mevcut değil. Kaldırmanız gerekiyorsa, lütfen Zorla Kaldır seçeneğini seçin'
 AppStoreIsUpToDate: 'Uygulama mağazası zaten en son sürüm'
+ErrOfflineAppStore: "Önce bu çevrimdışı düğümde özel bir uygulama deposunu etkinleştirin"
 LocalAppVersionNull: '{{ .name }} uygulaması sürüme senkronize edilmedi Uygulama listesine eklenemez'
 LocalAppVersionErr: '{{ .name }} senkronizasyon sürümü {{ .version }} başarısız {{ .err }}'
 ErrFileNotFound: '{{ .name }} dosyası mevcut değil'
@@ -134,6 +136,7 @@ ErrContainerMsg: '{{ .name }} konteyneri anormal. Lütfen ayrıntılar için kon
 ErrAppBackup: '{{ .name }} uygulama yedeklemesi başarısız {{ .err }}'
 ErrVersionTooLow: 'Mevcut 1Panel sürümü Uygulama Mağazasını güncellemek için çok düşük. Lütfen işlemden önce sürümü yükseltin.'
 ErrAppNameExist: 'Uygulama adı zaten mevcut'
+ErrClusterInstallNameInUse: "Bu ad seçilen sunucuda zaten kullanılıyor. Küme üyesi için farklı bir ad seçin."
 ErrAppInstallNameExist: '{{ .name }} uygulama kurulum adı zaten mevcut'
 AppStoreIsSyncing: 'Uygulama Mağazası senkronize ediliyor, lütfen daha sonra tekrar deneyin'
 ErrGetCompose: 'docker-compose.yml dosyası alınamadı {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'Image çekme zaman aşımı, lütfen image hızlandırmayı a
 ErrAppIsDown: '{{ .name }} uygulama durumu anormal, lütfen kontrol edin'
 ErrCustomApps: 'Yüklü bir uygulama var, lütfen önce kaldırın'
 ErrCustomRuntimes: 'Yüklü bir çalışma ortamı var, lütfen önce silin'
+ErrAppStoreSwitchBlocked: "Depoyu değiştirmeden önce bu düğümde kurulu olan öğeleri kaldırın (çalışma ortamı: {{.runtimes}}, yerel olmayan uygulama: {{.apps}})."
 ErrAppVersionDeprecated: '{{ .name }} uygulaması mevcut 1Panel sürümü ile uyumlu değil, atlandı'
+ErrDockerDebugLocal: "Yalnızca varsayılan yerel Docker soketi desteklenir."
+ErrDockerLiveRestoreSwarm: "Live Restore için Swarm devre dışı olmalıdır. Durumu doğrulayın."
+ErrDockerDebugLevel: "Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın."
+ErrDockerDebugRestored: "Değişiklik başarısız oldu. Önceki yapılandırma ve hata ayıklama durumu geri yüklendi. {{ .detail }}"
+ErrDockerDebugRecovery: "Kurtarma doğrulanamadı. daemon.json dosyasını ve Docker durumunu kontrol edin. {{ .detail }}"
 ErrDockerFailed: 'Docker durumu anormal, lütfen servis durumunu kontrol edin'
 ErrDockerComposeCmdNotFound: 'Docker Compose komutu mevcut değil, lütfen önce bu komutu host makinesine yükleyin'
 UseExistImage: 'Görüntü zaten mevcut, mevcut görüntü kullanılıyor'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'Dizin mevcut değil'
 ErrMovePathFailed: 'Hedef yol orijinal yolu içeremez'
 ErrFileSameTarget: "Kaynak ve hedef aynı dosya veya klasördür."
 ErrLinkPathNotFound: 'Hedef yol mevcut değil'
+ErrFileBackupNotRegular: "Yalnızca normal dosyalar yedeklenebilir."
+ErrFileBackupSourceChanged: "Kaynak dosya yedekleme sırasında değişti. Tekrar deneyin."
 ErrFileIsExist: 'Dosya veya klasör zaten mevcut'
 ErrFileUpload: '{{ .name }} dosya yükleme başarısız {{ .detail }}'
 ErrFileDownloadDir: 'Klasör indirme desteklenmiyor'
 ErrFileSharePath: 'Geçersiz dosya yolu veya hedef bir dosya değil'
+ErrFileShareTargetConfirmation: "Bağlantıyı oluşturmadan önce paylaşılacak hedef dosyayı onaylayın"
+ErrFileShareUnavailable: "Paylaşılan dosya kullanılamıyor"
 ErrFileShareInvalid: 'Geçersiz veya süresi dolmuş paylaşım bağlantısı'
 ErrFileShareExpired: 'Paylaşım bağlantısının süresi doldu'
 ErrFileSharePassword: 'Yanlış paylaşım parolası'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'Parola en az 4 karakter olmalıdır'
 ErrFileShareRateLimit: 'Çok fazla istek gönderildi, lütfen daha sonra tekrar deneyin'
 ErrCmdNotFound: '{{ .name }} komutu mevcut değil, lütfen önce bu komutu host a yükleyin'
 ErrSourcePathNotFound: 'Kaynak dizin mevcut değil'
+ErrFavoriteDeleteProtected: "Bu silme işlemi korunan bir favoriyi etkiliyor. Önce ilgili öğeyi favorilerden çıkarın."
 ErrFavoriteExist: 'Bu yol zaten favorilere eklendi'
 ErrInvalidChar: 'Yasak karakterlere izin verilmiyor'
 ErrPathNotDelete: 'Seçilen dizin silinemez'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'Günlük dosyası 500MB''ı aşıyor ve açılamıyor'
 FileDropFailed: '{{ .name }} dosyası temizlenemedi: {{ .err }}'
 FileDropSuccess: '{{ .name }} dosyası başarıyla temizlendi, {{ .count }} dosya silindi, {{ .size }} disk alanı boşaltıldı'
 FileDropSum: 'Dosya temizleme tamamlandı, toplam {{ .count }} dosya silindi, toplam {{ .size }} disk alanı boşaltıldı'
+ErrArchivePasswordRequired: 'Bu arşiv şifrelenmiş. Arşiv parolasını girin.'
 ErrBadDecrypt: 'Sıkıştırılmış paket şifre çözme parolası hatalı, açma başarısız, lütfen kontrol edip tekrar deneyin'
 
 # web sitesi
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'Eklentiyi kaldır'
 TaskRestart: 'Yeniden Başlat'
 TaskProtect: 'Koru'
 TaskBackup: 'Yedekle'
+ClusterBackupPlanAlertType: "Küme yedeklemesi"
+ClusterBackupPlanWarningTitle: "{{ .name }} uyarılarla tamamlandı"
+ClusterBackupPlanWarningAlert: "Küme yedekleme planı {{ .name }}, {{ .node }} ({{ .ip }}) üzerinde uyarılarla tamamlandı. Plan raporuna bakın."
 TaskRecover: 'Kurtar'
 TaskRollback: 'Geri Al'
 TaskPull: 'Çek'
@@ -515,6 +533,7 @@ TaskImport: 'İçe Aktar'
 TaskExport: 'Dışa Aktar'
 Website: 'Web Sitesi'
 App: 'Uygulama'
+TaskClusterMemberOperation: "Küme üyesi [{{ .name }}]: {{ .operation }}"
 Runtime: 'Çalışma ortamı'
 Database: 'Veritabanı'
 ConfigFTP: 'FTP kullanıcısı {{ .name }} oluştur'
@@ -678,6 +697,7 @@ SSLAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} SSL sertifikası {{ .day }
 DiskUsedAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .name }} diski kullanımı {{ .used }}''a ulaştı. Detaylar için paneline giriş yapın.'
 ResourceAlert: 'Paneliniz {{ .node }}{{ .ip }}, son {{ .time }} dakika içindeki ortalama {{ .name }} kullanım oranı {{ .used }}''dır. Detaylar için paneline giriş yapın.'
 PanelVersionAlert: 'Paneliniz {{ .node }}{{ .ip }}, en son panel sürümü yükseltme için mevcut. Detaylar için paneline giriş yapın.'
+AppUpdateAlert: "{{ .node }}{{ .ip }} düğümünde {{ .num }} uygulama için güncelleme var. Ayrıntılar için Uygulama Mağazası → Güncellemeler bölümüne gidin."
 PanelPwdExpirationAlert: 'Paneliniz {{ .node }}{{ .ip }}, panel şifresi {{ .day }} gün içinde süresi dolacak. Detaylar için paneline giriş yapın.'
 CommonAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .msg }}. Detaylar için paneline giriş yapın.'
 NodeExceptionAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} düğüm anormal durumda. Detaylar için paneline giriş yapın.'
@@ -694,6 +714,9 @@ DeviceNotFound: 'Cihaz {{ .name }} bulunamadı'
 DeviceIsMounted: 'Cihaz {{ .name }} bağlandı, önce çıkarın'
 PartitionDiskErr: 'Bölümleme başarısız, {{ .err }}'
 FormatDiskErr: 'Disk biçimlendirme başarısız, {{ .err }}'
+DiskFilesystemUnknown: "Dosya sistemi tanımlanamadı ve bağlama başarısız oldu. Bölümün biçimlendirildiğini ve sistemin bu biçimi desteklediğini doğrulayın."
+DiskFilesystemMountFailed: "{{ .name }} bölümü bağlanamadı. Dosya sistemi bütünlüğünü ve sürücü desteğini kontrol edin."
+DiskAutoMountConfigFailed: "Disk bağlandı ancak açılışta otomatik bağlama ayarları kaydedilemedi. /etc/fstab dosyasını kontrol edin."
 MountDiskErr: 'Disk bağlama başarısız, {{ .err }}'
 XfsNotFound: 'XFS dosya sistemi algılanmadı, lütfen önce xfsprogs''i yükleyin'
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: 'Veritabanı bağlantı noktası yönlendirm
 FirewallInspectDockerGuardStep: 'Docker güvenlik duvarı arka ucunu ve ilkelerini denetle'
 FirewallInitializeDockerGuardStep: '{{ .name }} bağlantı noktası koruma zincirlerini başlat ve bağla'
 FirewallPersistDockerGuardStep: 'Docker bağlantı noktası koruma durumunu kaydet'
+FileTaskBackup: "Dosyayı yedekle"
+FileTaskBackupDestination: "Yedek yolu: {{ .path }}"
+FileTaskBackupWaiting: "Dosya yedekleme bekleniyor"
 FileTaskCopy: 'Dosyaları {{ .dst }} konumuna kopyala'
 FileTaskMove: 'Dosyaları {{ .dst }} konumuna taşı'
 FileTaskCompress: 'Dosyaları {{ .dst }} konumuna sıkıştır'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "Ağ yapılandırması denetlenemediği için IPv6 yönlen
 ErrSSHPublicKey: "Geçerli bir SSH açık anahtarı girin"
 ErrSSHPrivateKey: "SSH özel anahtarı geçersiz veya parola yanlış; şifreli anahtarlar mevcut parolayı gerektirir"
 ErrSSHKeyMismatch: "SSH açık ve özel anahtarları eşleşmiyor"
-ErrSSHPasswordAuth: "SSH parola doğrulaması başarısız oldu. Kullanıcı adını ve parolayı kontrol edin ve hedef sunucunun parolayla oturum açmaya izin verdiğinden emin olun."
+ErrSSHAuth: "SSH kimlik doğrulaması başarısız oldu. Kullanıcı adını ve parolayı veya SSH anahtarını kontrol edin ve hedef sunucunun seçilen kimlik doğrulama yöntemine izin verdiğinden emin olun."
 
 # sanal makine
 ErrVMNotFound: "Sanal makine mevcut değil"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "{{ .name }} konteyneri denetlenemedi: {{ .error }}; 
 ContainerImageCheckSkipped: "{{ .name }} atlanıyor: etiketli bir Docker Hub imajı değil, yerel bir imaj veya digest değeri sabitlenmiş"
 ContainerImageCheckAvailable: "{{ .name }} konteyneri için güncelleme mevcut: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "{{ .name }} konteyneri için güncelleme bulunamadı"
+ContainerImageCheckUsingMirror: "{{ .mirror }} kayıt deposu yansısı kullanılıyor."
+ContainerImageCheckMirrorDiffers: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajdan farklı. Kaynak sürüm doğrulanmadı."
+ContainerImageCheckMirrorMatches: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajla eşleşiyor. Kaynak sürüm doğrulanmadı."
+ContainerImageCheckCurrentTagOnly: "{{ .name }} konteyneri için yalnızca {{ .image }} imajının geçerli etiketi kontrol edildi. Diğer sürümler kontrol edilmedi."
 ContainerImageCheckChanged: "{{ .name }} konteyneri silindi veya imajı değişti; sonuç kaydedilmedi"
 ContainerImageCheckSummary: "Denetim tamamlandı: denetlenen {{ .checked }}, güncellenebilir {{ .updates }}, başarısız {{ .failed }}, atlanan {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} konteyner denetlenemedi; görev günlüğünü inceleyin"
 
-ErrImageCheckProxyRequired: "Geçerli çalışma ortamında imaj güncellemelerini kontrol etmek için önce bir proxy sunucusu yapılandırın."
+ContainerImageCheckStopped: "Denetim durduruldu. {{ .reason }} Denetlenmeyen konteyner sayısı: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "Panelin proxy yapılandırması geçersiz."
+ErrImageCheckRateLimited: "Docker Hub istek sınırına ulaşıldı (HTTP 429). Daha sonra yeniden deneyin."
+ErrImageCheckSourcesUnavailable: "Docker Hub ve yapılandırılmış kayıt deposu yansılarının tümü kullanılamıyor."
+ErrImageCheckRegistryUnavailable: "Docker Hub geçici olarak kullanılamıyor. Daha sonra tekrar deneyin."
+ErrImageCheckRegistryUnreachable: "Bu düğüm Docker Hub'a bağlanamıyor. Ağı kontrol edin veya bir Docker kayıt defteri yansısı ya da panel proxy'si yapılandırıp yeniden deneyin."
 
 ErrPHPExtensionsConflict: "Bu ada sahip ancak içeriği farklı bir PHP uzantı şablonu zaten mevcut; üzerine yazılmadı"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "{{ .name }} veritabanı konteynerinin durumu
 ErrClusterInstallDatabaseNotReady: "Veritabanı hazır olma denetimini geçemedi."
 ErrClusterInstallContainerStartup: "{{ .name }} veritabanı konteyneri başlatıldıktan sonra hazır duruma gelmedi. Konteyner günlüklerini kontrol edin."
 ErrClusterAppOnly: "Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin."
+ErrPanelMCPAppOnly: "1Panel MCP'yi MCP yönetim bölümünden yükleyin veya yükseltin."
 ErrClusterUpgradeRequest: "Geçersiz küme yükseltme isteği."
 ErrClusterUpgradeMember: "Küme üyesi yükseltilebilmesi için çalışıyor olmalıdır."
 ErrClusterUpgradeMultipleContainers: "Birden fazla kapsayıcısı olan küme üyelerinin yükseltilmesi desteklenmiyor."
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "Yükseltme yapılandırması çalışan kapsayıcıyla
 ErrClusterUpgradePersistence: "Birincil Redis örneğinde veri kalıcılığı hazır değil. Yeniden denemeden önce kalıcılık ayarlarını ve disk durumunu kontrol edin."
 ErrClusterUpgradeRecoveryRequired: "Başarısız yükseltme sırasında küme üyesinin verileri değişmiş olabilir. Hizmeti sürdürmeden önce doğrulanmış yedeği yeni bir küme olarak geri yükleyin."
 ErrClusterUpgradeTarget: "Küme üyesinin sürümü değişti veya hedef sürüm artık yükseltmeye uygun değil. Yükseltme planını yenileyin."
+TaskClusterImageInUse: "İmaj kullanımda. Silme işlemi atlandı."
 ErrClusterUpgradeImageCleanup: "Yükseltme tamamlandı, ancak eski {{ .name }} imajı silinemedi."
 ErrClusterUpgradeImageProbe: "Hedef {{ .image }} imajındaki {{ .engine }} sürümü doğrulanamadı. İmajı ve uygulama şablonunu kontrol edin."
 ErrClusterUpgradeImageVersion: "Hedef {{ .image }} imajı {{ .engine }} {{ .actual }} içeriyor, ancak yükseltme için {{ .expected }} gerekiyor. Uygulama şablonunu kontrol edin."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose, uygulamayı yalnızca doğrulanmış yerel imajı kullanarak başlatamıyor. Docker Compose'u güncelleyin veya sabit bir imaj etiketi kullanın."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose yalnızca doğrulanmış yerel imajla küme üyesini başlatamıyor. Docker Compose’u güncelleyin veya sabit bir imaj etiketi kullanın."
 ErrClusterArchivePassphraseRequired: "Yedek parolasını girin."
 ErrClusterArchiveFormat: "Bu küme yedek dosyası biçimi desteklenmiyor."
 ErrClusterArchiveTruncated: "Küme yedek dosyası eksik."
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "Yedek verileri küme yedeğinin meta verileriyle eşl
 ErrClusterArchiveChecksum: "Küme yedeğindeki verilerin sağlama toplamı eşleşmiyor."
 ErrClusterArchiveImportHeader: "Küme yedeğini içe aktarma isteğinin başlığı geçersiz."
 ErrClusterBackupID: "Küme yedeği kimliği geçersiz."
-ErrClusterBackupEngineMismatch: "Yedekteki veritabanı motoru seçilen uygulamayla eşleşmiyor."
+ErrClusterBackupEngineMismatch: "Yedekteki veritabanı motoru seçilen veritabanı türüyle eşleşmiyor."
 ErrClusterBackupSelectFile: "Bir küme yedek dosyası (.tar.gz) seçin."
 ErrClusterBackupFileInaccessible: "Küme yedek dosyasına erişilemiyor."
 ErrClusterBackupRegularFile: "Küme yedeği normal bir dosya olmalıdır."
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL çoğaltma kimlik bi
 ErrClusterBackupRedisNotPrimary: "Redis örneği birincil değil."
 ErrClusterBackupRedisVersion: "Redis sürümü belirlenemedi."
 ErrClusterBackupUnsupportedEngine: "Bu veritabanı motoru küme yedeklemesini desteklemiyor."
+ErrClusterBackupStorageAccount: "Paylaşılan yedekleme hesabı kullanılamıyor veya küme yedeklerini desteklemiyor."
+ErrClusterBackupStorageLocation: "Küme yedeğinin konumu geçersiz veya değişmiş."
+ErrClusterBackupStorageUpload: "Küme yedeği karşıya yüklenemedi."
+ErrClusterBackupStorageDownload: "Küme yedeği depolama alanından indirilemedi."
+ErrClusterBackupStorageDelete: "Küme yedeği depolama alanından silinemedi."
 ErrClusterCommandFailed: "{{ .name }} çalıştırılamadı"
 ErrClusterPasswordRequestInvalid: "Küme parolasını değiştirme isteği geçersiz."
 ErrClusterPasswordMemberUnavailable: "Veritabanı üyesi değişti veya kapsayıcısı çalışmıyor."
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "Redis'i geri yüklemek için uygulama
 ErrClusterRestoreRedisCatalogRDB: "Redis anlık görüntüsünü geri yüklemek için uygulama kataloğu şablonundaki RDB yapılandırması gerekir."
 ErrClusterRestoreMySQLCredentials: "Geri yüklenen MySQL yönetici kimlik bilgileri doğrulanamadı. Yedek oluşturulduğunda geçerli olan kimlik bilgilerini kullanın."
 ErrClusterRestoreCredentialsInvalid: "Geri yükleme kimlik bilgileri ayarları geçersiz."
-ErrClusterRestoreCredentialsPending: "Yedek verileri geri yüklendi. Kimlik bilgileri güncellemesi bekliyor."
-ErrClusterRestoreCredentialsNotPending: "Bu geri yükleme için bekleyen bir kimlik bilgisi güncellemesi yok."
+ErrClusterRestoreIncomplete: "Küme geri yükleme işlemi tamamlanmadı. Geri yükleme görevinin günlüklerini kontrol edin."
 ErrClusterRestoreReplicationCredentials: "Replikasyon kimlik bilgileri uygulanamadı veya doğrulanamadı."
 ErrClusterRestoreEngineVersion: "Veritabanı motorunun {{ .current }} sürümü, yedekteki {{ .expected }} sürümüyle eşleşmiyor."
 ErrClusterRestoreDatabaseNotReady: "Geri yüklenen veritabanı hazır hâle gelmedi"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "Temizlenen: {{ .cleared }}, temizlenecek önbelleği olmayan
 ProxyCacheReloadFailed: "Önbellek temizlendi ancak OpenResty yeniden yüklenemedi"
 
 PartedNotFound: 'parted veya partprobe bulunamadı; önce parted paketini yükleyin'
+
+ErrDiagnosticTarget: "Geçersiz hedef"
+ErrDiagnosticBusy: "Tanılama meşgul. Daha sonra tekrar deneyin."
+ErrDiagnosticNXDomain: "Alan adı mevcut değil"
+ErrDiagnosticNoRecord: "İstenen türde kayıt yok"
+ErrDiagnosticFailed: "Kontrol başarısız: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Sunucu dili işlemi başarısız oldu.'
+ErrLocaleReview: 'Geri yükleme doğrulanamadı. Sistem dil ayarlarını kontrol edin.'
+ErrLocaleTransaction: 'Kurulum planı doğrulanamadı veya başka paketleri etkiliyor. Bağımlılıkları kontrol edin.'
+ErrLocaleBusy: 'Başka bir dil işlemi sürüyor.'
+ErrLocaleConflict: 'Dil ayarları değişmiş veya çakışıyor. Kontrol edip ayarları yeniden açın.'
+ErrLocaleInvalid: 'Yerel ayar geçersiz veya bu işlem için kullanılamıyor.'

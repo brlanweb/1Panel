@@ -9,12 +9,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
+                <TableSearch
+                    v-model:searchName="req.name"
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    @search="search"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="dotnet-runtime-refresh" @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [req.name]"
                     :pagination-config="paginationConfig"
                     :data="items"
                     @search="search()"
@@ -55,7 +61,7 @@
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status">
                         <template #default="{ row }">
-                            <RuntimeStatus :row="row" />
+                            <RuntimeStatus :row="row" @open-log="openLog(row)" />
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('commons.button.log')" prop="path" min-width="90px">
@@ -126,7 +132,7 @@ import PortJump from '@/views/website/runtime/components/port-jump.vue';
 import TaskLog from '@/components/log/task/index.vue';
 import Terminal from '@/views/website/runtime/components/terminal.vue';
 import DockerStatus from '@/views/container/docker-status/index.vue';
-import { disabledButton } from '@/utils/runtime';
+import { disabledButton, findExecutingRuntimeTask, isRuntimeCreating } from '@/utils/runtime';
 import { operateRuntime, updateRuntimeRemark } from '../common/utils';
 import { routerToFileWithPath } from '@/utils/router';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -150,20 +156,21 @@ const paginationConfig = reactive({
     pageSize: 20,
     total: 0,
 });
-useSearchState(
-    'website/runtime/dotnet/index',
-    {
-        page: toRef(paginationConfig, 'currentPage'),
-        pageSize: toRef(paginationConfig, 'pageSize'),
-    },
-    { onRevisit: () => search() },
-);
 const req = reactive<Runtime.RuntimeReq>({
     name: '',
     page: 1,
     pageSize: 40,
     type: 'dotnet',
 });
+useSearchState(
+    'website/runtime/dotnet/index',
+    {
+        search: toRef(req, 'name'),
+        page: toRef(paginationConfig, 'currentPage'),
+        pageSize: toRef(paginationConfig, 'pageSize'),
+    },
+    { onRevisit: () => search() },
+);
 const buttons = [
     {
         label: i18n.global.t('commons.operate.stop'),
@@ -270,7 +277,14 @@ const openTerminal = (row: Runtime.Runtime) => {
     terminalRef.value.acceptParams({ containerID: container, container: container });
 };
 
-const openLog = (row: any) => {
+const openLog = async (row: any) => {
+    if (isRuntimeCreating(row.status)) {
+        const taskID = await findExecutingRuntimeTask(row.id);
+        if (taskID) {
+            taskLogRef.value.openWithTaskID(taskID);
+            return;
+        }
+    }
     composeLogRef.value.acceptParams({
         compose: row.path + '/docker-compose.yml',
         resource: row.name,

@@ -107,6 +107,7 @@ ErrBackupCheck: 'Проверка подключения не удалась: {{
 ErrBackupLocalDelete: 'Нельзя удалить локальные бэкапы'
 ErrBackupLocalCreate: 'Нельзя создать локальные бэкапы'
 ErrAlertConfigInUse: 'Конфигурация оповещений используется и не может быть удалена'
+ErrClusterBackupPlanAlertUnavailable: "Не удалось получить доступ к каналам оповещений на основном узле. Проверьте версию и состояние Agent."
 ErrAlertConfigPhoneExist: 'Номер телефона уже существует'
 
 # приложение
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'Создание сети контейнеров по �
 ErrFileParse: 'Ошибка анализа файла docker-compose приложения'
 ErrInstallDirNotFound: 'Каталог установки не существует. Если вам необходимо удалить, выберите Принудительное удаление.'
 AppStoreIsUpToDate: 'В магазине приложений уже установлена последняя версия'
+ErrOfflineAppStore: "Сначала включите пользовательский репозиторий приложений на этом автономном узле"
 LocalAppVersionNull: 'Приложение {{ .name }} не синхронизировано с версией Невозможно добавить в список приложений.'
 LocalAppVersionErr: 'Синхронизация версии {{ .version }} {{ .name }} не удалась {{ .err }}'
 ErrFileNotFound: 'Файл {{ .name }} не существует'
@@ -134,6 +136,7 @@ ErrContainerMsg: 'Контейнер {{ .name }} ненормален. Подр�
 ErrAppBackup: '{{ .name }} резервное копирование приложения не удалось {{ .err }}'
 ErrVersionTooLow: 'Текущая версия 1Panel слишком низкая для обновления App Store. Пожалуйста, обновите версию перед началом работы.'
 ErrAppNameExist: 'Имя приложения уже существует'
+ErrClusterInstallNameInUse: "Это имя уже используется на выбранном сервере. Укажите другое имя участника кластера."
 ErrAppInstallNameExist: 'Имя установки приложения {{ .name }} уже существует'
 AppStoreIsSyncing: 'App Store синхронизируется, повторите попытку позже'
 ErrGetCompose: 'Не удалось получить файл docker-compose.yml {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'Истекло время ожидания извлечени
 ErrAppIsDown: '{{ .name }} статус приложения ненормальный, проверьте'
 ErrCustomApps: 'Установлено приложение. Сначала удалите его'
 ErrCustomRuntimes: 'Установлена среда выполнения. Сначала удалите ее'
+ErrAppStoreSwitchBlocked: "Перед сменой репозитория удалите установленные на этом узле компоненты (среды выполнения: {{.runtimes}}, нелокальные приложения: {{.apps}})."
 ErrAppVersionDeprecated: 'Приложение {{ .name }} несовместимо с текущей версией 1Panel, пропущено'
+ErrDockerDebugLocal: "Поддерживается только стандартный локальный сокет Docker."
+ErrDockerLiveRestoreSwarm: "Для включения Live Restore необходимо убедиться, что Swarm неактивен."
+ErrDockerDebugLevel: "Перед включением отладки задайте log-level равным info или debug."
+ErrDockerDebugRestored: "Изменение не удалось. Прежние настройки и состояние отладки восстановлены. {{ .detail }}"
+ErrDockerDebugRecovery: "Восстановление не подтверждено. Проверьте daemon.json и состояние Docker. {{ .detail }}"
 ErrDockerFailed: 'Состояние Docker аномально, проверьте состояние сервиса'
 ErrDockerComposeCmdNotFound: 'Команда Docker Compose отсутствует, пожалуйста, установите эту команду на хост-машине сначала'
 UseExistImage: 'Образ уже существует, используется существующий образ'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'Каталог не существует'
 ErrMovePathFailed: 'Целевой путь не может содержать исходный путь'
 ErrFileSameTarget: "Источник и назначение указывают на один и тот же файл или каталог."
 ErrLinkPathNotFound: 'Целевой путь не существует'
+ErrFileBackupNotRegular: "Поддерживается копирование только обычных файлов."
+ErrFileBackupSourceChanged: "Исходный файл изменился во время копирования. Повторите попытку."
 ErrFileIsExist: 'Файл или папка уже существует'
 ErrFileUpload: '{{ .name }} не удалось загрузить файл {{ .detail }}'
 ErrFileDownloadDir: 'Папка загрузки не поддерживается'
 ErrFileSharePath: 'Неверный путь или цель не является файлом'
+ErrFileShareTargetConfirmation: "Подтвердите текущий файл для общего доступа перед созданием ссылки"
+ErrFileShareUnavailable: "Файл общего доступа недоступен"
 ErrFileShareInvalid: 'Недействительная или просроченная ссылка'
 ErrFileShareExpired: 'Срок действия ссылки истёк'
 ErrFileSharePassword: 'Неверный пароль доступа'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'Пароль должен содержать не �
 ErrFileShareRateLimit: 'Слишком много запросов, попробуйте позже'
 ErrCmdNotFound: 'Команда {{ .name }} не существует, сначала установите эту команду на хосте'
 ErrSourcePathNotFound: 'Исходный каталог не существует'
+ErrFavoriteDeleteProtected: "Удаление затрагивает защищённый элемент. Сначала уберите соответствующий элемент из избранного."
 ErrFavoriteExist: 'Этот путь уже добавлен в избранное'
 ErrInvalidChar: 'Недопустимые символы не допускаются'
 ErrPathNotDelete: 'Выбранный каталог не может быть удален'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'Файл журнала превышает 500MB и не м�
 FileDropFailed: 'Не удалось очистить файл {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Файл {{ .name }} успешно очищен, удалено {{ .count }} файлов, освобождено {{ .size }} дискового пространства'
 FileDropSum: 'Очистка файлов завершена успешно, всего удалено {{ .count }} файлов, освобождено {{ .size }} дискового пространства'
+ErrArchivePasswordRequired: 'Архив зашифрован. Введите пароль архива.'
 ErrBadDecrypt: 'Ошибка пароля расшифровки сжатого пакета, распаковка не удалась, проверьте и повторите попытку'
 
 # сайт
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'Удалить плагин'
 TaskRestart: 'Перезапуск'
 TaskProtect: 'Защита'
 TaskBackup: 'Резервное копирование'
+ClusterBackupPlanAlertType: "Резервное копирование кластера"
+ClusterBackupPlanWarningTitle: "{{ .name }} завершено с предупреждениями"
+ClusterBackupPlanWarningAlert: "План резервного копирования {{ .name }} завершён с предупреждениями на {{ .node }} ({{ .ip }}). См. отчёт плана."
 TaskRecover: 'Восстановить'
 TaskRollback: 'Откат'
 TaskPull: 'Вытянуть'
@@ -515,6 +533,7 @@ TaskImport: 'Импорт'
 TaskExport: 'Экспорт'
 Website: 'Веб-сайт'
 App: 'Приложение'
+TaskClusterMemberOperation: "{{ .operation }} участника кластера [{{ .name }}]"
 Runtime: 'Среда выполнения'
 Database: 'База данных'
 ConfigFTP: 'Создать пользователя FTP {{ .name }}'
@@ -678,6 +697,7 @@ SSLAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .num }} сертифик
 DiskUsedAlert: 'Ваш панель {{ .node }}{{ .ip }}, использование диска {{ .name }} достигло {{ .used }}. Войдите в панель для получения деталей.'
 ResourceAlert: 'Ваш панель {{ .node }}{{ .ip }}, средний уровень использования {{ .name }} за {{ .time }} минут составляет {{ .used }}. Войдите в панель для получения деталей.'
 PanelVersionAlert: 'Ваш панель {{ .node }}{{ .ip }}, доступна последняя версия панели для обновления. Войдите в панель для получения деталей.'
+AppUpdateAlert: "На узле {{ .node }}{{ .ip }} доступны обновления приложений ({{ .num }}). Подробнее в разделе «Приложения → Обновления»."
 PanelPwdExpirationAlert: 'Ваш панель {{ .node }}{{ .ip }}, пароль панели истечет через {{ .day }} дней. Войдите в панель для получения деталей.'
 CommonAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .msg }}. Войдите в панель для получения деталей.'
 NodeExceptionAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .num }} узлов работают с ошибками. Войдите в панель для получения деталей.'
@@ -694,6 +714,9 @@ DeviceNotFound: 'Устройство {{ .name }} не найдено'
 DeviceIsMounted: 'Устройство {{ .name }} подключено, сначала отключите'
 PartitionDiskErr: 'Не удалось разделить, {{ .err }}'
 FormatDiskErr: 'Не удалось отформатировать диск, {{ .err }}'
+DiskFilesystemUnknown: "Не удалось подключить раздел и определить файловую систему. Проверьте, отформатирован ли раздел и поддерживается ли его файловая система."
+DiskFilesystemMountFailed: "Не удалось подключить раздел {{ .name }}. Проверьте целостность файловой системы и поддержку драйвера."
+DiskAutoMountConfigFailed: "Диск подключён, но сохранить настройки автоматического подключения при загрузке не удалось. Проверьте /etc/fstab."
 MountDiskErr: 'Не удалось подключить диск, {{ .err }}'
 XfsNotFound: 'Файловая система xfs не обнаружена, сначала установите xfsprogs'
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: 'Восстановить правила п�
 FirewallInspectDockerGuardStep: 'Проверить бэкенд межсетевого экрана Docker и политики'
 FirewallInitializeDockerGuardStep: 'Инициализировать и привязать цепочки защиты портов {{ .name }}'
 FirewallPersistDockerGuardStep: 'Сохранить состояние защиты портов Docker'
+FileTaskBackup: "Создать копию файла"
+FileTaskBackupDestination: "Путь к резервной копии: {{ .path }}"
+FileTaskBackupWaiting: "Ожидание копирования файла"
 FileTaskCopy: 'Копирование файлов в {{ .dst }}'
 FileTaskMove: 'Перемещение файлов в {{ .dst }}'
 FileTaskCompress: 'Сжатие файлов в {{ .dst }}'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "Включение переадресации IPv6 заб
 ErrSSHPublicKey: "Введите действительный открытый ключ SSH"
 ErrSSHPrivateKey: "Недопустимый закрытый ключ SSH или неверная парольная фраза; для зашифрованных ключей требуется исходная парольная фраза"
 ErrSSHKeyMismatch: "Открытый и закрытый ключи SSH не соответствуют друг другу"
-ErrSSHPasswordAuth: "Не удалось пройти аутентификацию SSH по паролю. Проверьте имя пользователя и пароль и убедитесь, что на узле разрешён вход по паролю."
+ErrSSHAuth: "Ошибка аутентификации SSH. Проверьте имя пользователя и пароль или SSH-ключ и убедитесь, что целевой узел разрешает выбранный способ аутентификации."
 
 # виртуальная машина
 ErrVMNotFound: "Виртуальная машина не существует"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "Ошибка проверки контейнера {
 ContainerImageCheckSkipped: "Пропуск {{ .name }}: это не образ Docker Hub с тегом, локальный образ или образ с фиксированным digest"
 ContainerImageCheckAvailable: "Доступно обновление контейнера {{ .name }}: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Обновлений для контейнера {{ .name }} не найдено"
+ContainerImageCheckUsingMirror: "Используется зеркало реестра {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "Образ {{ .image }} контейнера {{ .name }} отличается от образа с тем же тегом на зеркале. Версия в исходном реестре не подтверждена."
+ContainerImageCheckMirrorMatches: "Образ {{ .image }} контейнера {{ .name }} совпадает с образом с тем же тегом на зеркале. Версия в исходном реестре не подтверждена."
+ContainerImageCheckCurrentTagOnly: "Для контейнера {{ .name }} проверен только текущий тег образа {{ .image }}. Другие версии не проверены."
 ContainerImageCheckChanged: "Контейнер {{ .name }} удалён или его образ изменился; результат не сохранён"
 ContainerImageCheckSummary: "Проверка завершена: проверено {{ .checked }}, доступны обновления {{ .updates }}, ошибок {{ .failed }}, пропущено {{ .skipped }}"
 ContainerImageCheckFailures: "Не удалось проверить контейнеры: {{ .count }}. Подробности в журнале задачи"
 
-ErrImageCheckProxyRequired: "Для проверки обновлений образов в текущей среде сначала настройте прокси-сервер."
+ContainerImageCheckStopped: "Проверка остановлена. {{ .reason }} Осталось непроверенных контейнеров: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "Некорректные настройки прокси панели."
+ErrImageCheckRateLimited: "Достигнут лимит запросов Docker Hub (HTTP 429). Повторите попытку позже."
+ErrImageCheckSourcesUnavailable: "Docker Hub и все настроенные зеркала реестра недоступны."
+ErrImageCheckRegistryUnavailable: "Docker Hub временно недоступен. Повторите попытку позже."
+ErrImageCheckRegistryUnreachable: "Узел не может подключиться к Docker Hub. Проверьте сеть или настройте зеркало Docker либо прокси панели и повторите попытку."
 
 ErrPHPExtensionsConflict: "Шаблон расширений PHP с таким именем уже существует и имеет другое содержимое; перезапись не выполнена"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "Не удалось получить сос�
 ErrClusterInstallDatabaseNotReady: "База данных не прошла проверку готовности."
 ErrClusterInstallContainerStartup: "Контейнер базы данных {{ .name }} не перешёл в состояние готовности после запуска. Проверьте журналы контейнера."
 ErrClusterAppOnly: "Устанавливайте и обновляйте это приложение в разделе высокой доступности приложений."
+ErrPanelMCPAppOnly: "Установите или обновите 1Panel MCP в разделе управления MCP."
 ErrClusterUpgradeRequest: "Недопустимый запрос на обновление кластера."
 ErrClusterUpgradeMember: "Для обновления участник кластера должен быть запущен."
 ErrClusterUpgradeMultipleContainers: "Обновление участника кластера с несколькими контейнерами не поддерживается."
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "Конфигурация обновления не с�
 ErrClusterUpgradePersistence: "Сохранение данных основного экземпляра Redis не готово. Проверьте настройки сохранения данных и состояние диска перед повторной попыткой."
 ErrClusterUpgradeRecoveryRequired: "Данные участника кластера могли измениться при неудачном обновлении. Чтобы возобновить работу, восстановите проверенную резервную копию в новый кластер."
 ErrClusterUpgradeTarget: "Версия участника кластера изменилась или целевая версия больше не подходит для обновления. Обновите план обновления."
+TaskClusterImageInUse: "Образ используется. Удаление пропущено."
 ErrClusterUpgradeImageCleanup: "Обновление завершено, но удалить старый образ {{ .name }} не удалось."
 ErrClusterUpgradeImageProbe: "Не удалось проверить версию {{ .engine }} в целевом образе {{ .image }}. Проверьте образ и шаблон приложения."
 ErrClusterUpgradeImageVersion: "Целевой образ {{ .image }} содержит {{ .engine }} {{ .actual }}, а для обновления требуется {{ .expected }}. Проверьте шаблон приложения."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose не может запустить приложение только из проверенного локального образа. Обновите Docker Compose или укажите фиксированный тег образа."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose не может запустить участника кластера, используя только проверенный локальный образ. Обновите Docker Compose или укажите фиксированный тег образа."
 ErrClusterArchivePassphraseRequired: "Введите пароль резервной копии."
 ErrClusterArchiveFormat: "Этот формат файла резервной копии кластера не поддерживается."
 ErrClusterArchiveTruncated: "Файл резервной копии кластера неполный."
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "Данные резервной копии не со�
 ErrClusterArchiveChecksum: "Контрольная сумма данных резервной копии кластера не совпадает с ожидаемой."
 ErrClusterArchiveImportHeader: "Недопустимый заголовок запроса на импорт резервной копии кластера."
 ErrClusterBackupID: "Недопустимый ID резервной копии кластера."
-ErrClusterBackupEngineMismatch: "СУБД из резервной копии не соответствует выбранному приложению."
+ErrClusterBackupEngineMismatch: "Движок базы данных в резервной копии не соответствует выбранному типу базы данных."
 ErrClusterBackupSelectFile: "Выберите файл резервной копии кластера (.tar.gz)."
 ErrClusterBackupFileInaccessible: "Не удалось получить доступ к файлу резервной копии кластера."
 ErrClusterBackupRegularFile: "Резервная копия кластера должна быть обычным файлом."
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "Учётные данные д�
 ErrClusterBackupRedisNotPrimary: "Экземпляр Redis не является первичным."
 ErrClusterBackupRedisVersion: "Не удалось определить версию Redis."
 ErrClusterBackupUnsupportedEngine: "Эта СУБД не поддерживает резервное копирование кластера."
+ErrClusterBackupStorageAccount: "Общая учётная запись резервного копирования недоступна или не поддерживает резервное копирование кластера."
+ErrClusterBackupStorageLocation: "Место хранения резервной копии кластера недействительно или изменилось."
+ErrClusterBackupStorageUpload: "Не удалось отправить резервную копию кластера."
+ErrClusterBackupStorageDownload: "Не удалось загрузить резервную копию кластера из хранилища."
+ErrClusterBackupStorageDelete: "Не удалось удалить резервную копию кластера из хранилища."
 ErrClusterCommandFailed: "Не удалось выполнить {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Недопустимый запрос на смену пароля кластера."
 ErrClusterPasswordMemberUnavailable: "Участник кластера изменился или его контейнер не запущен."
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "Для восстановления R
 ErrClusterRestoreRedisCatalogRDB: "Для восстановления снимка Redis требуются настройки RDB из шаблона каталога приложений."
 ErrClusterRestoreMySQLCredentials: "Не удалось проверить учётные данные администратора восстановленной MySQL. Используйте учётные данные, действовавшие на момент создания резервной копии."
 ErrClusterRestoreCredentialsInvalid: "Параметры учётных данных для восстановления недействительны."
-ErrClusterRestoreCredentialsPending: "Данные из резервной копии восстановлены. Обновление учётных данных ещё не завершено."
-ErrClusterRestoreCredentialsNotPending: "Для этого восстановления нет ожидающего обновления учётных данных."
+ErrClusterRestoreIncomplete: "Восстановление кластера не завершено. Проверьте журналы задачи восстановления."
 ErrClusterRestoreReplicationCredentials: "Не удалось применить или проверить учётные данные для репликации."
 ErrClusterRestoreEngineVersion: "Версия СУБД {{ .current }} не совпадает с версией {{ .expected }} в резервной копии."
 ErrClusterRestoreDatabaseNotReady: "Восстановленная база данных не перешла в состояние готовности"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "Кэш очищен: {{ .cleared }}, кэш пуст: {{ .sk
 ProxyCacheReloadFailed: "Кэш очищен, но не удалось перезагрузить конфигурацию OpenResty"
 
 PartedNotFound: 'Не найден parted или partprobe. Сначала установите пакет parted'
+
+ErrDiagnosticTarget: "Неверный адрес проверки"
+ErrDiagnosticBusy: "Все проверки заняты. Повторите позже."
+ErrDiagnosticNXDomain: "Домен не существует"
+ErrDiagnosticNoRecord: "Нет записей запрошенного типа"
+ErrDiagnosticFailed: "Ошибка проверки: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Не удалось изменить языковые настройки сервера.'
+ErrLocaleReview: 'Не удалось проверить восстановление. Проверьте настройки локали системы.'
+ErrLocaleTransaction: 'Не удалось проверить план установки или он затрагивает другие пакеты. Проверьте зависимости.'
+ErrLocaleBusy: 'Уже выполняется другая операция с языками.'
+ErrLocaleConflict: 'Настройки локали изменились или конфликтуют. Проверьте их и снова откройте настройки.'
+ErrLocaleInvalid: 'Недопустимая или недоступная для этой операции локаль.'

@@ -107,6 +107,7 @@ ErrBackupCheck: 'تست اتصال حساب پشتیبان ناموفق بود: 
 ErrBackupLocalDelete: 'حساب‌های پشتیبان محلی قابل حذف نیستند'
 ErrBackupLocalCreate: 'حساب‌های پشتیبان محلی قابل ایجاد نیستند'
 ErrAlertConfigInUse: 'پیکربندی هشدار در حال استفاده است و قابل حذف نیست'
+ErrClusterBackupPlanAlertUnavailable: "دسترسی به کانال‌های هشدار گره اصلی ممکن نیست. نسخه و وضعیت Agent را بررسی کنید."
 ErrAlertConfigPhoneExist: 'شماره تلفن از قبل وجود دارد'
 
 # برنامه
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'ایجاد شبکه پیش‌فرض کانتینر نا
 ErrFileParse: 'تجزیه فایل docker-compose برنامه ناموفق بود'
 ErrInstallDirNotFound: 'دایرکتوری نصب یافت نشد؛ از حذف اجباری استفاده کنید'
 AppStoreIsUpToDate: 'فروشگاه برنامه از قبل آخرین نسخه است'
+ErrOfflineAppStore: "ابتدا یک مخزن سفارشی برنامه در این گره آفلاین فعال کنید"
 LocalAppVersionNull: 'برنامه {{ .name }} هیچ نسخه همگام‌سازی شده‌ای ندارد'
 LocalAppVersionErr: 'همگام‌سازی نسخه {{ .version }} برنامه {{ .name }} ناموفق بود: {{ .err }}'
 ErrFileNotFound: 'فایل {{ .name }} وجود ندارد'
@@ -134,6 +136,7 @@ ErrContainerMsg: 'کانتینر {{ .name }} غیرعادی است؛ لاگ‌ه
 ErrAppBackup: 'پشتیبان‌گیری از برنامه ناموفق بود: {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'نسخه 1Panel برای به‌روزرسانی فروشگاه برنامه بسیار پایین است'
 ErrAppNameExist: 'نام برنامه از قبل وجود دارد'
+ErrClusterInstallNameInUse: "این نام در سرور انتخاب‌شده استفاده می‌شود. نام دیگری برای عضو خوشه انتخاب کنید."
 ErrAppInstallNameExist: 'نام نصب برنامه {{ .name }} از قبل وجود دارد'
 AppStoreIsSyncing: 'فروشگاه برنامه در حال همگام‌سازی است؛ بعداً دوباره تلاش کنید'
 ErrGetCompose: 'خواندن docker-compose.yml ناموفق بود: {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'زمان دریافت تصویر به پایان رسید؛ �
 ErrAppIsDown: 'برنامه {{ .name }} غیرعادی است'
 ErrCustomApps: 'برنامه‌های نصب شده شناسایی شدند؛ ابتدا حذف نصب کنید'
 ErrCustomRuntimes: 'محیط‌های اجرایی نصب شده شناسایی شدند؛ ابتدا حذف کنید'
+ErrAppStoreSwitchBlocked: "پیش از تغییر مخزن، موارد نصب‌شده روی این گره را حذف کنید (محیط‌های اجرا: {{.runtimes}}، برنامه‌های غیرمحلی: {{.apps}})."
 ErrAppVersionDeprecated: "برنامه {{ .name }} با نسخه فعلی 1Panel سازگار نیست، رد شد"
+ErrDockerDebugLocal: "فقط سوکت محلی پیش‌فرض Docker پشتیبانی می‌شود."
+ErrDockerLiveRestoreSwarm: "برای فعال کردن Live Restore باید غیرفعال بودن Swarm تأیید شود."
+ErrDockerDebugLevel: "پیش از فعال کردن اشکال‌زدایی، log-level را روی info یا debug تنظیم کنید."
+ErrDockerDebugRestored: "تغییر ناموفق بود. تنظیمات و وضعیت قبلی اشکال‌زدایی بازیابی شدند. {{ .detail }}"
+ErrDockerDebugRecovery: "بازیابی تأیید نشد. daemon.json و وضعیت Docker را بررسی کنید. {{ .detail }}"
 ErrDockerFailed: 'Docker غیرعادی است؛ وضعیت سرویس را بررسی کنید'
 ErrDockerComposeCmdNotFound: 'Docker Compose روی میزبان یافت نشد'
 UseExistImage: 'تصویر وجود دارد؛ استفاده از تصویر موجود'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'دایرکتوری وجود ندارد'
 ErrMovePathFailed: 'مسیر هدف نمی‌تواند شامل مسیر منبع باشد'
 ErrFileSameTarget: "مبدأ و مقصد به همان فایل یا پوشه اشاره می‌کنند."
 ErrLinkPathNotFound: 'مسیر هدف وجود ندارد!'
+ErrFileBackupNotRegular: "فقط از فایل‌های معمولی می‌توان پشتیبان گرفت."
+ErrFileBackupSourceChanged: "فایل مبدأ هنگام پشتیبان‌گیری تغییر کرد. دوباره تلاش کنید."
 ErrFileIsExist: 'فایل یا پوشه از قبل وجود دارد!'
 ErrFileUpload: 'بارگذاری ناموفق بود: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'دانلود دایرکتوری پشتیبانی نمی‌شود'
 ErrFileSharePath: 'مسیر فایل نامعتبر است یا هدف یک فایل نیست'
+ErrFileShareTargetConfirmation: "پیش از ساخت پیوند، فایل مقصد اشتراک‌گذاری را تأیید کنید"
+ErrFileShareUnavailable: "فایل اشتراک‌گذاری‌شده در دسترس نیست"
 ErrFileShareInvalid: 'لینک اشتراک نامعتبر یا منقضی شده است'
 ErrFileShareExpired: 'لینک اشتراک منقضی شده است'
 ErrFileSharePassword: 'رمز عبور اشتراک اشتباه است'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'رمز عبور باید حداقل ۴ کاراکت
 ErrFileShareRateLimit: 'تعداد درخواست‌ها زیاد است، لطفاً بعداً دوباره تلاش کنید'
 ErrCmdNotFound: 'دستور یافت نشد: {{ .name }}'
 ErrSourcePathNotFound: 'دایرکتوری منبع وجود ندارد'
+ErrFavoriteDeleteProtected: "این حذف بر یک نشان محافظت‌شده تأثیر می‌گذارد. ابتدا مورد مربوط را از نشان‌ها بردارید."
 ErrFavoriteExist: 'مسیر از قبل در نشان‌ها وجود دارد'
 ErrInvalidChar: 'کاراکترهای غیرمجاز مجاز نیستند'
 ErrPathNotDelete: 'دایرکتوری انتخاب شده قابل حذف نیست'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'فایل لاگ بیش از ۵۰۰ مگابایت است'
 FileDropFailed: 'پاک‌سازی فایل ناموفق بود: {{ .name }} {{ .err }}'
 FileDropSuccess: 'پاک‌سازی {{ .name }}؛ فایل‌ها: {{ .count }}، آزاد شده: {{ .size }}'
 FileDropSum: 'پاک‌سازی انجام شد؛ فایل‌ها: {{ .count }}، آزاد شده: {{ .size }}'
+ErrArchivePasswordRequired: 'این بایگانی رمزگذاری شده است. رمز عبور بایگانی را وارد کنید.'
 ErrBadDecrypt: 'رمز عبور آرشیو اشتباه است؛ استخراج ناموفق بود'
 
 # وب‌سایت
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'حذف افزونه'
 TaskRestart: 'راه‌اندازی مجدد'
 TaskProtect: "محافظت"
 TaskBackup: 'پشتیبان‌گیری'
+ClusterBackupPlanAlertType: "پشتیبان‌گیری خوشه"
+ClusterBackupPlanWarningTitle: "{{ .name }} با هشدار تکمیل شد"
+ClusterBackupPlanWarningAlert: "برنامه پشتیبان‌گیری {{ .name }} در {{ .node }} ({{ .ip }}) با هشدار تکمیل شد. گزارش برنامه را بررسی کنید."
 TaskRecover: 'بازیابی'
 TaskRollback: 'بازگشت'
 TaskPull: 'دریافت'
@@ -515,6 +533,7 @@ TaskImport: "واردات"
 TaskExport: "خروجی"
 Website: 'وب‌سایت'
 App: 'برنامه'
+TaskClusterMemberOperation: "{{ .operation }} عضو خوشه [{{ .name }}]"
 Runtime: 'محیط اجرا'
 Database: 'پایگاه داده'
 ConfigFTP: 'ایجاد کاربر FTP {{ .name }}'
@@ -678,6 +697,7 @@ SSLAlert: "پنل {{ .node }}{{ .ip }}: {{ .num }} گواهی SSL در {{ .day }
 DiskUsedAlert: "پنل {{ .node }}{{ .ip }}: استفاده از دیسک {{ .name }} به {{ .used }} رسید. برای مشاهده جزئیات وارد شوید."
 ResourceAlert: "پنل {{ .node }}{{ .ip }}: میانگین استفاده {{ .name }} در {{ .time }} دقیقه برابر با {{ .used }} است. برای مشاهده جزئیات وارد شوید."
 PanelVersionAlert: "پنل {{ .node }}{{ .ip }}: نسخه جدید پنل موجود است. برای مشاهده جزئیات وارد شوید."
+AppUpdateAlert: "در گره {{ .node }}{{ .ip }} برای {{ .num }} برنامه به‌روزرسانی موجود است. برای مشاهده جزئیات به «فروشگاه برنامه ← به‌روزرسانی» بروید."
 PanelPwdExpirationAlert: "پنل {{ .node }}{{ .ip }}: رمز عبور پنل در {{ .day }} روز منقضی می‌شود. برای مشاهده جزئیات وارد شوید."
 CommonAlert: "پنل {{ .node }}{{ .ip }}: {{ .msg }}. برای مشاهده جزئیات وارد شوید."
 NodeExceptionAlert: "پنل {{ .node }}{{ .ip }}: {{ .num }} گره غیرعادی هستند. برای مشاهده جزئیات وارد شوید."
@@ -695,6 +715,9 @@ DeviceNotFound: "دستگاه {{ .name }} یافت نشد"
 DeviceIsMounted: 'دستگاه {{ .name }} متصل است؛ ابتدا قطع اتصال کنید'
 PartitionDiskErr: 'پارتیشن‌بندی ناموفق بود: {{ .err }}'
 FormatDiskErr: 'فرمت کردن ناموفق بود: {{ .err }}'
+DiskFilesystemUnknown: "اتصال ناموفق بود و سیستم فایل شناسایی نشد. بررسی کنید که پارتیشن فرمت شده باشد و سیستم از این قالب پشتیبانی کند."
+DiskFilesystemMountFailed: "اتصال پارتیشن {{ .name }} ناموفق بود. یکپارچگی سیستم فایل و پشتیبانی درایور را بررسی کنید."
+DiskAutoMountConfigFailed: "دیسک متصل شد، اما تنظیمات اتصال خودکار هنگام راه‌اندازی ذخیره نشد. فایل /etc/fstab را بررسی کنید."
 MountDiskErr: 'اتصال ناموفق بود: {{ .err }}'
 XfsNotFound: 'xfs یافت نشد؛ ابتدا xfsprogs را نصب کنید'
 
@@ -758,6 +781,9 @@ FirewallRestoreForwardingRulesStep: 'بازیابی قوانین هدایت پو
 FirewallInspectDockerGuardStep: 'بررسی پشتیبان فایروال Docker و سیاست‌ها'
 FirewallInitializeDockerGuardStep: 'راه‌اندازی و اتصال زنجیره‌های محافظت پورت {{ .name }}'
 FirewallPersistDockerGuardStep: 'ذخیره وضعیت محافظت پورت Docker'
+FileTaskBackup: "پشتیبان‌گیری از فایل"
+FileTaskBackupDestination: "مسیر نسخهٔ پشتیبان: {{ .path }}"
+FileTaskBackupWaiting: "در انتظار پشتیبان‌گیری از فایل"
 FileTaskCopy: 'کپی فایل‌ها به {{ .dst }}'
 FileTaskMove: 'انتقال فایل‌ها به {{ .dst }}'
 FileTaskCompress: 'فشرده‌سازی فایل‌ها در {{ .dst }}'
@@ -776,7 +802,7 @@ ErrIPv6RACheckFailed: "فعال‌سازی هدایت IPv6 به دلیل عدم 
 ErrSSHPublicKey: "یک کلید عمومی SSH معتبر وارد کنید"
 ErrSSHPrivateKey: "کلید خصوصی SSH نامعتبر یا عبارت عبور نادرست است؛ کلیدهای رمزگذاری‌شده به عبارت عبور اصلی نیاز دارند"
 ErrSSHKeyMismatch: "کلید عمومی و خصوصی SSH مطابقت ندارند"
-ErrSSHPasswordAuth: "احراز هویت SSH با گذرواژه ناموفق بود. نام کاربری و گذرواژه را بررسی کنید و مطمئن شوید که میزبان مقصد اجازهٔ ورود با گذرواژه را می‌دهد."
+ErrSSHAuth: "احراز هویت SSH ناموفق بود. نام کاربری و گذرواژه یا کلید SSH را بررسی کنید و مطمئن شوید که میزبان مقصد روش احراز هویت انتخاب‌شده را می‌پذیرد."
 
 # ماشین مجازی
 ErrVMNotFound: "ماشین مجازی وجود ندارد"
@@ -855,11 +881,20 @@ ContainerImageCheckFailed: "بررسی کانتینر {{ .name }} ناموفق �
 ContainerImageCheckSkipped: "کانتینر {{ .name }} رد شد: ایمیج تگ‌دار Docker Hub نیست، ایمیج محلی است یا digest ثابت دارد"
 ContainerImageCheckAvailable: "برای کانتینر {{ .name }} به‌روزرسانی موجود است: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "به‌روزرسانی برای کانتینر {{ .name }} یافت نشد"
+ContainerImageCheckUsingMirror: "از آینهٔ رجیستری {{ .mirror }} استفاده می‌شود."
+ContainerImageCheckMirrorDiffers: "تصویر {{ .image }} در کانتینر {{ .name }} با همین برچسب در آینه تفاوت دارد. نسخهٔ منبع اصلی تأیید نشده است."
+ContainerImageCheckMirrorMatches: "تصویر {{ .image }} در کانتینر {{ .name }} با همین برچسب در آینه یکسان است. نسخهٔ منبع اصلی تأیید نشده است."
+ContainerImageCheckCurrentTagOnly: "برای کانتینر {{ .name }} فقط برچسب فعلی {{ .image }} بررسی شد. نسخه‌های دیگر بررسی نشدند."
 ContainerImageCheckChanged: "کانتینر {{ .name }} حذف شده یا ایمیج آن تغییر کرده است؛ نتیجه ذخیره نشد"
 ContainerImageCheckSummary: "بررسی پایان یافت: بررسی‌شده {{ .checked }}، قابل ارتقا {{ .updates }}، ناموفق {{ .failed }}، ردشده {{ .skipped }}"
 ContainerImageCheckFailures: "بررسی {{ .count }} کانتینر ناموفق بود؛ گزارش وظیفه را مشاهده کنید"
 
-ErrImageCheckProxyRequired: "برای بررسی به‌روزرسانی تصاویر در محیط فعلی، ابتدا یک سرور پروکسی پیکربندی کنید."
+ContainerImageCheckStopped: "بررسی متوقف شد. {{ .reason }} تعداد کانتینرهای بررسی‌نشده: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "تنظیمات پراکسی پنل نامعتبر است."
+ErrImageCheckRateLimited: "تعداد درخواست‌ها به حد مجاز Docker Hub رسید (HTTP 429). بعداً دوباره تلاش کنید."
+ErrImageCheckSourcesUnavailable: "داکر هاب و همهٔ آینه‌های رجیستری پیکربندی‌شده در دسترس نیستند."
+ErrImageCheckRegistryUnavailable: "داکر هاب موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
+ErrImageCheckRegistryUnreachable: "این گره به داکر هاب دسترسی ندارد. شبکه را بررسی کنید یا یک آینهٔ رجیستری داکر یا پراکسی پنل را تنظیم کنید و دوباره تلاش کنید."
 
 ErrPHPExtensionsConflict: "قالب افزونه PHP با این نام و محتوای متفاوت از قبل وجود دارد؛ بازنویسی نشد"
 
@@ -875,6 +910,7 @@ ErrClusterInstallContainerInspect: "خواندن وضعیت کانتینر پا�
 ErrClusterInstallDatabaseNotReady: "پایگاه داده بررسی آمادگی را با موفقیت نگذرانْد."
 ErrClusterInstallContainerStartup: "کانتینر پایگاه دادهٔ {{ .name }} پس از راه‌اندازی آماده نشد. گزارش‌های کانتینر را بررسی کنید."
 ErrClusterAppOnly: "این برنامه را در بخش دسترس‌پذیری بالای برنامه‌ها نصب و به‌روزرسانی کنید."
+ErrPanelMCPAppOnly: "1Panel MCP را از بخش مدیریت MCP نصب یا به‌روزرسانی کنید."
 ErrClusterUpgradeRequest: "درخواست ارتقای خوشه نامعتبر است."
 ErrClusterUpgradeMember: "برای ارتقا، عضو خوشه باید در حال اجرا باشد."
 ErrClusterUpgradeMultipleContainers: "ارتقای عضو خوشه‌ای که چند کانتینر دارد پشتیبانی نمی‌شود."
@@ -885,10 +921,11 @@ ErrClusterUpgradeLayout: "پیکربندی ارتقا با کانتینر در �
 ErrClusterUpgradePersistence: "ماندگاری داده‌های نمونهٔ اصلی Redis آماده نیست. پیش از تلاش دوباره، تنظیمات ماندگاری و وضعیت دیسک را بررسی کنید."
 ErrClusterUpgradeRecoveryRequired: "ممکن است داده‌های عضو خوشه در جریان ارتقای ناموفق تغییر کرده باشند. پیش از ازسرگیری سرویس، نسخهٔ پشتیبان تأییدشده را به‌عنوان خوشه‌ای جدید بازیابی کنید."
 ErrClusterUpgradeTarget: "نسخهٔ عضو خوشه تغییر کرده یا نسخهٔ مقصد دیگر برای ارتقا مناسب نیست. برنامهٔ ارتقا را تازه‌سازی کنید."
+TaskClusterImageInUse: "تصویر در حال استفاده است و حذف نشد."
 ErrClusterUpgradeImageCleanup: "ارتقا انجام شد، اما حذف ایمیج قدیمی {{ .name }} ممکن نبود."
 ErrClusterUpgradeImageProbe: "تأیید نسخهٔ {{ .engine }} در تصویر مقصد {{ .image }} ممکن نشد. تصویر و الگوی برنامه را بررسی کنید."
 ErrClusterUpgradeImageVersion: "تصویر مقصد {{ .image }} حاوی نسخهٔ {{ .engine }} {{ .actual }} است، اما ارتقا به {{ .expected }} نیاز دارد. الگوی برنامه را بررسی کنید."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose نمی‌تواند برنامه را فقط با تصویر محلی تأییدشده راه‌اندازی کند. Docker Compose را به‌روزرسانی کنید یا از برچسب ثابت تصویر استفاده کنید."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose نمی‌تواند عضو خوشه را فقط با تصویر محلی تأییدشده راه‌اندازی کند. Docker Compose را به‌روزرسانی کنید یا از یک برچسب ثابت تصویر استفاده کنید."
 ErrClusterArchivePassphraseRequired: "گذرواژهٔ نسخهٔ پشتیبان را وارد کنید."
 ErrClusterArchiveFormat: "قالب این فایل نسخهٔ پشتیبان خوشه پشتیبانی نمی‌شود."
 ErrClusterArchiveTruncated: "فایل نسخهٔ پشتیبان خوشه ناقص است."
@@ -902,7 +939,7 @@ ErrClusterArchivePayload: "داده‌های نسخهٔ پشتیبان با فر
 ErrClusterArchiveChecksum: "مقدار چک‌سام داده‌های نسخهٔ پشتیبان خوشه مطابقت ندارد."
 ErrClusterArchiveImportHeader: "سرآیند درخواست وارد کردن نسخهٔ پشتیبان خوشه نامعتبر است."
 ErrClusterBackupID: "شناسهٔ نسخهٔ پشتیبان خوشه نامعتبر است."
-ErrClusterBackupEngineMismatch: "موتور پایگاه دادهٔ نسخهٔ پشتیبان با برنامهٔ انتخاب‌شده مطابقت ندارد."
+ErrClusterBackupEngineMismatch: "موتور پایگاه داده در نسخهٔ پشتیبان با نوع پایگاه دادهٔ انتخاب‌شده مطابقت ندارد."
 ErrClusterBackupSelectFile: "یک فایل پشتیبان خوشه با پسوند ‎.tar.gz انتخاب کنید."
 ErrClusterBackupFileInaccessible: "فایل پشتیبان خوشه در دسترس نیست."
 ErrClusterBackupRegularFile: "نسخهٔ پشتیبان خوشه باید یک فایل عادی باشد."
@@ -916,6 +953,11 @@ ErrClusterBackupPostgresReplicationCredentials: "اطلاعات احراز هو�
 ErrClusterBackupRedisNotPrimary: "نمونهٔ Redis اصلی نیست."
 ErrClusterBackupRedisVersion: "نسخهٔ Redis قابل تشخیص نیست."
 ErrClusterBackupUnsupportedEngine: "این موتور پایگاه داده از پشتیبان‌گیری خوشه پشتیبانی نمی‌کند."
+ErrClusterBackupStorageAccount: "حساب پشتیبان مشترک در دسترس نیست یا از پشتیبان‌گیری خوشه پشتیبانی نمی‌کند."
+ErrClusterBackupStorageLocation: "محل نسخهٔ پشتیبان خوشه نامعتبر است یا تغییر کرده است."
+ErrClusterBackupStorageUpload: "بارگذاری نسخهٔ پشتیبان خوشه ممکن نبود."
+ErrClusterBackupStorageDownload: "دریافت نسخهٔ پشتیبان خوشه از فضای ذخیره‌سازی ممکن نبود."
+ErrClusterBackupStorageDelete: "حذف نسخهٔ پشتیبان خوشه از فضای ذخیره‌سازی ممکن نبود."
 ErrClusterCommandFailed: "اجرای {{ .name }} ناموفق بود"
 ErrClusterPasswordRequestInvalid: "درخواست تغییر رمز عبور خوشه نامعتبر است."
 ErrClusterPasswordMemberUnavailable: "عضو پایگاه داده تغییر کرده یا کانتینر آن در حال اجرا نیست."
@@ -947,8 +989,7 @@ ErrClusterRestoreRedisCatalogPersistence: "بازیابی Redis به تنظیم�
 ErrClusterRestoreRedisCatalogRDB: "بازیابی تصویر لحظه‌ای Redis به تنظیمات RDB از الگوی فهرست برنامه‌ها نیاز دارد."
 ErrClusterRestoreMySQLCredentials: "اعتبارسنجی اطلاعات ورود مدیر MySQL بازیابی‌شده انجام نشد. از اطلاعات ورود معتبر در زمان ایجاد نسخهٔ پشتیبان استفاده کنید."
 ErrClusterRestoreCredentialsInvalid: "تنظیمات اطلاعات ورود برای بازیابی نامعتبر است."
-ErrClusterRestoreCredentialsPending: "داده‌های نسخهٔ پشتیبان بازیابی شده‌اند. به‌روزرسانی اطلاعات ورود در انتظار انجام است."
-ErrClusterRestoreCredentialsNotPending: "برای این بازیابی هیچ به‌روزرسانی در انتظاری برای اطلاعات ورود وجود ندارد."
+ErrClusterRestoreIncomplete: "بازیابی خوشه کامل نشده است. گزارش‌های وظیفهٔ بازیابی را بررسی کنید."
 ErrClusterRestoreReplicationCredentials: "اعمال یا اعتبارسنجی اطلاعات ورود تکثیر ممکن نبود."
 ErrClusterRestoreEngineVersion: "نسخهٔ {{ .current }} موتور پایگاه داده با نسخهٔ {{ .expected }} نسخهٔ پشتیبان مطابقت ندارد."
 ErrClusterRestoreDatabaseNotReady: "پایگاه دادهٔ بازیابی‌شده آماده نشد"
@@ -996,3 +1037,17 @@ ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پ�
 ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
 
 PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'
+
+ErrDiagnosticTarget: "هدف نامعتبر است"
+ErrDiagnosticBusy: "سامانه مشغول است. بعداً تلاش کنید."
+ErrDiagnosticNXDomain: "دامنه وجود ندارد"
+ErrDiagnosticNoRecord: "رکوردی از نوع درخواستی یافت نشد"
+ErrDiagnosticFailed: "بررسی ناموفق بود: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'عملیات زبان سرور ناموفق بود.'
+ErrLocaleReview: 'بازیابی تأیید نشد. تنظیمات زبان سیستم را بررسی کنید.'
+ErrLocaleTransaction: 'برنامه نصب قابل تأیید نیست یا روی بسته‌های دیگر اثر دارد. وابستگی‌ها را بررسی کنید.'
+ErrLocaleBusy: 'عملیات زبان دیگری در حال اجراست.'
+ErrLocaleConflict: 'تنظیمات زبان تغییر کرده یا ناسازگار است. پس از بررسی، تنظیمات را دوباره باز کنید.'
+ErrLocaleInvalid: 'این زبان نامعتبر است یا برای این عملیات در دسترس نیست.'

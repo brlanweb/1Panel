@@ -113,5 +113,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.AddLiveScreenMenu,
 		migrations.EnsureLiveScreenTopLevel,
 		migrations.AddEsim,
+		migrations.AddPanelMCPAppVersion,
 	}
 }

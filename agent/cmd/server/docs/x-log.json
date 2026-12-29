@@ -2361,6 +2361,15 @@
 		"formatZH": "创建文件/文件夹 [path]",
 		"formatEN": "Create dir or file [path]"
 	},
+	"/files/backup": {
+		"bodyKeys": [
+			"path"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "备份文件 [path]",
+		"formatEN": "Back up file [path]"
+	},
 	"/files/batch/del": {
 		"bodyKeys": [
 			"paths"
@@ -2660,6 +2669,25 @@
 		"beforeFunctions": [],
 		"formatZH": "创建主机 [name][addr]",
 		"formatEN": "create host [name][addr]"
+	},
+	"/hosts/batch/group": {
+		"bodyKeys": [
+			"ids",
+			"groupID"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [
+			{
+				"input_column": "id",
+				"input_value": "ids",
+				"isList": true,
+				"db": "hosts",
+				"output_column": "name",
+				"output_value": "names"
+			}
+		],
+		"formatZH": "更新主机 [names] 分组",
+		"formatEN": "update host [names] group"
 	},
 	"/hosts/del": {
 		"bodyKeys": [
@@ -3485,6 +3513,24 @@
 		"beforeFunctions": [],
 		"formatZH": "清理系统垃圾文件",
 		"formatEN": "Clean system junk files"
+	},
+	"/toolbox/device/language/switch": {
+		"bodyKeys": [
+			"value"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "切换服务器语言 [value]",
+		"formatEN": "Switch server language to [value]"
+	},
+	"/toolbox/device/language/install": {
+		"bodyKeys": [
+			"value"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "安装服务器语言 [value]",
+		"formatEN": "Install server language [value]"
 	},
 	"/toolbox/device/update/conf": {
 		"bodyKeys": [

@@ -79,6 +79,9 @@ export namespace Host {
         info?: string;
     }
     export interface SearchWithPage extends ReqPage {
+        userFilter?: string;
+        orderBy?: string;
+        order?: string;
         groupID: number;
         info?: string;
     }
@@ -227,7 +230,8 @@ export namespace Host {
     export interface DiskMount {
         device: string;
         mountPoint: string;
-        filesystem?: string;
+        autoMount: boolean;
+        noFail: boolean;
     }
 
     export interface DiskUmount {

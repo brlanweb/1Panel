@@ -9,9 +9,19 @@ import (
 
 	"github.com/1Panel-dev/1Panel/agent/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/gin-gonic/gin"
 	"github.com/pkg/errors"
 )
+
+func (b *BaseApi) LoadContainerGPUDevices(c *gin.Context) {
+	devices, err := service.LoadContainerGPUDevices()
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, devices)
+}
 
 // @Tags Container
 // @Summary Page containers
@@ -212,7 +222,7 @@ func (b *BaseApi) DownloadContainerFile(c *gin.Context) {
 		helper.BadRequest(c, errors.New("invalid container file download params"))
 		return
 	}
-	reader, fileName, contentType, err := containerService.DownloadContainerFile(req)
+	reader, fileName, contentType, err := containerService.DownloadContainerFile(c.Request.Context(), req)
 	if err != nil {
 		helper.InternalServer(c, err)
 		return
@@ -272,13 +282,13 @@ func (b *BaseApi) LoadContainerStatus(c *gin.Context) {
 // @Tags Container Compose
 // @Summary Page composes
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageCompose true "request"
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/compose/search [post]
 func (b *BaseApi) SearchCompose(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageCompose
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
@@ -703,14 +713,14 @@ func (b *BaseApi) DownloadContainerLogs(c *gin.Context) {
 // @Tags Container Network
 // @Summary Page networks
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageContainerResource true "request"
 // @Produce json
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/network/search [post]
 func (b *BaseApi) SearchNetwork(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageContainerResource
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
@@ -790,14 +800,14 @@ func (b *BaseApi) CreateNetwork(c *gin.Context) {
 // @Tags Container Volume
 // @Summary Page volumes
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageContainerResource true "request"
 // @Produce json
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/volume/search [post]
 func (b *BaseApi) SearchVolume(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageContainerResource
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
@@ -952,8 +962,7 @@ func (b *BaseApi) ContainerStreamLogs(c *gin.Context) {
 		helper.Success(c)
 		return
 	}
-	c.Header("Content-Type", "text/event-stream")
-	c.Header("Cache-Control", "no-cache")
+	helper.SetSSEHeaders(c)
 	c.Header("Connection", "keep-alive")
 	c.Header("Transfer-Encoding", "chunked")
 

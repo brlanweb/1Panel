@@ -107,6 +107,7 @@ ErrBackupCheck: 'Conexión de respaldo falló: {{ .err }}'
 ErrBackupLocalDelete: 'No se puede eliminar cuentas de respaldo locales'
 ErrBackupLocalCreate: 'No se pueden crear cuentas de respaldo locales'
 ErrAlertConfigInUse: 'La configuración de alertas está en uso y no se puede eliminar'
+ErrClusterBackupPlanAlertUnavailable: "No se pudo acceder a los canales de alerta del nodo principal. Compruebe la versión y el estado del Agent."
 ErrAlertConfigPhoneExist: 'El numero de telefono ya existe'
 
 # aplicación
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'Fallo la creación de la red por defecto del contenedor
 ErrFileParse: 'Fallo al analizar el archivo docker-compose de la aplicación'
 ErrInstallDirNotFound: 'El directorio de instalación no existe. Si desea desinstalar, seleccione Desinstalación forzada'
 AppStoreIsUpToDate: 'La tienda de aplicaciones ya está en la última versión'
+ErrOfflineAppStore: "Activa un repositorio de aplicaciones personalizado en este nodo sin conexión"
 LocalAppVersionNull: 'La aplicación {{ .name }} no está sincronizada a la versión No se puede agregar a la lista de aplicaciones'
 LocalAppVersionErr: 'La sincronización de la versión {{ .version }} de {{ .name }} falló {{ .err }}'
 ErrFileNotFound: 'El archivo {{ .name }} no existe'
@@ -134,6 +136,7 @@ ErrContainerMsg: 'El contenedor {{ .name }} presenta anomalías. Revise el log e
 ErrAppBackup: 'Falló el respaldo de la aplicación {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'La versión actual de 1Panel es demasiado baja para actualizar la tienda de aplicaciones. Actualice primero.'
 ErrAppNameExist: 'El nombre de la aplicación ya existe'
+ErrClusterInstallNameInUse: "Este nombre ya está en uso en el servidor seleccionado. Elige otro nombre para el miembro del clúster."
 ErrAppInstallNameExist: 'El nombre de instalación de la aplicación {{ .name }} ya existe'
 AppStoreIsSyncing: 'La tienda de aplicaciones está sincronizando, inténtelo más tarde'
 ErrGetCompose: 'Fallo al obtener el archivo docker-compose.yml {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'Tiempo de espera al descargar la imagen, intente aumentar la 
 ErrAppIsDown: 'El estado de la aplicación {{ .name }} es anómalo, revise'
 ErrCustomApps: 'Hay una aplicación instalada, desinstálela primero'
 ErrCustomRuntimes: 'Hay un entorno de ejecución instalado, elimínelo primero'
+ErrAppStoreSwitchBlocked: "Antes de cambiar de repositorio, elimina los elementos instalados en este nodo (entornos de ejecución: {{.runtimes}}, aplicaciones no locales: {{.apps}})."
 ErrAppVersionDeprecated: 'La aplicación {{ .name }} no es compatible con la versión actual de 1Panel, omitida'
+ErrDockerDebugLocal: "Solo se admite el socket local predeterminado de Docker."
+ErrDockerLiveRestoreSwarm: "Para activar Live Restore, confirma que Swarm esté inactivo."
+ErrDockerDebugLevel: "Establece log-level en info o debug antes de activar la depuración."
+ErrDockerDebugRestored: "El cambio falló. Se restauraron la configuración y el estado de depuración anteriores. {{ .detail }}"
+ErrDockerDebugRecovery: "No se pudo confirmar la recuperación. Revisa daemon.json y el estado de Docker. {{ .detail }}"
 ErrDockerFailed: 'El estado de Docker es anómalo, revise el servicio'
 ErrDockerComposeCmdNotFound: 'El comando Docker Compose no existe instálelo primero en el host'
 UseExistImage: 'La imagen ya existe, usando imagen existente'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'El directorio no existe'
 ErrMovePathFailed: 'La ruta de destino no puede contener la ruta original'
 ErrFileSameTarget: "El origen y el destino son el mismo archivo o carpeta."
 ErrLinkPathNotFound: 'La ruta de destino no existe'
+ErrFileBackupNotRegular: "Solo se pueden hacer copias de archivos normales."
+ErrFileBackupSourceChanged: "El archivo de origen cambió durante la copia. Inténtelo de nuevo."
 ErrFileIsExist: 'El archivo o carpeta ya existe'
 ErrFileUpload: '{{ .name }} falló al subir archivo {{ .detail }}'
 ErrFileDownloadDir: 'No se admite la descarga de carpetas'
 ErrFileSharePath: 'Ruta no válida o el destino no es un archivo'
+ErrFileShareTargetConfirmation: "Confirma el archivo de destino antes de crear el enlace"
+ErrFileShareUnavailable: "El archivo compartido no está disponible"
 ErrFileShareInvalid: 'Enlace de uso compartido no válido o caducado'
 ErrFileShareExpired: 'El enlace de uso compartido ha caducado'
 ErrFileSharePassword: 'Contraseña de uso compartido incorrecta'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'La contraseña debe tener al menos 4 caracteres'
 ErrFileShareRateLimit: 'Demasiadas solicitudes, inténtelo de nuevo más tarde'
 ErrCmdNotFound: 'El comando {{ .name }} no existe, instálelo primero en el host'
 ErrSourcePathNotFound: 'El directorio fuente no existe'
+ErrFavoriteDeleteProtected: "El borrado afecta a un favorito protegido. Quite primero el elemento afectado de favoritos."
 ErrFavoriteExist: 'Esta ruta ya ha sido marcada como favorita'
 ErrInvalidChar: 'No se permiten caracteres ilegales'
 ErrPathNotDelete: 'No se puede eliminar el directorio seleccionado'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'El archivo de registro supera los 500 MB y no se puede abrir
 FileDropFailed: 'Error al limpiar el archivo {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Archivo {{ .name }} limpiado correctamente, {{ .count }} archivos eliminados, {{ .size }} de espacio liberado'
 FileDropSum: 'Limpieza de archivos completada, total {{ .count }} archivos eliminados, {{ .size }} de espacio liberado'
+ErrArchivePasswordRequired: 'Este archivo está cifrado. Introduzca la contraseña del archivo.'
 ErrBadDecrypt: 'Error de contraseña de descifrado del paquete comprimido, descompresión fallida, compruebe e inténtelo de nuevo'
 
 # sitio web
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'Desinstalar complemento'
 TaskRestart: 'Reiniciar'
 TaskProtect: 'Proteger'
 TaskBackup: 'Respaldar'
+ClusterBackupPlanAlertType: "Copia de seguridad del clúster"
+ClusterBackupPlanWarningTitle: "{{ .name }} terminó con advertencias"
+ClusterBackupPlanWarningAlert: "El plan de copia de seguridad {{ .name }} terminó con advertencias en {{ .node }} ({{ .ip }}). Consulte el informe del plan."
 TaskRecover: 'Recuperar'
 TaskRollback: 'Revertir'
 TaskPull: 'Descargar'
@@ -515,6 +533,7 @@ TaskImport: 'Importar'
 TaskExport: 'Exportar'
 Website: 'Sitio web'
 App: 'Aplicación'
+TaskClusterMemberOperation: "{{ .operation }} miembro del clúster [{{ .name }}]"
 Runtime: 'Entorno de ejecución'
 Database: 'Base de datos'
 ConfigFTP: 'Crear usuario FTP {{ .name }}'
@@ -678,6 +697,7 @@ SSLAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} certificados SSL expirarán
 DiskUsedAlert: 'Su Panel {{ .node }}{{ .ip }}, el uso del disco {{ .name }} ha alcanzado {{ .used }}. Inicie sesión en el panel para ver los detalles.'
 ResourceAlert: 'Su Panel {{ .node }}{{ .ip }}, la tasa de uso promedio de {{ .name }} en {{ .time }} minutos es {{ .used }}. Inicie sesión en el panel para ver los detalles.'
 PanelVersionAlert: 'Su Panel {{ .node }}{{ .ip }}, está disponible la última versión del panel para actualizar. Inicie sesión en el panel para ver los detalles.'
+AppUpdateAlert: "En el nodo {{ .node }}{{ .ip }}, hay actualizaciones para {{ .num }} de las aplicaciones instaladas. Consulta los detalles en «Tienda de aplicaciones → Actualizaciones»."
 PanelPwdExpirationAlert: 'Su Panel {{ .node }}{{ .ip }}, la contraseña del panel expirará en {{ .day }} días. Inicie sesión en el panel para ver los detalles.'
 CommonAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .msg }}. Inicie sesión en el panel para ver los detalles.'
 NodeExceptionAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} nodos son anómalos. Inicie sesión en el panel para ver los detalles.'
@@ -694,6 +714,9 @@ DeviceNotFound: 'Dispositivo {{ .name }} no encontrado'
 DeviceIsMounted: 'El dispositivo {{ .name }} está montado, desmóntelo primero'
 PartitionDiskErr: 'Error al particionar, {{ .err }}'
 FormatDiskErr: 'Error al formatear disco, {{ .err }}'
+DiskFilesystemUnknown: "No se pudo montar la partición ni identificar su sistema de archivos. Compruebe que esté formateada y que el sistema admita su formato."
+DiskFilesystemMountFailed: "No se pudo montar la partición {{ .name }}. Compruebe la integridad del sistema de archivos y la compatibilidad del controlador."
+DiskAutoMountConfigFailed: "El disco se ha montado, pero no se pudo guardar la configuración de montaje automático al iniciar el sistema. Revise /etc/fstab."
 MountDiskErr: 'Error al montar disco, {{ .err }}'
 XfsNotFound: 'No se detectó el sistema de archivos xfs instale xfsprogs primero'
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: 'Restaurar las reglas de reenvío de puertos
 FirewallInspectDockerGuardStep: 'Inspeccionar el backend del firewall de Docker y las políticas'
 FirewallInitializeDockerGuardStep: 'Inicializar y vincular las cadenas de protección de puertos de {{ .name }}'
 FirewallPersistDockerGuardStep: 'Guardar el estado de protección de puertos de Docker'
+FileTaskBackup: "Hacer una copia del archivo"
+FileTaskBackupDestination: "Ruta de la copia: {{ .path }}"
+FileTaskBackupWaiting: "En espera para copiar el archivo"
 FileTaskCopy: 'Copiar archivos a {{ .dst }}'
 FileTaskMove: 'Mover archivos a {{ .dst }}'
 FileTaskCompress: 'Comprimir archivos en {{ .dst }}'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "El reenvío IPv6 está bloqueado porque no se pudo compro
 ErrSSHPublicKey: "Introduce una clave pública SSH válida"
 ErrSSHPrivateKey: "Clave privada SSH no válida o contraseña incorrecta; las claves cifradas requieren la contraseña original"
 ErrSSHKeyMismatch: "Las claves pública y privada SSH no coinciden"
-ErrSSHPasswordAuth: "Error de autenticación SSH con contraseña. Compruebe el nombre de usuario y la contraseña y verifique que el servidor permita el acceso con contraseña."
+ErrSSHAuth: "Error de autenticación SSH. Compruebe el nombre de usuario y la contraseña o la clave SSH, y verifique que el servidor de destino permita el método de autenticación seleccionado."
 
 # máquina virtual
 ErrVMNotFound: "La máquina virtual no existe"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "Error al comprobar el contenedor {{ .name }}: {{ .er
 ContainerImageCheckSkipped: "Se omite {{ .name }}: no es una imagen de Docker Hub con etiqueta, es una imagen local o tiene un digest fijo"
 ContainerImageCheckAvailable: "El contenedor {{ .name }} tiene una actualización: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "No se encontraron actualizaciones para el contenedor {{ .name }}"
+ContainerImageCheckUsingMirror: "Se usará el espejo del registro {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "La imagen {{ .image }} del contenedor {{ .name }} difiere de la etiqueta del espejo. Versión de origen sin confirmar."
+ContainerImageCheckMirrorMatches: "La imagen {{ .image }} del contenedor {{ .name }} coincide con la etiqueta del espejo. Versión de origen sin confirmar."
+ContainerImageCheckCurrentTagOnly: "Solo se comprobó la etiqueta actual de {{ .image }} para el contenedor {{ .name }}. No se comprobaron otras versiones."
 ContainerImageCheckChanged: "El contenedor {{ .name }} se eliminó o su imagen cambió; no se guardó el resultado"
 ContainerImageCheckSummary: "Comprobación finalizada: comprobados {{ .checked }}, actualizables {{ .updates }}, fallidos {{ .failed }}, omitidos {{ .skipped }}"
 ContainerImageCheckFailures: "Falló la comprobación de {{ .count }} contenedores; consulte el registro de la tarea"
 
-ErrImageCheckProxyRequired: "Para comprobar actualizaciones de imágenes en el entorno actual, configura primero un servidor proxy."
+ContainerImageCheckStopped: "Comprobación detenida. {{ .reason }} Contenedores pendientes: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "La configuración del proxy del panel no es válida."
+ErrImageCheckRateLimited: "Se alcanzó el límite de solicitudes de Docker Hub (HTTP 429). Inténtalo más tarde."
+ErrImageCheckSourcesUnavailable: "Docker Hub y los espejos del registro configurados no están disponibles."
+ErrImageCheckRegistryUnavailable: "Docker Hub no está disponible temporalmente. Inténtalo de nuevo más tarde."
+ErrImageCheckRegistryUnreachable: "Este nodo no puede conectarse a Docker Hub. Comprueba la red o configura un espejo de Docker o el proxy del panel y vuelve a intentarlo."
 
 ErrPHPExtensionsConflict: "Ya existe una plantilla de extensiones PHP con este nombre y contenido diferente; no se ha sobrescrito"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "No se pudo consultar el estado del contenedo
 ErrClusterInstallDatabaseNotReady: "La base de datos no superó la comprobación de disponibilidad."
 ErrClusterInstallContainerStartup: "El contenedor de base de datos {{ .name }} no quedó listo después del inicio. Consulta sus registros."
 ErrClusterAppOnly: "Instale y actualice esta aplicación en Alta disponibilidad de aplicaciones."
+ErrPanelMCPAppOnly: "Instala o actualiza 1Panel MCP desde la sección de gestión de MCP."
 ErrClusterUpgradeRequest: "Solicitud de actualización del clúster no válida."
 ErrClusterUpgradeMember: "El miembro del clúster debe estar en ejecución para poder actualizarlo."
 ErrClusterUpgradeMultipleContainers: "No se admite la actualización de un miembro del clúster con varios contenedores."
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "La configuración de actualización no coincide con el
 ErrClusterUpgradePersistence: "La persistencia de datos de la instancia principal de Redis no está lista. Comprueba sus ajustes de persistencia y el estado del disco antes de reintentar."
 ErrClusterUpgradeRecoveryRequired: "Es posible que los datos del miembro hayan cambiado durante la actualización fallida. Restaura la copia de seguridad verificada como un clúster nuevo para reanudar el servicio."
 ErrClusterUpgradeTarget: "La versión del miembro ha cambiado o el destino ya no es válido para la actualización. Actualiza el plan de actualización."
+TaskClusterImageInUse: "La imagen está en uso. Se omitió su eliminación."
 ErrClusterUpgradeImageCleanup: "La actualización se completó, pero no se pudo eliminar la imagen anterior {{ .name }}."
 ErrClusterUpgradeImageProbe: "No se pudo verificar la versión de {{ .engine }} en la imagen de destino {{ .image }}. Revisa la imagen y la plantilla de la aplicación."
 ErrClusterUpgradeImageVersion: "La imagen de destino {{ .image }} contiene {{ .engine }} {{ .actual }}, pero la actualización requiere {{ .expected }}. Revisa la plantilla de la aplicación."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose no puede iniciar la aplicación usando solo la imagen local verificada. Actualiza Docker Compose o usa una etiqueta de imagen fija."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose no puede iniciar el miembro del clúster usando solo la imagen local verificada. Actualiza Docker Compose o usa una etiqueta de imagen fija."
 ErrClusterArchivePassphraseRequired: "Introduce la contraseña de la copia de seguridad."
 ErrClusterArchiveFormat: "El formato de este archivo de copia de seguridad del clúster no es compatible."
 ErrClusterArchiveTruncated: "El archivo de copia de seguridad del clúster está incompleto."
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "Los datos de la copia de seguridad no coinciden con l
 ErrClusterArchiveChecksum: "La suma de comprobación de los datos de la copia de seguridad del clúster no coincide."
 ErrClusterArchiveImportHeader: "El encabezado de la solicitud de importación de la copia de seguridad del clúster no es válido."
 ErrClusterBackupID: "El ID de la copia de seguridad del clúster no es válido."
-ErrClusterBackupEngineMismatch: "El motor de base de datos de la copia de seguridad no coincide con la aplicación seleccionada."
+ErrClusterBackupEngineMismatch: "El motor de base de datos de la copia no coincide con el tipo de base de datos seleccionado."
 ErrClusterBackupSelectFile: "Seleccione un archivo de copia de seguridad del clúster (.tar.gz)."
 ErrClusterBackupFileInaccessible: "No se puede acceder al archivo de copia de seguridad del clúster."
 ErrClusterBackupRegularFile: "La copia de seguridad del clúster debe ser un archivo normal."
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "Las credenciales de replicació
 ErrClusterBackupRedisNotPrimary: "La instancia de Redis no es la instancia principal."
 ErrClusterBackupRedisVersion: "No se puede determinar la versión de Redis."
 ErrClusterBackupUnsupportedEngine: "Este motor de base de datos no admite copias de seguridad del clúster."
+ErrClusterBackupStorageAccount: "La cuenta de copia de seguridad compartida no está disponible o no admite copias de clúster."
+ErrClusterBackupStorageLocation: "La ubicación de la copia del clúster no es válida o ha cambiado."
+ErrClusterBackupStorageUpload: "No se pudo subir la copia de seguridad del clúster."
+ErrClusterBackupStorageDownload: "No se pudo descargar la copia del clúster desde el almacenamiento."
+ErrClusterBackupStorageDelete: "No se pudo eliminar la copia del clúster del almacenamiento."
 ErrClusterCommandFailed: "No se pudo ejecutar {{ .name }}"
 ErrClusterPasswordRequestInvalid: "La solicitud de cambio de contraseña del clúster no es válida."
 ErrClusterPasswordMemberUnavailable: "El miembro de la base de datos ha cambiado o su contenedor no está en ejecución."
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "La restauración de Redis requiere la
 ErrClusterRestoreRedisCatalogRDB: "La restauración de la instantánea de Redis requiere la configuración de RDB de la plantilla del catálogo de aplicaciones."
 ErrClusterRestoreMySQLCredentials: "No se pudieron verificar las credenciales de administrador del MySQL restaurado. Usa las credenciales que eran válidas al crear la copia de seguridad."
 ErrClusterRestoreCredentialsInvalid: "La configuración de credenciales para la restauración no es válida."
-ErrClusterRestoreCredentialsPending: "Se han restaurado los datos de la copia de seguridad. La actualización de credenciales está pendiente."
-ErrClusterRestoreCredentialsNotPending: "Esta restauración no tiene ninguna actualización de credenciales pendiente."
+ErrClusterRestoreIncomplete: "La restauración del clúster no se ha completado. Consulta los registros de la tarea de restauración."
 ErrClusterRestoreReplicationCredentials: "No se pudieron aplicar o verificar las credenciales de replicación."
 ErrClusterRestoreEngineVersion: "La versión {{ .current }} del motor de base de datos no coincide con la versión {{ .expected }} de la copia de seguridad."
 ErrClusterRestoreDatabaseNotReady: "La base de datos restaurada no llegó a estar lista"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "Sitios con caché vaciada: {{ .cleared }}. Sin caché que va
 ProxyCacheReloadFailed: "Se ha vaciado la caché, pero no se ha podido recargar OpenResty"
 
 PartedNotFound: 'No se encontró parted o partprobe; instale primero el paquete parted'
+
+ErrDiagnosticTarget: "Destino no válido"
+ErrDiagnosticBusy: "Diagnósticos ocupados. Inténtelo más tarde."
+ErrDiagnosticNXDomain: "El dominio no existe"
+ErrDiagnosticNoRecord: "No hay registros del tipo solicitado"
+ErrDiagnosticFailed: "Error de diagnóstico: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Error al gestionar el idioma del servidor.'
+ErrLocaleReview: 'No se pudo verificar la restauración. Revisa la configuración regional del sistema.'
+ErrLocaleTransaction: 'El plan de instalación no se pudo verificar o afecta a otros paquetes. Revisa las dependencias.'
+ErrLocaleBusy: 'Hay otra operación de idioma en curso.'
+ErrLocaleConflict: 'La configuración regional cambió o hay conflictos. Revísala y vuelve a abrir los ajustes.'
+ErrLocaleInvalid: 'Idioma no válido o no disponible para esta operación.'

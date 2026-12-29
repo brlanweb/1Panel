@@ -107,6 +107,7 @@ ErrBackupCheck: 'Teste de conexão falhou: {{ .err }}'
 ErrBackupLocalDelete: 'Não é permitido excluir contas locais'
 ErrBackupLocalCreate: 'Não é permitido criar contas locais'
 ErrAlertConfigInUse: 'A configuração de alerta está em uso e não pode ser excluída'
+ErrClusterBackupPlanAlertUnavailable: "Não foi possível acessar os canais de alerta no nó principal. Verifique a versão e o estado do Agent."
 ErrAlertConfigPhoneExist: 'O numero de telefone ja existe'
 
 # aplicativo
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: 'Falha na criação da rede de contêiner padrão {{ .de
 ErrFileParse: 'Falha na análise do arquivo docker-compose do aplicativo'
 ErrInstallDirNotFound: 'O diretório de instalação não existe. Se precisar desinstalar, selecione Forçar desinstalação'
 AppStoreIsUpToDate: 'A loja de aplicativos já é a versão mais recente'
+ErrOfflineAppStore: "Ative um repositório personalizado de aplicativos neste nó offline"
 LocalAppVersionNull: 'O aplicativo {{ .name }} não está sincronizado com a versão Não é possível adicionar à lista de aplicativos'
 LocalAppVersionErr: '{{ .name }} sincronização da versão {{ .version }} falhou {{ .err }}'
 ErrFileNotFound: 'arquivo {{ .name }} não existe'
@@ -134,6 +136,7 @@ ErrContainerMsg: 'O contêiner {{ .name }} está anormal., verifique o log na p�
 ErrAppBackup: '{{ .name }} falha no backup do aplicativo {{ .err }}'
 ErrVersionTooLow: 'A versão atual do 1Panel é muito antiga para atualizar a App Store., atualize a versão antes de operar.'
 ErrAppNameExist: 'O nome do aplicativo já existe'
+ErrClusterInstallNameInUse: "Este nome já está em uso no servidor selecionado. Escolha outro nome para o membro do cluster."
 ErrAppInstallNameExist: 'O nome de instalação do aplicativo {{ .name }} já existe'
 AppStoreIsSyncing: 'A App Store está sincronizando mais tarde'
 ErrGetCompose: 'Falha ao obter o arquivo docker-compose.yml {{ .detail }}'
@@ -162,7 +165,13 @@ PullImageTimeout: 'Tempo limite para puxar imagem, tente aumentar a aceleração
 ErrAppIsDown: 'O status do aplicativo {{ .name }} é anormal, verifique'
 ErrCustomApps: 'Há um aplicativo instalado, desinstale-o primeiro'
 ErrCustomRuntimes: 'Há um ambiente de execução instalado, exclua-o primeiro'
+ErrAppStoreSwitchBlocked: "Antes de trocar de repositório, remova os itens instalados neste nó (ambientes de execução: {{.runtimes}}, aplicativos não locais: {{.apps}})."
 ErrAppVersionDeprecated: 'O aplicativo {{ .name }} não é compatível com a versão atual do 1Panel, ignorado'
+ErrDockerDebugLocal: "Somente o socket local padrão do Docker é compatível."
+ErrDockerLiveRestoreSwarm: "Para ativar Live Restore, confirme que o Swarm está inativo."
+ErrDockerDebugLevel: "Defina log-level como info ou debug antes de ativar a depuração."
+ErrDockerDebugRestored: "Falha na alteração. A configuração e o estado de depuração anteriores foram restaurados. {{ .detail }}"
+ErrDockerDebugRecovery: "Não foi possível confirmar a recuperação. Verifique daemon.json e o estado do Docker. {{ .detail }}"
 ErrDockerFailed: 'O estado do Docker está anormal, verifique o status do serviço'
 ErrDockerComposeCmdNotFound: 'O comando Docker Compose não existe, instale este comando na máquina host primeiro'
 UseExistImage: 'A imagem já existe, usando imagem existente'
@@ -194,10 +203,14 @@ ErrPathNotFound: 'O diretório não existe'
 ErrMovePathFailed: 'O caminho de destino não pode conter o caminho original'
 ErrFileSameTarget: "A origem e o destino são o mesmo arquivo ou pasta."
 ErrLinkPathNotFound: 'O caminho de destino não existe'
+ErrFileBackupNotRegular: "Só é possível fazer backup de arquivos comuns."
+ErrFileBackupSourceChanged: "O arquivo de origem foi alterado durante o backup. Tente novamente."
 ErrFileIsExist: 'O arquivo ou pasta já existe'
 ErrFileUpload: '{{ .name }} falhou ao carregar o arquivo {{ .detail }}'
 ErrFileDownloadDir: 'A pasta de download não é suportada'
 ErrFileSharePath: 'Caminho inválido ou o destino não é um arquivo'
+ErrFileShareTargetConfirmation: "Confirme o arquivo de destino antes de criar o link"
+ErrFileShareUnavailable: "O arquivo compartilhado está indisponível"
 ErrFileShareInvalid: 'Link de compartilhamento inválido ou expirado'
 ErrFileShareExpired: 'O link de compartilhamento expirou'
 ErrFileSharePassword: 'Senha de compartilhamento incorreta'
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: 'A senha deve ter pelo menos 4 caracteres'
 ErrFileShareRateLimit: 'Muitas solicitações, tente novamente mais tarde'
 ErrCmdNotFound: 'O comando {{ .name }} não existe, instale este comando no host primeiro'
 ErrSourcePathNotFound: 'O diretório de origem não existe'
+ErrFavoriteDeleteProtected: "Esta exclusão afeta um favorito protegido. Remova primeiro o item correspondente dos favoritos."
 ErrFavoriteExist: 'Este caminho já foi favorito'
 ErrInvalidChar: 'Caracteres ilegais não são permitidos'
 ErrPathNotDelete: 'O diretório selecionado não pode ser excluído'
@@ -213,6 +227,7 @@ ErrLogFileToLarge: 'O arquivo de log excede 500 MB e não pode ser aberto'
 FileDropFailed: 'Falha ao limpar arquivo {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Arquivo {{ .name }} limpo com sucesso, {{ .count }} arquivos removidos, {{ .size }} de espaço em disco liberado'
 FileDropSum: 'Limpeza de arquivos concluída com sucesso, total de {{ .count }} arquivos removidos, total de {{ .size }} de espaço em disco liberado'
+ErrArchivePasswordRequired: 'Este arquivo está criptografado. Insira a senha do arquivo.'
 ErrBadDecrypt: 'Erro de senha de descriptografia do pacote compactado, descompactação falhou, verifique e'
 
 # site
@@ -503,6 +518,9 @@ AgentPluginUninstall: 'Desinstalar plugin'
 TaskRestart: 'Reiniciar'
 TaskProtect: 'Proteger'
 TaskBackup: 'Fazer cópia de segurança'
+ClusterBackupPlanAlertType: "Backup de cluster"
+ClusterBackupPlanWarningTitle: "{{ .name }} foi concluído com avisos"
+ClusterBackupPlanWarningAlert: "O plano de backup de cluster {{ .name }} foi concluído com avisos em {{ .node }} ({{ .ip }}). Consulte o relatório do plano."
 TaskRecover: 'Recuperar'
 TaskRollback: 'Reverter'
 TaskPull: 'Puxar'
@@ -515,6 +533,7 @@ TaskImport: 'Importar'
 TaskExport: 'Exportar'
 Website: 'Site'
 App: 'Aplicativo'
+TaskClusterMemberOperation: "{{ .operation }} membro do cluster [{{ .name }}]"
 Runtime: 'Ambiente de tempo de execução'
 Database: 'Banco de dados'
 ConfigFTP: 'Criar usuário FTP {{ .name }}'
@@ -678,6 +697,7 @@ SSLAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} certificados SSL expirar�
 DiskUsedAlert: 'Seu Painel {{ .node }}{{ .ip }}, o uso do disco {{ .name }} atingiu {{ .used }}. Faça login no painel para obter detalhes.'
 ResourceAlert: 'Seu Painel {{ .node }}{{ .ip }}, a taxa de uso médio do {{ .name }} nos últimos {{ .time }} minutos é {{ .used }}. Faça login no painel para obter detalhes.'
 PanelVersionAlert: 'Seu Painel {{ .node }}{{ .ip }}, a versão mais recente do painel está disponível para atualização. Faça login no painel para obter detalhes.'
+AppUpdateAlert: "No nó {{ .node }}{{ .ip }}, há atualizações para {{ .num }} dos aplicativos instalados. Veja os detalhes em Loja de Aplicativos → Atualizações."
 PanelPwdExpirationAlert: 'Seu Painel {{ .node }}{{ .ip }}, a senha do painel expirará em {{ .day }} dias. Faça login no painel para obter detalhes.'
 CommonAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .msg }}. Faça login no painel para obter detalhes.'
 NodeExceptionAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} nós estão anormais. Faça login no painel para obter detalhes.'
@@ -694,6 +714,9 @@ DeviceNotFound: 'Dispositivo {{ .name }} não encontrado'
 DeviceIsMounted: 'Dispositivo {{ .name }} está montado desmonte primeiro'
 PartitionDiskErr: 'Falha ao particionar, {{ .err }}'
 FormatDiskErr: 'Falha ao formatar disco, {{ .err }}'
+DiskFilesystemUnknown: "Falha ao montar. Não foi possível identificar o sistema de arquivos. Verifique se a partição está formatada e se o sistema aceita esse formato."
+DiskFilesystemMountFailed: "Não foi possível montar a partição {{ .name }}. Verifique a integridade do sistema de arquivos e o suporte do driver."
+DiskAutoMountConfigFailed: "O disco foi montado, mas não foi possível salvar as configurações de montagem automática na inicialização. Verifique /etc/fstab."
 MountDiskErr: 'Falha ao montar disco, {{ .err }}'
 XfsNotFound: 'Sistema de arquivos xfs não detectado instale xfsprogs primeiro'
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: 'Restaurar regras de encaminhamento de porta
 FirewallInspectDockerGuardStep: 'Inspecionar o backend do firewall Docker e as políticas'
 FirewallInitializeDockerGuardStep: 'Inicializar e vincular as cadeias de proteção de portas do {{ .name }}'
 FirewallPersistDockerGuardStep: 'Salvar o status da proteção de portas do Docker'
+FileTaskBackup: "Fazer backup do arquivo"
+FileTaskBackupDestination: "Caminho do backup: {{ .path }}"
+FileTaskBackupWaiting: "Aguardando o backup do arquivo"
 FileTaskCopy: 'Copiar arquivos para {{ .dst }}'
 FileTaskMove: 'Mover arquivos para {{ .dst }}'
 FileTaskCompress: 'Compactar arquivos em {{ .dst }}'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "O encaminhamento IPv6 foi bloqueado porque não foi poss�
 ErrSSHPublicKey: "Informe uma chave pública SSH válida"
 ErrSSHPrivateKey: "Chave privada SSH inválida ou senha incorreta; chaves criptografadas exigem a senha original"
 ErrSSHKeyMismatch: "As chaves pública e privada SSH não correspondem"
-ErrSSHPasswordAuth: "Falha na autenticação SSH por senha. Verifique o usuário e a senha e confirme se o host permite o acesso por senha."
+ErrSSHAuth: "Falha na autenticação SSH. Verifique o nome de usuário e a senha ou a chave SSH, e confirme se o host de destino permite o método de autenticação selecionado."
 
 # máquina virtual
 ErrVMNotFound: "Máquina virtual não existe"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "Falha ao verificar o contêiner {{ .name }}: {{ .err
 ContainerImageCheckSkipped: "Ignorando {{ .name }}: não é uma imagem do Docker Hub com tag, é uma imagem local ou tem digest fixo"
 ContainerImageCheckAvailable: "O contêiner {{ .name }} tem uma atualização: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Nenhuma atualização encontrada para o contêiner {{ .name }}"
+ContainerImageCheckUsingMirror: "Usando o espelho de registro {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "A imagem {{ .image }} do contêiner {{ .name }} difere da mesma tag no espelho. Versão de origem não confirmada."
+ContainerImageCheckMirrorMatches: "A imagem {{ .image }} do contêiner {{ .name }} corresponde à mesma tag no espelho. Versão de origem não confirmada."
+ContainerImageCheckCurrentTagOnly: "Apenas a tag atual de {{ .image }} foi verificada para o contêiner {{ .name }}. As outras versões não foram verificadas."
 ContainerImageCheckChanged: "O contêiner {{ .name }} foi removido ou sua imagem mudou; o resultado não foi salvo"
 ContainerImageCheckSummary: "Verificação concluída: verificados {{ .checked }}, atualizáveis {{ .updates }}, falhas {{ .failed }}, ignorados {{ .skipped }}"
 ContainerImageCheckFailures: "Falha na verificação de {{ .count }} contêineres; consulte o log da tarefa"
 
-ErrImageCheckProxyRequired: "Para verificar atualizações de imagens no ambiente atual, configure primeiro um servidor proxy."
+ContainerImageCheckStopped: "Verificação interrompida. {{ .reason }} Contêineres pendentes: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "A configuração de proxy do painel é inválida."
+ErrImageCheckRateLimited: "O limite de solicitações do Docker Hub foi atingido (HTTP 429). Tente novamente mais tarde."
+ErrImageCheckSourcesUnavailable: "O Docker Hub e os espelhos de registro configurados estão indisponíveis."
+ErrImageCheckRegistryUnavailable: "O Docker Hub está temporariamente indisponível. Tente novamente mais tarde."
+ErrImageCheckRegistryUnreachable: "Este nó não consegue acessar o Docker Hub. Verifique a rede ou configure um espelho do Docker ou o proxy do painel e tente novamente."
 
 ErrPHPExtensionsConflict: "Já existe um modelo de extensões PHP com este nome e conteúdo diferente; ele não foi sobrescrito"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "Não foi possível consultar o status do con
 ErrClusterInstallDatabaseNotReady: "O banco de dados falhou na verificação de prontidão."
 ErrClusterInstallContainerStartup: "O contêiner de banco de dados {{ .name }} não ficou pronto após a inicialização. Consulte os logs do contêiner."
 ErrClusterAppOnly: "Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos."
+ErrPanelMCPAppOnly: "Instale ou atualize o 1Panel MCP na seção de gerenciamento do MCP."
 ErrClusterUpgradeRequest: "Solicitação de atualização do cluster inválida."
 ErrClusterUpgradeMember: "O membro do cluster precisa estar em execução para ser atualizado."
 ErrClusterUpgradeMultipleContainers: "A atualização de membros do cluster com vários contêineres não é compatível."
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "A configuração de atualização não corresponde ao 
 ErrClusterUpgradePersistence: "A persistência de dados do Redis primário não está pronta. Verifique as configurações de persistência e o estado do disco antes de tentar novamente."
 ErrClusterUpgradeRecoveryRequired: "Os dados do membro do cluster podem ter mudado durante a atualização com falha. Restaure o backup verificado como um novo cluster antes de retomar o serviço."
 ErrClusterUpgradeTarget: "A versão do membro do cluster mudou ou o destino não é mais elegível para atualização. Atualize o plano de atualização."
+TaskClusterImageInUse: "A imagem está em uso. A exclusão foi ignorada."
 ErrClusterUpgradeImageCleanup: "A atualização foi concluída, mas não foi possível remover a imagem antiga {{ .name }}."
 ErrClusterUpgradeImageProbe: "Não foi possível verificar a versão do {{ .engine }} na imagem de destino {{ .image }}. Verifique a imagem e o modelo do aplicativo."
 ErrClusterUpgradeImageVersion: "A imagem de destino {{ .image }} contém o {{ .engine }} {{ .actual }}, mas a atualização exige {{ .expected }}. Verifique o modelo do aplicativo."
-ErrClusterUpgradeComposePullPolicy: "O Docker Compose não consegue iniciar o aplicativo usando apenas a imagem local verificada. Atualize o Docker Compose ou use uma tag de imagem fixa."
+ErrClusterUpgradeComposePullPolicy: "O Docker Compose não consegue iniciar o membro do cluster usando apenas a imagem local verificada. Atualize o Docker Compose ou use uma tag de imagem fixa."
 ErrClusterArchivePassphraseRequired: "Insira a senha do backup."
 ErrClusterArchiveFormat: "O formato deste arquivo de backup do cluster não é compatível."
 ErrClusterArchiveTruncated: "O arquivo de backup do cluster está incompleto."
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "Os dados do backup não correspondem aos metadados do
 ErrClusterArchiveChecksum: "A soma de verificação dos dados do backup do cluster não corresponde ao valor esperado."
 ErrClusterArchiveImportHeader: "O cabeçalho da solicitação de importação do backup do cluster é inválido."
 ErrClusterBackupID: "O ID do backup do cluster é inválido."
-ErrClusterBackupEngineMismatch: "O mecanismo de banco de dados do backup não corresponde ao aplicativo selecionado."
+ErrClusterBackupEngineMismatch: "O mecanismo do backup não corresponde ao tipo de banco de dados selecionado."
 ErrClusterBackupSelectFile: "Selecione um arquivo de backup do cluster (.tar.gz)."
 ErrClusterBackupFileInaccessible: "Não foi possível acessar o arquivo de backup do cluster."
 ErrClusterBackupRegularFile: "O backup do cluster deve ser um arquivo comum."
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "As credenciais de replicação 
 ErrClusterBackupRedisNotPrimary: "A instância do Redis não é a instância principal."
 ErrClusterBackupRedisVersion: "Não foi possível determinar a versão do Redis."
 ErrClusterBackupUnsupportedEngine: "Este mecanismo de banco de dados não é compatível com o backup do cluster."
+ErrClusterBackupStorageAccount: "A conta de backup compartilhada está indisponível ou não é compatível com backups de cluster."
+ErrClusterBackupStorageLocation: "O local do backup do cluster é inválido ou foi alterado."
+ErrClusterBackupStorageUpload: "Não foi possível enviar o backup do cluster."
+ErrClusterBackupStorageDownload: "Não foi possível baixar o backup do cluster do armazenamento."
+ErrClusterBackupStorageDelete: "Não foi possível excluir o backup do cluster do armazenamento."
 ErrClusterCommandFailed: "Falha ao executar {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Solicitação inválida de alteração de senha do cluster."
 ErrClusterPasswordMemberUnavailable: "O membro do banco de dados mudou ou seu contêiner não está em execução."
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "A restauração do Redis requer a con
 ErrClusterRestoreRedisCatalogRDB: "A restauração do snapshot do Redis requer a configuração de RDB do modelo do catálogo de aplicativos."
 ErrClusterRestoreMySQLCredentials: "Não foi possível validar as credenciais de administrador do MySQL restaurado. Use as credenciais que eram válidas no momento do backup."
 ErrClusterRestoreCredentialsInvalid: "As configurações de credenciais da restauração são inválidas."
-ErrClusterRestoreCredentialsPending: "Os dados do backup foram restaurados. A atualização das credenciais está pendente."
-ErrClusterRestoreCredentialsNotPending: "Esta restauração não tem nenhuma atualização de credenciais pendente."
+ErrClusterRestoreIncomplete: "A restauração do cluster está incompleta. Confira os logs da tarefa de restauração."
 ErrClusterRestoreReplicationCredentials: "Não foi possível aplicar ou verificar as credenciais de replicação."
 ErrClusterRestoreEngineVersion: "A versão {{ .current }} do mecanismo de banco de dados não corresponde à versão {{ .expected }} do backup."
 ErrClusterRestoreDatabaseNotReady: "O banco de dados restaurado não ficou pronto"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "Sites com cache limpo: {{ .cleared }}. Sem cache para limpar
 ProxyCacheReloadFailed: "O cache foi limpo, mas houve uma falha ao recarregar o OpenResty"
 
 PartedNotFound: 'parted ou partprobe não encontrado; instale primeiro o pacote parted'
+
+ErrDiagnosticTarget: "Destino inválido"
+ErrDiagnosticBusy: "Diagnósticos ocupados. Tente novamente mais tarde."
+ErrDiagnosticNXDomain: "Domínio inexistente"
+ErrDiagnosticNoRecord: "Nenhum registro do tipo solicitado"
+ErrDiagnosticFailed: "Falha na verificação: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Falha ao gerenciar o idioma do servidor.'
+ErrLocaleReview: 'Não foi possível verificar a restauração. Confira as configurações regionais do sistema.'
+ErrLocaleTransaction: 'Não foi possível verificar o plano de instalação ou ele afeta outros pacotes. Confira as dependências.'
+ErrLocaleBusy: 'Outra operação de idioma está em andamento.'
+ErrLocaleConflict: 'As configurações regionais mudaram ou estão em conflito. Confira e reabra as configurações.'
+ErrLocaleInvalid: 'Idioma inválido ou indisponível para esta operação.'

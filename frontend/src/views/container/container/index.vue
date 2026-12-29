@@ -62,7 +62,17 @@
             </template>
             <template #rightToolBar>
                 <TableViewSwitch v-model="viewMode" storage-key="container" />
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    v-model:searchName="searchName"
+                    :placeholder="
+                        $t('commons.table.name') +
+                        ' / ' +
+                        $t('container.image') +
+                        ' / ' +
+                        $t('commons.table.description')
+                    "
+                    @search="search"
+                />
                 <el-tooltip
                     :content="includeAppStore ? $t('container.includeAppstore') : $t('container.excludeAppstore')"
                 >
@@ -91,7 +101,7 @@
                     v-model:selects="selects"
                     :data="data"
                     row-key="containerID"
-                    @sort-change="search"
+                    @sort-change="changeSort"
                     @search="search"
                     :row-style="{ height: '65px' }"
                     style="width: 100%"
@@ -140,12 +150,44 @@
                         show-overflow-tooltip
                         min-width="180"
                         prop="imageName"
-                    />
+                        sortable="custom"
+                    >
+                        <template #default="{ row }">
+                            {{ row.sourceImage || row.imageName }}
+                            <template v-if="row.checkStatus === 'current_tag'">
+                                <br />
+                                <el-text size="small" :type="row.hasUpdate ? 'warning' : 'info'">
+                                    {{
+                                        row.hasUpdate
+                                            ? $t('container.currentTagChanged')
+                                            : $t('container.currentTagUnchanged')
+                                    }}
+                                </el-text>
+                            </template>
+                            <template
+                                v-else-if="row.checkStatus === 'mirror_differs' || row.checkStatus === 'mirror_matches'"
+                            >
+                                <br />
+                                <el-text size="small" type="info">
+                                    {{
+                                        row.checkStatus === 'mirror_differs'
+                                            ? $t('container.imageMirrorDiffers')
+                                            : $t('container.imageMirrorMatches')
+                                    }}
+                                </el-text>
+                            </template>
+                            <template v-else-if="row.checkStatus === 'failed'">
+                                <br />
+                                <el-text size="small" type="info">{{ $t('container.imageUpdateUnknown') }}</el-text>
+                            </template>
+                        </template>
+                    </el-table-column>
                     <el-table-column
                         card-type="status"
                         :label="$t('commons.table.status')"
                         min-width="150"
                         prop="state"
+                        sortable="custom"
                     >
                         <template #default="{ row }">
                             <el-dropdown
@@ -266,7 +308,11 @@
                         prop="appName"
                     >
                         <template #default="{ row }">
-                            <el-button v-if="row.appName || row.websites?.length" link icon="Position" />
+                            <el-button
+                                v-if="row.appName || row.composeName || row.websites?.length"
+                                link
+                                icon="Position"
+                            />
                             <el-text
                                 v-if="row.appName"
                                 link
@@ -275,6 +321,15 @@
                                 @click="routerToName('AppInstalled')"
                             >
                                 {{ $t('app.app') }}: {{ row.appName }} [{{ row.appInstallName }}]
+                            </el-text>
+                            <el-text
+                                v-else-if="row.composeName"
+                                link
+                                class="cursor-pointer"
+                                size="small"
+                                @click="routerToNameWithQuery('Compose', { name: row.composeName })"
+                            >
+                                {{ $t('container.compose', 1) }}: {{ row.composeName }}
                             </el-text>
                             <el-text
                                 v-if="row.websites?.length"
@@ -286,7 +341,7 @@
                                 {{ $t('menu.website') }}:
                                 {{ row.websites.join(',') }}
                             </el-text>
-                            <span v-if="!row.appName && !row.websites?.length">-</span>
+                            <span v-if="!row.appName && !row.composeName && !row.websites?.length">-</span>
                         </template>
                     </el-table-column>
                     <el-table-column
@@ -508,7 +563,6 @@ import DockerStatus from '@/views/container/docker-status/index.vue';
 import ContainerLogDialog from '@/components/log/container-drawer/index.vue';
 import Status from '@/components/status/index.vue';
 import { toRef, computed, onMounted, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue';
-import { showImageProxyRequired, isRuntimeProxyRequired } from '@/utils/image-remote';
 import { ArrowDown } from '@element-plus/icons-vue';
 import {
     getContainerImageCheckUpdateStatus,
@@ -531,7 +585,7 @@ import router from '@/routers';
 import { computeSize2 } from '@/utils/size';
 import ContainerResource from '@/components/container-resource/index.vue';
 import { newUUID } from '@/utils/id';
-import { updateCommonDescription, getSettingBaseInfo } from '@/api/modules/setting';
+import { updateCommonDescription } from '@/api/modules/setting';
 
 const { currentNode, isAdminOrNodeAdmin, isMobile } = useGlobalStore();
 
@@ -749,7 +803,7 @@ const cancelRequests = () => {
 onBeforeUnmount(cancelRequests);
 onDeactivated(cancelRequests);
 
-const loadContainers = async (background = false, column?: any) => {
+const loadContainers = async (background = false) => {
     if (!isActive.value || !isExist.value || (background && requestController)) {
         return;
     }
@@ -758,10 +812,6 @@ const loadContainers = async (background = false, column?: any) => {
     requestController = controller;
     loading.value = !background;
     localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
-    if (column) {
-        paginationConfig.orderBy = column.order ? column.prop : defaultSort.prop;
-        paginationConfig.order = column.order || defaultSort.order;
-    }
     const params = {
         name: searchName.value,
         state: paginationConfig.state || 'all',
@@ -816,8 +866,12 @@ const loadContainers = async (background = false, column?: any) => {
     }
 };
 
-const search = (column?: any) => loadContainers(false, column);
-
+const search = () => loadContainers();
+const changeSort = ({ prop, order }: { prop: string; order: string | null }) => {
+    paginationConfig.orderBy = order ? prop : defaultSort.prop;
+    paginationConfig.order = order || defaultSort.order;
+    search();
+};
 const imageCheckUpdateStatus = ref<ContainerImageCheckUpdateStatus>();
 const imageCheckUpdateBusy = ref(false);
 let imageCheckUpdateTimer: ReturnType<typeof setTimeout> | undefined;
@@ -834,14 +888,6 @@ const stopImageCheckUpdatePolling = () => {
     imageCheckUpdateActive = false;
     pauseImageCheckUpdatePolling();
 };
-const showImageCheckUpdateResult = (status: ContainerImageCheckUpdateStatus) => {
-    if (status.error) MsgWarning(status.error);
-    else {
-        const summary = i18n.global.t('container.imageCheckUpdateResult', { ...status });
-        if (status.failed) MsgWarning(summary);
-        else MsgSuccess(summary);
-    }
-};
 const refreshImageCheckUpdateStatus = async (generation: number) => {
     if (!imageCheckUpdateActive || document.hidden || generation !== imageCheckUpdateGeneration) return;
     const node = currentNode.value;
@@ -854,8 +900,6 @@ const refreshImageCheckUpdateStatus = async (generation: number) => {
         imageCheckUpdateStatus.value = res.data;
         if (previous && res.data.finishedAt && previous.finishedAt !== res.data.finishedAt) {
             await loadContainers();
-            if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
-            showImageCheckUpdateResult(res.data);
         }
     } catch {
         // The HTTP layer displays errors. Retry on the next status poll.
@@ -884,30 +928,17 @@ const onImageCheckUpdateCommand = async (command: string) => {
         const status = await getContainerImageCheckUpdateStatus(node);
         if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
         imageCheckUpdateStatus.value = status.data;
-        // Disabling an existing schedule must remain possible without a proxy.
-        const proxyStatus =
-            node === 'local' && (command === 'check' || !status.data.enabled) ? await getSettingBaseInfo() : undefined;
-        if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
-        if (proxyStatus && isRuntimeProxyRequired(proxyStatus.data)) {
-            await showImageProxyRequired('container.imageCheckUpdateProxyRequired', () => node === currentNode.value);
-            return;
-        }
         const res =
             command === 'check'
                 ? await runContainerImageCheckUpdate(node)
                 : await setContainerImageCheckUpdateSchedule(!imageCheckUpdateStatus.value?.enabled, node);
         if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
         imageCheckUpdateStatus.value = res.data;
-        if (command === 'check' && res.data.taskID) openTaskLog(res.data.taskID);
-        if (command === 'check' && !res.data.running) {
-            showImageCheckUpdateResult(res.data);
-            await loadContainers();
+        if (command === 'check') {
+            if (res.data.taskID) openTaskLog(res.data.taskID);
+            if (!res.data.running) await loadContainers();
         } else {
-            MsgSuccess(
-                i18n.global.t(
-                    command === 'check' ? 'container.imageCheckUpdateStarted' : 'commons.msg.operationSuccess',
-                ),
-            );
+            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
         }
         if (generation === imageCheckUpdateGeneration && node === currentNode.value) restartImageCheckUpdatePolling();
     } catch {
@@ -1147,13 +1178,7 @@ const buttons = [
         permission: true,
         dot: (row: Container.ContainerInfo) => Boolean(row.hasUpdate),
         click: (row: Container.ContainerInfo) => {
-            dialogUpgradeRef.value!.acceptParams({
-                container: row.name,
-                image: row.imageName,
-                fromApp: row.isFromApp,
-                latestVersion: row.latestVersion,
-                hasUpdate: row.hasUpdate,
-            });
+            dialogUpgradeRef.value!.acceptParams(row);
         },
     },
     {

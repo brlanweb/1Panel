@@ -28,6 +28,7 @@ export namespace Website {
         dbID: number;
         dbType: string;
         favorite: boolean;
+        sortOrder: number;
         streamPorts: string;
         udp: boolean;
     }
@@ -70,6 +71,8 @@ export namespace Website {
         // response; undefined on older nodes.
         accessLog?: boolean;
         errorLog?: boolean;
+        favorite: boolean;
+        sortOrder: number;
     }
 
     export interface NewAppInstall {
@@ -85,6 +88,15 @@ export namespace Website {
         orderBy: string;
         order: string;
         websiteGroupId: number;
+    }
+
+    export interface WebsiteSort {
+        ids: number[];
+    }
+
+    export interface WebsiteFavorite {
+        id: number;
+        favorite: boolean;
     }
 
     export interface WebSiteDel {
@@ -129,7 +141,6 @@ export namespace Website {
         webSiteGroupId: number;
         expireDate?: string;
         IPV6: boolean;
-        favorite: boolean;
     }
 
     export interface WebSiteOp {
@@ -382,6 +393,7 @@ export namespace Website {
     export interface DnsZone {
         id: string;
         name: string;
+        commentLimit?: number;
     }
 
     export interface DnsZoneSearch {
@@ -397,6 +409,12 @@ export namespace Website {
         priority: number;
         proxied: boolean;
         remark: string;
+        line?: string;
+        status?: string;
+        alias?: boolean;
+        readOnly?: boolean;
+        deleteProtected?: boolean;
+        setIdentifier?: string;
     }
 
     export interface DnsRecordSearch {

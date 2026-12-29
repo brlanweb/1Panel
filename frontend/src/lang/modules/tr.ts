@@ -22,6 +22,10 @@ const message = {
         specifiedIPs: 'Belirtilen IP’ler',
         anyIP: 'Herhangi bir IP',
         ipHelp: 'Her satıra bir IP veya CIDR girin. Tüm kaynaklara izin vermek için açıkça Herhangi bir IP seçeneğini seçin.',
+        currentIP: 'Algılanan IP',
+        addCurrentIP: 'İzin listesine ekle',
+        currentIPError: 'IP algılanamadı. Güvenilir proxy ayarlarını kontrol edip yeniden denemek için yenileyin.',
+        currentIPLimit: 'Bu adresin eklenmesi izin listesinin uzunluk sınırını aşar. Önce mevcut listeyi kısaltın.',
         signatureWindow: 'İstek imzasının geçerlilik süresi',
         expiresAt: 'Anahtarın sona erme zamanı',
         never: 'Süresiz',
@@ -164,6 +168,9 @@ const message = {
             delete: 'Sil',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Başlangıç zamanı',
             timeEnd: 'Bitiş zamanı',
             timeRange: 'İle',
@@ -204,6 +211,7 @@ const message = {
             selectColumn: 'Sütun seç',
             local: 'yerel',
             serialNumber: 'Seri numarası',
+            setGroup: 'Grup ata',
             manageGroup: 'Grupları Yönet',
             backToList: 'Listeye Dön',
             keepEdit: 'Düzenlemeye Devam Et',
@@ -600,6 +608,8 @@ const message = {
         permission: 'İzinleri değiştir',
         format: 'Karakter Seti',
         collation: 'Karşılaştırma',
+        mysqlNameHelper:
+            'Veritabanı adlarında % ve _ kullanmaktan kaçının. MySQL yetki verirken bu karakterleri joker karakter olarak yorumlayabilir ve kullanıcıya adı eşleşen başka veritabanlarına erişim verebilir.',
         collationHelper: 'Boşsa, {0} karakter setinin varsayılan karşılaştırmasını kullanın',
         permissionForIP: 'IP',
         permissionAll: 'Tümü(%)',
@@ -1246,6 +1256,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Kapsayıcı için NVIDIA GPU yeteneklerini yapılandırın. Genellikle varsayılan seçenekleri korumanız önerilir.\n• gpu: Kapsayıcının GPU erişimine izin verir. Zorunludur.\n• utility: nvidia-smi gibi araçlarla GPU durum sorgularını ve izlemeyi destekler.\n• compute: CUDA dahil GPU hesaplamalarını destekler. Genellikle model çıkarımı için gereklidir.',
             gpuSelectRequired: 'En az bir kullanılabilir GPU aygıtı seçin.',
+            gpuCustomReadOnly: 'Düzenleme sırasında konteynerin özel GPU ayarları korunur.',
+            gpuDriverUnavailable: 'NVIDIA GPU algılandı ancak kullanılamıyor. Sürücüyü kontrol edin.',
             gpuUnsupported: 'Desteklenmiyor',
             gpuNotDetected: 'Desteklenen hızlandırıcı algılanmadı',
             gpuMissing: 'Kullanılamıyor',
@@ -1387,6 +1399,12 @@ const message = {
             imageCategory: 'İmaj türü',
             standardImage: 'Standart imaj',
             customImage: 'Özelleştirilmiş imaj',
+            clusterHead: 'Ana düğüm (vLLM hizmetini çalıştırır)',
+            clusterWorker: 'Çalışan düğüm {0}',
+            clusterManualIP: 'Elle gir',
+            clusterIP: 'RoCE IPv4 adresi',
+            clusterIPHelp:
+                'Her düğümün RoCE IPv4 adresini girin ve ana düğümden işçi düğümlerine parolasız SSH erişimi sağlayın.',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 modellerini çalıştırmak için resmi vLLM topluluk imajı.',
                 qwen38: 'İki NVIDIA GB10 cihazı için Qwen3.8-Flash-Next-NVFP4 modeline göre optimize edilmiş özel sürüm.',
@@ -1399,7 +1417,7 @@ const message = {
                 rtxPro5000:
                     'NVIDIA RTX Pro 5000 için DeepSeek-V4.1-Flash-1017’ye optimize edilmiş özel sürüm. İmajın bakımı XPanel tarafından yapılır.',
                 dspark: 'İki NVIDIA GB10 cihazı için DeepSeek-V4-Flash’a optimize edilmiş özel sürüm. İmajın bakımı XPanel tarafından yapılır.',
-                dspark4: 'Dört NVIDIA GB10 cihazı için DeepSeek-V4.1-Flash’a optimize edilmiş özel sürüm.',
+                dspark4: 'Dört NVIDIA GB10 cihazında {model} için optimize edilmiş özel sürüm.',
             },
             syncModelAccount: 'Model hizmetine senkronize et',
             modelAccountAddressHelper:
@@ -1414,7 +1432,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Yalnızca DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp desteklenir. İki cihazda da aynı yolda eksiksiz model bulunmalıdır.',
             vllmGB10FourNodeModelHelper:
-                'Yalnızca DeepSeek-V4.1-Flash desteklenir. Dört cihazda da aynı yolda eksiksiz model bulunmalıdır.',
+                'Yalnızca {model} desteklenir. Dört cihazda da aynı yolda eksiksiz model bulunmalıdır.',
             modelDirectoryPlaceholder: 'Model arayın veya tam yol girin',
             selectModel: 'Model seç',
             selectModelDirectory: 'Dizin seç',
@@ -2364,12 +2382,22 @@ const message = {
         installNow: 'Şimdi yükle',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Sürüm yükseltme',
+        upgradeAvailable: '{0} sürümü kullanıma hazır. Yükseltmek için tıklayın.',
         reloadInstallConfirm: 'Yeniden yüklenip kaydedilmemiş ayarlar değiştirilsin mi?',
         serviceOperateConfirm: 'Confirm {0} for the XPanel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Etiket veya SHA-256 özeti içeren geçerli bir Docker imajı başvurusu girin.',
+        appVersion: 'Uygulama sürümü',
+        adapterVersion: 'Çalışma zamanı sürümü',
+        currentAppVersion: 'Mevcut uygulama sürümü',
+        existingImage: 'Mevcut imaj',
+        selectAppVersion: 'Bir uygulama sürümü seçin',
+        versionCatalogUnavailable: '1Panel MCP bulunamadı. Resmî uygulama mağazasını eşitleyip yenileyin.',
+        noCompatibleVersions: 'Bu panel ve ana düğüm ile uyumlu bir uygulama sürümü yok.',
+        noUpgradeVersions: 'Daha yeni bir uygulama sürümü yok.',
+        versionSelectionChanged: 'Seçilen sürüm değiştirildi veya kaldırıldı. Yeniden bir sürüm seçin.',
+        versionLoadFailed: 'Uygulama sürümleri yüklenemedi. Tekrar denemek için yenileyin.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2549,8 +2577,52 @@ const message = {
         goSettings: 'Ayarlara git',
     },
     benchmarkOverview: {
+        singleLevel:
+            'Yalnızca {concurrency} eşzamanlılık düzeyi ayarlandı. Karşılaştırmak için ikinci bir düzeyi test edin.',
+        tooFewRequests:
+            'Bazı düzeylerde deneme başına istek sayısı eşzamanlılıktan düşük. Her denemede en az eşzamanlılık kadar istek gönderip iki geçerli düzeyi karşılaştırın.',
+        tooFewResults:
+            'Öneri için tüm isteklerin sayıldığı, hiçbir isteğin başarısız olmadığı ve çıktı hızının ölçüldüğü en az iki düzey gerekir.',
+        showLevels: 'Eşzamanlılık düzeyine göre sonuçları göster',
+        taskStatus: 'Görev durumu',
+        scenarioRecommendation: 'Senaryoya göre öneriler',
+        recommendedConcurrency: 'Önerilen eşzamanlılık',
+        peakShare: 'En yüksek çıktı hızına oranı',
+        overallConclusion: 'Genel sonuç',
+        recommendationRule:
+            'Tüm denemelerde istek sayıları eksiksiz ve hatasız olan düzeyler karşılaştırılır. En az iki düzey varsa senaryonun geçerli en yüksek çıktı hızının {share} oranına ulaşan en düşük eşzamanlılık seçilir.',
+        recommendationResult: {
+            common: 'Ortak yapılandırma için {concurrency} eşzamanlılık önerilir. Bu düzey tüm test senaryolarında hedefi karşılar.',
+            tradeoff:
+                'Senaryolar hedefe farklı düzeylerde ulaşır. Çıktı hızını ve ilk token süresini veri karşılaştırmasında inceleyin.',
+            insufficient: 'Ortak bir yapılandırma önermek için yeterli karşılaştırılabilir geçerli düzey yok.',
+        },
+        outputUp: 'Çıktı hızı arttı',
+        outputDown: 'Çıktı hızı azaldı',
+        ttftUp: 'İlk token süresinin P99 değeri arttı',
+        ttftDown: 'İlk token süresinin P99 değeri azaldı',
+        tradeoff: 'Sınırlı hız kazanımıyla ilk token süresinin P99 değeri arttı',
+        reportTab: 'Rapor özeti',
+        elapsed: 'Görev süresi',
+        successRate: 'İstek başarı oranı',
+        coverage: 'İstek sayısı bilinen noktalar / toplam',
+        findings: 'Bulgular',
+        pending: 'Görev tamamlandığında bulgular gösterilir.',
+        noDifference:
+            'Karşılaştırılabilir komşu eşzamanlılık düzeylerinde {metrics} değişimleri raporlama eşiğine ulaşmadı.',
+        insufficient: 'Karşılaştırılabilir eşzamanlılık düzeyleri veya geçerli ölçümler yetersiz.',
+        failureDistribution: 'Yüke göre başarısız istekler',
+        pointDifferences: 'Test noktaları arasındaki farklar',
+        legacyPoints: 'Bu eski raporda yük testi noktaları bulunmuyor. Sonuçları ayrı raporda görebilirsiniz.',
+        selectTwo: 'İki farklı rapor seçin.',
+        compareReports: 'Raporları karşılaştır',
+        noCommonPoint: 'Karşılaştırma için her iki raporda da aynı yük altında geçerli sonuçlar olmalıdır.',
         comparison: 'Senaryo ve eşzamanlılık karşılaştırması',
-        comparisonHelp: 'Bu birleşimin ayrıntılarını görmek için senaryo adına tıklayın.',
+        comparisonHelp: 'Seçtiğiniz kombinasyonun metriklerini görmek için senaryoyu ve eşzamanlılık düzeyini seçin.',
+        dataComparison: 'Veri karşılaştırması',
+        comparedResults: 'Karşılaştırılacak sonuçlar',
+        showTestParameters: 'Test parametrelerini göster',
+        baseline: 'Referans sonuç',
         sharedPrefix: 'Paylaşılan önek oranı',
         sharedPrefixHelp:
             'Yapılandırılan önek belirteçlerinin girdi uzunluğuna oranıdır; ölçülen önbellek isabet oranı değildir.',
@@ -2609,6 +2681,18 @@ const message = {
             'Günlük akışının bağlantısı kesildi. Son günlükleri yüklemek ve akışı sürdürmek için yeniden bağlanın.',
         logsUnavailable:
             'Konteyner mevcut değil veya silinmiş. Konteyner günlükleri kullanılamıyor. Konteyneri yeniden oluşturup tekrar deneyin.',
+        daemonLogLevel: 'Günlük düzeyi',
+        viewDaemonLog: 'Günlükleri görüntüle',
+        daemonDebug: 'Hata ayıklama modu',
+        daemonDebugHelp:
+            'Docker Engine ayrıntılı günlük tutar. Günlük boyutunu sınırlamak için işlemden sonra kapatın.',
+        debugConfirm:
+            'Hata ayıklama modu: {0}. Docker yeniden başlatılmadan ayarlar yeniden yüklensin mi? Yeniden yüklemeyi destekleyen diğer değişiklikler de uygulanabilir.',
+        debugLevelConflict: 'Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın.',
+        debugLevelWarning:
+            'log-level debug ise hata ayıklama kapalı olsa bile Docker yeniden başlatıldığında hata ayıklama günlükleri yazılabilir.',
+        debugUnavailable: 'Ayarlar veya durum okunamadı. Docker hizmetini ve ayar dosyasını kontrol edin.',
+        debugMismatch: 'Anahtar, ayar dosyasından farklı olan çalışma durumunu gösterir.',
         nvidiaSupport: 'NVIDIA GPU desteği',
         nvidiaHelper:
             'NVIDIA konteyner çalışma zamanını kaydeder. Önce NVIDIA Container Toolkit kurun. GPU’ları her konteynere ayrı ayrı atayın.',
@@ -2630,18 +2714,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Geçerli çalışma ortamında imaj güncellemelerini kontrol etmek için önce bir proxy sunucusu yapılandırın.',
         imageCheckUpdateConfigureProxy: 'Yapılandır',
         imageCheckUpdateAvailableVersion: 'Yükseltilebilir sürüm “{version}”',
         imageCheckUpdateContentChanged: '(imaj içeriği değişti)',
+        currentTagChanged: 'Geçerli etiket güncellendi. Diğer sürümler kontrol edilmedi.',
+        currentTagUnchanged: 'Geçerli etiket değişmedi. Diğer sürümler kontrol edilmedi.',
+        imageMirrorDiffers: 'İmaj, aynadaki aynı etikete sahip imajdan farklı. Kaynak sürüm doğrulanmadı.',
+        imageMirrorMatches: 'İmaj, aynadaki aynı etikete sahip imajla eşleşiyor. Kaynak sürüm doğrulanmadı.',
+        imageUpdateUnknown: 'Kontrol başarısız oldu. Güncelleme durumu bilinmiyor.',
         imageCheckUpdates: 'İmaj güncellemelerini denetle',
         imageCheckUpdateNow: 'Şimdi denetle',
         imageCheckUpdateSchedule: 'Zamanlanmış denetim',
         imageCheckUpdateDisable: 'Zamanlanmış denetimi kapat',
-        imageCheckUpdateStarted: 'Bu düğümdeki tüm konteynerlerin imaj güncellemeleri denetleniyor',
-        imageCheckUpdateResult:
-            'Denetim tamamlandı: denetlenen {checked}, güncellenebilir {updates}, başarısız {failed}, atlanan {skipped}',
 
         createByCommand: 'Komutla oluştur',
         importContainerBackupTip: 'Konteyner yedek dosyasını içe aktar, yalnızca .tar.gz desteklenir',
@@ -2698,6 +2782,7 @@ const message = {
         fetch: 'Getir',
         lines: 'Satırlar',
         linesHelper: 'Lütfen alınacak log sayısını doğru girin!',
+        copySelection: 'Seçimi kopyala',
         downloadLinesHelper: 'İndirilecek log satırı sayısını seçin veya girin.',
         lastDay: 'Son gün',
         last4Hour: 'Son 4 saat',
@@ -2929,7 +3014,7 @@ const message = {
         ipv6TablesHelper: 'iptables kuralları için Docker IPv6nın otomatik yapılandırması.',
         experimentalHelper:
             'ip6tablesı etkinleştirmek bu yapılandırmanın açılmasını gerektirir; aksi takdirde ip6tables yok sayılacaktır',
-        cutLog: 'Log seçeneği',
+        cutLog: 'Konteyner günlük döndürme',
         cutLogHelper1: 'Mevcut yapılandırma yalnızca yeni oluşturulan konteynerleri etkileyecektir.',
         cutLogHelper2: 'Mevcut konteynerler yapılandırmanın etkili olması için yeniden oluşturulmalıdır.',
         cutLogHelper3:
@@ -2969,6 +3054,7 @@ const message = {
         exportHelper: 'Seçilen imajları tek bir tar dosyasına aktarır.',
     },
     cronjob: {
+        skippedCount: 'Atlanan zamanlanmış çalıştırma sayısı',
         websiteGroupDynamicHelper:
             'Bir gruptaki “Tümü” seçeneği grup üyeliğindeki değişiklikleri izler; tek tek seçilen siteler sabit bir liste olarak kaydedilir.',
         websiteSelectionMissing: 'Kullanılamayan seçim',
@@ -2978,6 +3064,11 @@ const message = {
         disableMsg: 'Bu, zamanlanmış görevin otomatik olarak yürütülmesini durduracaktır. Devam etmek istiyor musunuz?',
         enableMsg:
             'Bu, zamanlanmış görevin otomatik olarak yürütülmesine izin verecektir. Devam etmek istiyor musunuz?',
+        clusterBackup: 'Kümeyi yedekle',
+        clusterBackupImportHelper:
+            'Hedef, veritabanı türü ve küme adına göre eşleştirilir. İçe aktarılan görevler devre dışıdır. Gerekirse arşiv parolasını ve uyarıları yeniden ayarlayın.',
+        batchOperationFailed: 'İşlem başarısız: {0}',
+        batchPartialFailure: 'Bazı görevlerde işlem başarısız: {0}',
         taskType: 'Tür',
         nextTime: 'Sonraki 5 yürütme',
         record: 'Kayıtlar',
@@ -3081,6 +3172,7 @@ const message = {
         cleanData: 'Veriyi temizle',
         cleanRemoteData: 'Uzak veriyi sil',
         cleanDataHelper: 'Bu görev sırasında oluşturulan yedekleme dosyasını sil.',
+        cleanClusterBackupRuns: 'Bu planın çalışma geçmişi temizlensin mi? Yedekleme dosyaları korunur.',
         noLogs: 'Henüz görev çıktısı yok...',
         errPath: 'Yedek yolu [{0}] hatası, indirilemez!',
         websiteStartStop: 'Web sitesini başlat/durdur',
@@ -3340,6 +3432,25 @@ const message = {
             swapOff: 'Minimum bölüm boyutu 40 KB`dir. 0`a ayarlamak Swap bölümünü devre dışı bırakacaktır.',
         },
         device: {
+            language: 'Sunucu dili',
+            installLanguagePack: 'Eksik çevirileri yükle ({0})',
+            confirmLanguagePack: '{0} yüklensin mi? Sunucu dili değişmeyecek.',
+            legacyLanguage:
+                'Geçerli yerel ayarda ({0}) UTF-8 belirtilmemiş. Terminalde karakterlerin düzgün görünmesi için UTF-8 kullanan bir yerel ayar seçin.',
+            languageHint:
+                'Terminal için UTF-8 kullanan bir yerel ayar seçin. Değişiklikten sonra yeni bir terminal oturumu açın. Bazı hizmetleri yeniden başlatmanız gerekebilir.',
+            switchLanguage: 'Değiştir',
+            currentLanguage: 'Geçerli dil: {0}',
+            switchConfirm: 'Sunucu dili {0} olarak değiştirilsin mi?',
+            switchInstalled: 'Yüklü bir dile geç',
+            newLanguage: 'Yeni dil yükle',
+            chooseLanguage: 'Yüklenecek dili seçin',
+            installHint: 'Yüklü diller arasında geçiş yapmak için yukarıdaki listeyi kullanın.',
+            packQueryFailed:
+                'Çeviri paketleri kontrol edilemedi. Yerel ayarlar oluşturulabilir ancak bazı sistem iletileri İngilizce kalabilir.',
+            noLanguages: 'Otomatik olarak yüklenebilecek dil yok.',
+            removeOverrides: 'Çakışan ayarlar kaldırılacak: {0}.',
+            terminalHint: 'Diğer dilleri terminalden yükleyebilirsiniz.',
             dnsHelper: 'DNS sunucusu',
             dnsAlert:
                 'Dikkat! /etc/resolv.conf dosyasının yapılandırmasını değiştirmek, sistem yeniden başlatıldıktan sonra dosyayı varsayılan değerlerine geri yükleyecektir.',
@@ -3475,6 +3586,14 @@ const message = {
         operation: 'İşlem logları',
         login: 'Giriş logları',
         loginIP: 'Giriş IP',
+        sourceIP: 'Kaynak IP',
+        unauthenticated: 'Kimlik doğrulanmadı',
+        apiKeyAccessSuccess: 'API anahtarıyla erişim başarılı',
+        apiKeyAccessSuccessNamed: '[{name}] API anahtarıyla erişim başarılı',
+        viaAPIKey: '(API anahtarıyla)',
+        viaAPIKeyNamed: '([{name}] API anahtarıyla)',
+        apiKeyAccessHelp:
+            'Aynı kaynak IP için 60 saniye içinde her API anahtarı başına en fazla bir başarılı erişim ve her neden için en fazla bir kimlik doğrulama hatası kaydedilir. Doğrulama başarısız olursa kullanıcı ve kimlik bilgileri kaydedilmez.',
         loginAddress: 'Giriş adresi',
         loginAgent: 'Giriş aracısı',
         loginStatus: 'Durum',
@@ -3496,9 +3615,25 @@ const message = {
         message: 'Mesaj',
         deleteLogs: 'Logları temizle',
         resource: 'Kaynak',
+        mcpCredential: {
+            create: 'MCP kimlik bilgisi oluştur',
+            update: 'MCP kimlik bilgisini düzenle',
+            reveal: 'MCP belirtecini göster',
+            rotate: 'MCP belirtecini yeniden oluştur',
+            export: 'MCP bağlantı kılavuzunu dışa aktar',
+            delete: 'MCP kimlik bilgisini sil',
+            fallback: 'MCP kimlik bilgisi işlemi',
+            invalidArguments: 'İstek geçersiz',
+            secretInvalid: 'Token çözülemiyor. Yeniden oluşturun.',
+            secretKeyUnavailable: 'Kimlik bilgisi şifrelemesi kullanılamıyor. Daha sonra deneyin.',
+            inactive: 'Kimlik bilgisi devre dışı, süresi dolmuş veya iptal edilmiş.',
+            policyChanged: 'Araç kataloğu veya yetkiler değişti. Kaydetmeden önce yenileyip kontrol edin.',
+            auditUnavailable: 'İşlem denetimi kullanılamıyor. Önce işlem sonucunu kontrol edin.',
+        },
         detail: {
             dashboard: 'Genel Bakış',
             ai: 'AI',
+            mcp: '@:menu.mcp',
             skills_hub: 'Skills Deposu',
             ai_proxy: 'AI Proxy',
             ai_benchmark: 'Benchmark',
@@ -3529,6 +3664,7 @@ const message = {
             users: 'Kullanıcı yönetimi',
             roles: 'Rol',
             auth: 'Giriş kimlik doğrulaması',
+            api_key: '@:apiKeyManagement.title',
             auth_sources: 'Kimlik Doğrulama Ayarları',
             alert: 'Uyarı bildirimleri',
             sync: 'Kaynak Senkronizasyonu',
@@ -3734,6 +3870,9 @@ const message = {
         shareMaxDownloadsHint: '0 sınırsız anlamına gelir',
         shareGenerate: 'Bağlantı oluştur',
         shareRegenerate: 'Yeniden paylaş',
+        shareTargetPath: 'Gerçek hedef yolu',
+        shareTargetConfirm:
+            'Aşağıdaki yolu onaylayın. Sembolik bağlantı daha sonra başka bir yeri gösterse bile paylaşım bu yolu kullanmaya devam eder. Başka bir hedefi paylaşmak için mevcut paylaşımı iptal edin ve yeni bir paylaşım oluşturun.',
         shareClose: 'Kapat',
         shareCancel: 'Paylaşımı iptal et',
         shareCancelConfirm: 'Bu dosya paylaşımını iptal etmek istediğinize emin misiniz?',
@@ -3785,6 +3924,9 @@ const message = {
         clearRecycleBin: 'Temizle',
         clearRecycleBinHelper: 'Geri dönüşüm kutusunu temizlemek istiyor musunuz?',
         favorite: 'Favoriler',
+        favoriteProtection: 'Favorileri silinmeye karşı koru',
+        favoriteProtectionHelp:
+            'Etkinleştirildiğinde favoriler, favori klasörlerin içeriği ve favori içeren klasörler silinemez veya geri dönüşüm kutusuna taşınamaz.',
         removeFavorite: 'Favorilerden kaldır?',
         addFavorite: 'Favorilere Ekle/Kaldır',
         addFavoriteAction: 'Favorilere ekle',
@@ -4115,6 +4257,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mod',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API bağlantı noktasını kullanın (varsayılan 9000). RustFS yerelse yedek dizinini anlık görüntülerden hariç tutun.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV, Alist bağlantısı için resmi belgelere bakabilirsiniz',
@@ -4195,6 +4340,8 @@ const message = {
         backupCACertHelp:
             "Sistem CA'larını kullanmak için boş bırakın. Kendi HTTPS depolamanız için CA sertifikasını yapıştırın. Sertifika doğrulaması her zaman etkindir.",
         loadBucket: 'Kova al',
+        ossRegionHelp:
+            'Bölgenin uç noktadan otomatik algılanması için boş bırakın. Özel veya hızlandırılmış alan adlarında kovanın bölgesini girin.',
         accountName: 'Hesap adı',
         accountKey: 'Hesap anahtarı',
         address: 'Adres',
@@ -4723,7 +4870,7 @@ const message = {
         link: 'Bağlantı',
         showCurrentArch: 'Mimari',
         syncLocalApp: 'Yerel Uygulamayı Senkronize Et',
-        localAppSyncToNodes: 'Yerel uygulama eşitlemesine alt düğümleri dahil et',
+        localAppSyncToNodes: 'Uygulama eşitlemesine alt düğümleri dahil et',
         memoryRequiredHelper: 'Geçerli uygulama bellek gereksinimi {0}',
         gpuConfig: 'GPU Desteğini Etkinleştir',
         gpuConfigHelper:
@@ -4736,7 +4883,8 @@ const message = {
         webUIConfig:
             'Geçerli düğümde varsayılan erişim adresi yapılandırılmamış. Lütfen bunu uygulama parametrelerinde veya panel ayarlarına giderek yapılandırın!',
         toLink: 'Aç',
-        customAppHelper: 'Özel uygulama mağazası paketini kurmadan önce, kurulu uygulama olmadığından emin olun.',
+        customAppHelper:
+            'Özel depoyu etkinleştirmeden, devre dışı bırakmadan veya kaynağını değiştirmeden önce bu düğümdeki çalışma ortamlarını ve kurulu yerel olmayan uygulamaları kaldırın.',
         forceUninstall: 'Zorla Kaldır',
         syncCustomApp: 'Özel Uygulamayı Senkronize Et',
         ignoreAll: 'Tüm sonraki sürümleri yoksay',
@@ -4744,6 +4892,24 @@ const message = {
         specifyIP: 'Ana Bilgisayar IP`sini Bağla',
         specifyIPHelper:
             'Bağlantı noktasını bağlamak için ana bilgisayar adresini/ağ arayüzünü ayarlayın (bunda emin değilseniz, lütfen doldurmayın)',
+        storeSettings: {
+            title: 'Uygulama mağazası ayarları',
+            enabled: '{1} ayardan {0} tanesi etkin',
+            upgrade: 'Yükseltmeler',
+            uninstall: 'Kaldırma sırasında temizlik',
+            install: 'Kurulum ve eşitleme',
+            repository: 'Depolar ve imajlar',
+            upgradeBackup: 'Yükseltmeden sonra uygulamayı geri yükleyebilmek için yedekleme varsayılan olarak seçilir.',
+            upgradeDeleteImage:
+                'Yükseltme sırasında yer açmak için eski imajları silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteBackup: 'Uygulamayı kaldırırken yedeklerini silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteImage:
+                'Uygulamayı kaldırırken konteyner imajlarını silme seçeneği varsayılan olarak işaretlenir.',
+            installAllowPort: 'Kurulum sırasında uygulama portlarına dışarıdan erişime varsayılan olarak izin verilir.',
+            localSync: 'Ana düğümde uygulamalar elle eşitlendiğinde tüm alt düğümler aynı türde eşitleme yapar.',
+            customStore: 'Uygulama mağazasının kaynağı olarak yerel veya uzak bir depo kullanılır.',
+            imagePrefix: 'Belirlenen önek, uygulamanın Compose dosyasındaki imaj adreslerine uygulanır.',
+        },
         uninstallDeleteBackup: 'Uygulamayı Kaldır - Yedeği Sil',
         uninstallDeleteImage: 'Uygulamayı Kaldır - Görüntüyü Sil',
         upgradeBackup: 'Yükseltmeden Önce Uygulamayı Yedekle',
@@ -4837,11 +5003,15 @@ const message = {
         dnsRecordCreate: 'Kayıt ekle',
         dnsRecordNoAccount:
             'Desteklenen bir DNS sağlayıcısı bulunamadı. Önce bir Cloudflare, AliYun, AWS Route53 veya TencentCloud sağlayıcısı ekleyin.',
-        dnsRecordHostHelper: 'Kök alan adı için @ kullanın',
         dnsRecordUseIP: 'IP kullan',
         dnsRecordUseIPMismatch: 'Sistem adresi "{0}" bu kayıt türü için geçerli bir IP değil.',
         dnsRecordUseIPEmpty: 'Sunucu IP adresi ayarlanmamış. Önce Panel Ayarları bölümünden ayarlayın.',
         dnsRecordValueHelper: 'Route 53 için birden fazla değeri ayrı satırlara yazın',
+        dnsRecordLine: 'DNS hattı',
+        dnsRecordSetId: 'Kayıt kümesi kimliği',
+        dnsRecordReadOnly: 'Salt okunur',
+        dnsRecordMxHelper: 'Her satıra bir öncelik (0–65535) ve posta sunucusu girin. Örneğin 10 mail.example.com.',
+        dnsRecordProxyChange: 'Bu kayıt türüne geçildiğinde kayıt için Cloudflare proxy devre dışı bırakılır.',
         dnsRecordCfTTLHelper: '0 veya 1 otomatik anlamına gelir',
         renewSSL: 'Yenile',
         renewHelper: 'Sertifikayı yenilemeye emin misiniz? ',
@@ -5370,6 +5540,9 @@ const message = {
         deprecated: 'kaldırılacak',
         deprecatedHelper:
             'Bakım durduruldu ve gelecek bir sürümde terk edilebilir. Lütfen analiz için Tencent Cloud yöntemini kullanın',
+        hurricaneHelp:
+            'dns.he.net üzerinde _acme-challenge.example.org için bir TXT kaydı oluşturun, dinamik güncellemeleri etkinleştirin ve bir belirteç oluşturun. example.org:token biçimini kullanın ve girdileri virgülle ayırın.',
+        hurricaneEdit: 'Mevcut belirteçleri korumak için boş bırakın. Yeni liste tüm belirteçlerin yerini alır.',
         dnsPodRemoved: 'kaldırıldı',
         dnsPodRemovedTip:
             'DnsPod, lego v5 sürümünde kaldırıldı; bu hesap sertifika başvurusu/yenilemesi için kullanılamaz. Lütfen TencentCloud DNS hesabına geçin.',
@@ -5628,6 +5801,10 @@ const message = {
         reject: 'Reddet',
         allPorts: 'Tüm Portlar',
         allProtocolHelper: 'Tüm protokoller ve portlar',
+        allIPv4: 'Tüm IPv4',
+        allIPv6: 'Tüm IPv6',
+        allIPv4AndIPv6: 'Tüm IPv4 ve IPv6',
+        customSource: 'Özel',
         sourceAddressPlaceholder: 'örn. 172.16.10.11, 172.16.0.0/24, 2001:db8::1 veya 2001:db8::/64',
         whitelistServicePortsHelper:
             'Tek bir port girin (1-65535). Bu işlem hizmetin dinleme portunu değiştirmez. Hizmet ayarlarında port değiştirildiğinde bu beyaz liste kaydı da güncellenir.',
@@ -8101,6 +8278,9 @@ const message = {
             siteEndTime: 'Web Sitesi Sona Ermesi',
             panelPwdEndTime: 'Panel Şifresi Sona Ermesi',
             panelUpdate: 'Yeni Panel Sürümü Mevcut',
+            appUpdate: 'Yeni Uygulama Sürümü Bildirimi',
+            appUpdateHelper:
+                'Yalnızca Uygulama Mağazası → Güncellemeler listesindeki uygulamalar sayılır. Yok sayılan uygulamalar ve sürümler hariç tutulur.',
             cpu: 'Sunucu CPU Uyarısı',
             memory: 'Sunucu Bellek Uyarısı',
             load: 'Sunucu Yük Uyarısı',
@@ -8169,6 +8349,7 @@ const message = {
             timeRule: 'Kalan süre {0} günden az olduğunda (işlenmezse ertesi gün tekrar gönderilir)',
             panelUpdateRule:
                 'Yeni bir panel sürümü algılandığında bir kez uyarı gönder (işlenmezse ertesi gün tekrar gönderilir)',
+            appUpdateRule: 'Uygulama güncellemeleri mevcutsa günde en fazla {0} hatırlatma gönder',
             avgRule:
                 '{0} dakika içinde ortalama {1} kullanımı {2}%’yi aşarsa, uyarı tetiklenir, günde {3} kez gönderilir',
             diskRule:
@@ -8382,6 +8563,16 @@ const message = {
             menu: 'Kaynak Senkronizasyonu',
             file: 'Dosya Aktarımı',
             fileSyncConfirm: '{0} düğümündeki {1} dosya/klasörü {2} düğümündeki {3} dizinine aktarmak istiyor musunuz?',
+            model: 'Model eşitleme',
+            modelNodeHint:
+                'Community Edition düğümleri model göndermeyi desteklemez ve hariç tutulur. “Tümü” yalnızca desteklenen alt düğümleri içerir.',
+            modelHint: 'Modeller her hedef düğümde ayarlanan model dizinine gönderilir. Mevcut yollar atlanır.',
+            transferMode: 'Aktarım modu',
+            serial: 'Sıralı',
+            parallel: 'Paralel',
+            concurrentNodes: 'Eş zamanlı düğüm sayısı',
+            modelAll: 'Aşağıdaki modeller tüm alt düğümlere gönderilecek. Devam edilsin mi?',
+            modelSelected: 'Aşağıdaki modeller şu düğümlere gönderilecek: {0}. Devam edilsin mi?',
             fileBatchDesc: 'Herhangi bir düğümden dosya veya klasör seçerek birden fazla hedef düğüme dağıtın.',
             fileSourceTitle: 'Kaynak dosyaları seç',
             fileSourceNode: 'Kaynak düğüm',
@@ -8740,6 +8931,20 @@ const message = {
             dir: 'Yerel Dizin',
         },
         cluster: {
+            planNextRun: 'Sonraki çalıştırma',
+            planScheduleCustomHelp:
+                '{0} gibi beş alanlı bir cron ifadesi ya da {1} veya {2} gibi bir çalışma aralığı kullanın.',
+            planAlertNoTargets: 'Seçilebilecek küme yedekleme planı yok.',
+            planAlertReselectTask: 'Önceki “{0}” göreviyle ilişkili küme kullanılamıyor. Lütfen başka bir görev seçin.',
+            planAlertNoChannels: 'Kullanılabilir bir uyarı bildirim kanalı yok.',
+            planAlertUpgradeRequired:
+                'Bu sayfadan küme yedekleme uyarıları oluşturmak için Core bileşenini güncelleyin.',
+            planAlertUnavailable: 'Ana panel düğümünün uyarı kanalları şu anda yüklenemiyor.',
+            planPasswordKeep: 'Kayıtlı parolayı korumak için boş bırakın.',
+            planPasswordClear: 'Kayıtlı parolayı temizle',
+            planUploadWarning: 'Uyarılarla tamamlandı',
+            planBackupResponseInvalid:
+                'Bu planın yedekleri yüklenemedi. Panel Core sürümünün güncel olduğunu kontrol edip tekrar deneyin.',
             cluster: 'Uygulama yüksek kullanılabilirliği',
             name: 'Küme adı',
             addCluster: 'Küme ekle',
@@ -8786,19 +8991,19 @@ const message = {
             restoreOriginalWarning:
                 'Veritabanı bağlantıları kesilir. Özgün küme yedekteki duruma döner ve replikalar yeniden eşitlenir.',
             restoreOriginalConfirm: 'Üzerine yazmayı onaylamak için {0} küme adını girin.',
-            restoreCredentials:
-                'Yedek oluşturulduğu sırada geçerli olan yönetici ve replikasyon kimlik bilgilerini girin. Replikasyon kimlik bilgilerini değiştirmek için yeni bir replikasyon kullanıcısı ve parolası girin.',
-            restoreCredentialAtBackup: 'Yedekleme sırasındaki {0}',
-            restoreSetNewAdminPassword: 'Yeni yönetici parolası belirle',
             restoreNewAdminPassword: 'Yeni yönetici parolası',
-            restoreReplaceReplicationCredentials: 'Replikasyon kimlik bilgilerini değiştir',
             restoreNewReplicationUser: 'Yeni replikasyon kullanıcısı',
             restoreNewReplicationPassword: 'Yeni replikasyon parolası',
-            restoreRetryCredentials: 'Kimlik bilgilerini güncellemeyi yeniden dene',
-            restoreRetryCredentialsHelp:
-                'Veriler geri yüklendi. Geri yükleme sırasında güncellemeyi seçtiğiniz kimlik bilgilerini yeniden girin.',
+            restoreReplicationUserFormat: 'ASCII harfleri, rakam veya _ kullanın. İlk karakter harf veya _ olmalı.',
+            restoreReplicationUserReserved: 'Bu kullanıcı adı ayrılmıştır.',
+            restoreCredentialPasswordFormat:
+                'Parola en fazla 512 UTF-8 baytı içerebilir ve kontrol karakteri içeremez.',
             archiveImportHint:
-                'Uygulama yüksek kullanılabilirliği ile oluşturulan .tar.gz küme yedeğini seçin. Şifrelenmişse orijinal parolayı girin.',
+                'Yalnızca Uygulama Yüksek Erişilebilirliği bölümünde oluşturulan .tar.gz küme yedekleri desteklenir. Arşiv manifest.json dosyasını içermelidir.',
+            archiveImportCrossServerHint:
+                'Başka sunucularda oluşturulan yedekler içe aktarılabilir ve içe aktarma düğümünde yeni kümeler olarak geri yüklenebilir. Bu düğüm, yedeğin veritabanı türünü ve sürümünü desteklemelidir.',
+            archiveImportPasswordHint: 'Şifrelenmiş yedeği geri yüklerken yedeğin orijinal parolasını girin.',
+            validateArchive: 'Yedeği doğrula',
             backupDataSize: 'Veri Boyutu',
             appStoreOnly: 'Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin.',
             noMatchingReplicaVersion: 'Bu düğümde birincil sunucuyla aynı sürümde bir replika şablonu yok.',
@@ -8861,10 +9066,16 @@ const message = {
             noParameters: 'Görüntülenecek parametre yok',
             lagSeconds: 'Çoğaltma gecikmesi (saniye)',
             offsetBytes: 'Çoğaltma konumu (bayt)',
+            memberOperationConfirm: '“{0}” küme üyesinde “{1}” işlemi uygulansın mı?',
             taskQueued: 'Görev kabul edildi',
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',
             removeMemberRecordNotice: 'Bu işlem üye kaydını kaldırır.',
+            deleteImageHelper:
+                'Bu küme üyesinin imajlarını bulunduğu düğümden kaldırır. Konteynerlerin hâlâ kullandığı imajlar atlanır. Temizleme başarısız olursa kaldırma işlemi devam eder.',
+            deleteClusterBackups: 'Bu Kümenin Yedeklerini Sil',
+            deleteClusterBackupsHelper:
+                'Kaldırma başarıyla tamamlandığında, yükseltme öncesi yedekler dahil bu kümenin tüm yedekleri silinir.',
             primaryRemovalBlocked:
                 'Önce bu kümedeki {0} rolüne sahip tüm örnekleri kaldırın. Bir örnek artık mevcut değilse kaydını kaldırın.',
             taskAwaitingConfirmation: 'Sunucu onayı bekleniyor',
@@ -8940,6 +9151,41 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        maxHops: 'Atlama sınırına ({0}) ulaşıldı, hedefe varış doğrulanamadı',
+        limit: 'Toplam zaman aşımı (sn)',
+        normal: 'Paket kaybı yok',
+        loss: 'Paket kaybı {0}',
+        noReply: 'Yanıt yok',
+        reached: 'Hedefe ulaşıldı',
+        unconfirmed: 'Hedefe ulaşıldığı doğrulanamadı',
+        unreachable: 'Hedefe ulaşılamıyor',
+        refused: 'Bağlantı reddedildi',
+        reset: 'Bağlantı sıfırlandı',
+        resolution: 'DNS çözümlemesi başarısız',
+        certificate: 'Sertifika doğrulanamadı',
+        connected: 'Bağlandı',
+        resolved: 'Çözümlendi',
+        packets: 'Gönderilen {0}, alınan {1}',
+        hops: 'Son atlama {0}',
+        redacted: 'Geçmiş yalnızca site adresini tutar. Tekrar denemeden önce yolu ve parametreleri kontrol edin.',
+        ttfb: 'Bağlantı kurulumu dahil ilk bayta kadar geçen süre.',
+        result: 'Sonuç',
+        title: 'Ağ tanılama',
+        target: 'Hedef',
+        run: 'Denetimi başlat',
+        count: 'Paket sayısı',
+        record: 'Kayıt türü',
+        empty: 'Sonuçları görmek için bir hedef girin ve denetimi başlatın.',
+        recent: 'Son kontroller',
+        clear: 'Temizle',
+        server: 'DNS sunucusu IP adresi',
+        redirect: 'Yönlendirmeleri izle (en fazla 5)',
+        hint: 'Denetimler mevcut düğümden çalıştırılır. HTTP, GET kullanır.',
+        completed: 'Tamamlandı',
+        failed: 'Başarısız',
+        timeout: 'Zaman aşımı',
+    },
     ...getFuLocaleMessage('tr'),
     ...message,
 };

@@ -128,6 +128,13 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddSSLSyncDir,
 		migrations.AddOllamaModelDescription,
 		migrations.AddHostSudoPassword,
+		migrations.AddWebsiteSortOrder,
+		migrations.AddAppInstallRestorePending,
+		migrations.AddCronjobSkippedCount,
+		migrations.AddFileShareTargetPath,
+		migrations.RegisterPgvectorDatabases,
+		migrations.AddBackupCompression,
+		migrations.AddPbootCMSPHPExtensions,
 	}
 }
 
@@ -158,6 +165,7 @@ func migrateAlertDB(db *gorm.DB) error {
 		migrations.AddAlertAuditUser,
 		migrations.AddAlertTaskDeliveryLogID,
 		migrations.AddClusterAlertTargetState,
+		migrations.AddAppUpdateAlertTimeRange,
 	})
 	return m.Migrate()
 }

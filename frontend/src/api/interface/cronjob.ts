@@ -64,7 +64,10 @@ export namespace Cronjob {
         timeoutItem: number;
         timeoutUnit: string;
         status: string;
+        lastRecordStatus?: string;
+        lastRecordTime?: string;
         secret: string;
+        compressType?: string;
         hasAlert: boolean;
         alertCount: number;
         alertTriggerMode?: CronjobAlertTriggerMode;
@@ -116,6 +119,7 @@ export namespace Cronjob {
         timeout: number;
         ignoreErr: boolean;
         secret: string;
+        compressType?: string;
 
         alertCount: number;
         alertTriggerMode?: CronjobAlertTriggerMode;
@@ -161,6 +165,7 @@ export namespace Cronjob {
         ignoreErr: boolean;
         snapshotRule: string;
         secret: string;
+        compressType?: string;
 
         sourceAccounts: Array<string>;
         downloadAccount: string;
@@ -213,6 +218,7 @@ export namespace Cronjob {
         status: string;
     }
     export interface Record {
+        skippedCount: number;
         id: number;
         cronjobName?: string;
         taskID: string;

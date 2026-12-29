@@ -103,6 +103,10 @@ type FileEdit struct {
 	Content string `json:"content"`
 }
 
+type FileBackup struct {
+	Path string `json:"path" validate:"required"`
+}
+
 type FileRename struct {
 	OldName string `json:"oldName" validate:"required"`
 	NewName string `json:"newName" validate:"required"`
@@ -226,7 +230,8 @@ type FileRemarkUpdate struct {
 }
 
 type FileShareCreate struct {
-	Path          string  `json:"path" validate:"required"`
-	ExpireMinutes int     `json:"expireMinutes" validate:"min=0,max=10080"`
-	Password      *string `json:"password"`
+	Path                string  `json:"path" validate:"required"`
+	ConfirmedTargetPath string  `json:"confirmedTargetPath"`
+	ExpireMinutes       int     `json:"expireMinutes" validate:"min=0,max=10080"`
+	Password            *string `json:"password"`
 }

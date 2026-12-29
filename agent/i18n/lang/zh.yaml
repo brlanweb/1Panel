@@ -107,6 +107,7 @@ ErrBackupCheck: "备份账号测试连接失败 {{ .err }}"
 ErrBackupLocalDelete: "暂不支持删除本地服务器备份账号"
 ErrBackupLocalCreate: "暂不支持创建本地服务器备份账号"
 ErrAlertConfigInUse: "告警配置正在使用中，无法删除"
+ErrClusterBackupPlanAlertUnavailable: "无法访问主节点的告警渠道，请检查 Agent 版本和状态。"
 ErrAlertConfigPhoneExist: "手机号已存在"
 
 # 应用
@@ -122,6 +123,7 @@ Err1PanelNetworkFailed: '默认容器网络创建失败！{{ .detail }}'
 ErrFileParse: '应用 docker-compose 解析失败'
 ErrInstallDirNotFound: '安装目录不存在，如需卸载请选强制卸载'
 AppStoreIsUpToDate: '应用商店已是最新版本'
+ErrOfflineAppStore: "离线节点需要先启用自定义应用仓库"
 LocalAppVersionNull: '{{ .name }} 应用未同步到版本！无法添加到应用列表'
 LocalAppVersionErr: '{{ .name }} 同步版本 {{ .version }} 失败！{{ .err }}'
 ErrFileNotFound: '{{ .name }} 文件不存在'
@@ -134,6 +136,7 @@ ErrContainerMsg: '{{ .name }} 容器异常，具体请在容器页面查看日�
 ErrAppBackup: '{{ .name }} 应用备份失败 {{ .err }}'
 ErrVersionTooLow: '当前 1Panel 版本过低，无法更新应用商店，请升级版本之后操作'
 ErrAppNameExist: '应用名称已存在'
+ErrClusterInstallNameInUse: "该名称已在所选服务器上使用，请修改集群成员名称。"
 ErrAppInstallNameExist: '应用安装名称 {{ .name }} 已存在'
 AppStoreIsSyncing: '应用商店同步中，请稍后重试'
 ErrGetCompose: "docker-compose.yml 文件获取失败！{{ .detail }}"
@@ -162,7 +165,13 @@ PullImageTimeout: "拉取镜像超时，请调整镜像加速配置"
 ErrAppIsDown: "{{ .name }} 应用状态异常，请检查"
 ErrCustomApps: "存在已安装应用，请先卸载"
 ErrCustomRuntimes: "存在已安装运行环境，请先删除"
+ErrAppStoreSwitchBlocked: "无法切换仓库。当前节点已安装 {{.runtimes}} 个运行环境、{{.apps}} 个非本地应用，请先移除后重试。"
 ErrAppVersionDeprecated: "{{ .name }} 应用不适配当前 1Panel 版本，跳过"
+ErrDockerDebugLocal: "仅支持默认的本地 Docker 套接字。"
+ErrDockerLiveRestoreSwarm: "无法确认 Swarm 已停用，不能开启 Live Restore。"
+ErrDockerDebugLevel: "开启调试模式前，请将 log-level 设为 info 或 debug。"
+ErrDockerDebugRestored: "切换失败，已恢复原配置和调试状态。 {{ .detail }}"
+ErrDockerDebugRecovery: "无法确认恢复结果，请检查 daemon.json 和 Docker 运行状态。 {{ .detail }}"
 ErrDockerFailed: "Docker 状态异常，请检查服务状态"
 ErrDockerComposeCmdNotFound: "Docker Compose 命令不存在，请先在宿主机安装"
 UseExistImage: "镜像已存在，使用存量镜像"
@@ -194,10 +203,14 @@ ErrPathNotFound: "目录不存在"
 ErrMovePathFailed: "目标路径不能包含原路径！"
 ErrFileSameTarget: "源文件或目录与目标相同。"
 ErrLinkPathNotFound: "目标路径不存在！"
+ErrFileBackupNotRegular: "仅支持备份普通文件。"
+ErrFileBackupSourceChanged: "源文件在备份过程中发生变化，请重试。"
 ErrFileIsExist: "文件或文件夹已存在！"
 ErrFileUpload: "{{ .name }} 上传文件失败 {{ .detail }}"
 ErrFileDownloadDir: "不支持下载目录"
 ErrFileSharePath: "无效的分享路径或目标不是文件"
+ErrFileShareTargetConfirmation: "请确认当前分享目标后再生成链接"
+ErrFileShareUnavailable: "分享文件不可用"
 ErrFileShareInvalid: "分享链接无效或已失效"
 ErrFileShareExpired: "分享链接已过期"
 ErrFileSharePassword: "访问密码错误"
@@ -206,6 +219,7 @@ ErrFileSharePasswordPolicy: "访问密码至少 4 位"
 ErrFileShareRateLimit: "访问过于频繁，请稍后再试"
 ErrCmdNotFound: "{{ .name }} 命令不存在，请先在宿主机安装此命令"
 ErrSourcePathNotFound:  "源目录不存在"
+ErrFavoriteDeleteProtected: "所选文件或目录涉及收藏保护，请先取消相应收藏。"
 ErrFavoriteExist: "已收藏此路径"
 ErrInvalidChar: "禁止使用非法字符"
 ErrPathNotDelete: "所选目录不可删除"
@@ -213,6 +227,7 @@ ErrLogFileToLarge: "日志文件超过 500M，无法打开"
 FileDropFailed: "清理文件 {{ .name }} 失败 {{ .err }}"
 FileDropSuccess: "清理 {{ .name }} 成功，文件 {{ .count }}，释放 {{ .size }}"
 FileDropSum: "文件清理完成，共 {{ .count }}，释放 {{ .size }}"
+ErrArchivePasswordRequired: '该压缩包已加密，请输入压缩密码'
 ErrBadDecrypt: "压缩包密码错误，解压失败，请检查后重试"
 
 # 网站
@@ -503,6 +518,9 @@ AgentPluginUninstall: "卸载插件"
 TaskRestart: "重启"
 TaskProtect: "防护"
 TaskBackup: "备份"
+ClusterBackupPlanAlertType: "备份集群"
+ClusterBackupPlanWarningTitle: "{{ .name }} 已完成，有警告"
+ClusterBackupPlanWarningAlert: "集群备份计划 {{ .name }} 在 {{ .node }}（{{ .ip }}）上完成，有警告。请查看计划报告。"
 TaskRecover: "恢复"
 TaskRollback: "回滚"
 TaskPull: "拉取"
@@ -515,6 +533,7 @@ TaskImport: "导入"
 TaskExport: "导出"
 Website: "网站"
 App: "应用"
+TaskClusterMemberOperation: "{{ .operation }}集群成员 [{{ .name }}]"
 Runtime: "运行环境"
 Database: "数据库"
 ConfigFTP: "创建 FTP 用户 {{ .name }}"
@@ -678,6 +697,7 @@ SSLAlert: "您的 {{ .node }}{{ .ip }} 面板，有 {{ .num }} 张SSL证书将�
 DiskUsedAlert: "您的 {{ .node }}{{ .ip }} 面板，磁盘 {{ .name }} 已使用 {{ .used }}，请登录面板查看详情。"
 ResourceAlert: "您的 {{ .node }}{{ .ip }} 面板，平均 {{ .time }} 分钟内的 {{ .name }} 使用率为 {{ .used }}，请登录面板查看详情。"
 PanelVersionAlert: "您的 {{ .node }}{{ .ip }} 面板，有最新面板版本可供升级，请登录面板查看详情。"
+AppUpdateAlert: "节点 {{ .node }}{{ .ip }} 上有 {{ .num }} 个应用可升级，请前往「应用商店 → 可升级」查看详情。"
 PanelPwdExpirationAlert: "您的 {{ .node }}{{ .ip }} 面板，面板密码将在 {{ .day }} 天后到期，请登录面板查看详情。"
 CommonAlert: "您的 {{ .node }}{{ .ip }} 面板，{{ .msg }}，请登录面板查看详情。"
 NodeExceptionAlert: "您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 个节点存在异常，请登录面板查看详情。"
@@ -694,6 +714,9 @@ DeviceNotFound: "设备 {{ .name }} 未找到"
 DeviceIsMounted: "设备 {{ .name }} 已挂载，请先卸载"
 PartitionDiskErr: "分区失败，{{ .err }}"
 FormatDiskErr: "格式化磁盘失败，{{ .err }}"
+DiskFilesystemUnknown: "挂载失败，未能识别文件系统。请确认分区已格式化，且系统支持该文件系统。"
+DiskFilesystemMountFailed: "无法挂载 {{ .name }} 分区。请检查文件系统是否完整，以及系统是否支持该格式。"
+DiskAutoMountConfigFailed: "磁盘已挂载，但开机自动挂载配置保存失败。请检查 /etc/fstab。"
 MountDiskErr: "挂载磁盘失败，{{ .err }}"
 XfsNotFound: "未检测到 xfs 文件系统，请先安装 xfsprogs"
 
@@ -757,6 +780,9 @@ FirewallRestoreForwardingRulesStep: "恢复数据库端口转发规则"
 FirewallInspectDockerGuardStep: "检查 Docker 防火墙后端和防护策略"
 FirewallInitializeDockerGuardStep: "初始化并绑定 {{ .name }} 端口防护链"
 FirewallPersistDockerGuardStep: "保存 Docker 端口防护状态"
+FileTaskBackup: "备份文件"
+FileTaskBackupDestination: "备份路径：{{ .path }}"
+FileTaskBackupWaiting: "等待文件备份"
 FileTaskCopy: '复制文件到 {{ .dst }}'
 FileTaskMove: '移动文件到 {{ .dst }}'
 FileTaskCompress: '压缩文件到 {{ .dst }}'
@@ -775,7 +801,7 @@ ErrIPv6RACheckFailed: "无法检查 IPv6 网络配置，已阻止启用转发。
 ErrSSHPublicKey: "请输入有效的 SSH 公钥"
 ErrSSHPrivateKey: "SSH 私钥格式无效或密码错误；加密私钥需要填写原密码"
 ErrSSHKeyMismatch: "SSH 公钥与私钥不匹配"
-ErrSSHPasswordAuth: "SSH 密码认证失败，请检查用户名和密码，并确认目标主机允许密码登录。"
+ErrSSHAuth: "SSH 认证失败，请检查用户名和密码或 SSH 密钥，并确认目标主机允许所选的认证方式。"
 
 # 虚拟机
 ErrVMNotFound: "虚拟机不存在"
@@ -854,11 +880,20 @@ ContainerImageCheckFailed: "容器 {{ .name }} 检查失败：{{ .error }}；保
 ContainerImageCheckSkipped: "跳过 {{ .name }}：非 Docker Hub 标签镜像、本地镜像或固定 digest"
 ContainerImageCheckAvailable: "容器 {{ .name }} 可升级：{{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "容器 {{ .name }} 未发现更新"
+ContainerImageCheckUsingMirror: "本轮使用镜像加速器 {{ .mirror }}。"
+ContainerImageCheckMirrorDiffers: "容器 {{ .name }} 使用的 {{ .image }} 与加速器中的同标签镜像不同，未确认上游版本"
+ContainerImageCheckMirrorMatches: "容器 {{ .name }} 使用的 {{ .image }} 与加速器中的同标签镜像一致，未确认上游版本"
+ContainerImageCheckCurrentTagOnly: "容器 {{ .name }} 仅检查了 {{ .image }} 的当前标签，其他版本未检查"
 ContainerImageCheckChanged: "容器 {{ .name }} 已删除或镜像发生变化，未保存本次结果"
 ContainerImageCheckSummary: "检查结束：成功 {{ .checked }}，可升级 {{ .updates }}，失败 {{ .failed }}，跳过 {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} 个容器检查失败，请查看任务日志"
 
-ErrImageCheckProxyRequired: "当前运行环境下，如需检查镜像是否更新，请优先配置代理服务器"
+ContainerImageCheckStopped: "本轮检查已停止。{{ .reason }} 剩余 {{ .remaining }} 个容器未检查。"
+ErrImageCheckProxyInvalid: "面板代理配置无效，请检查代理设置。"
+ErrImageCheckRateLimited: "Docker Hub 已限流（HTTP 429），请稍后重试。"
+ErrImageCheckSourcesUnavailable: "Docker Hub 和已配置的镜像加速器均不可用。"
+ErrImageCheckRegistryUnavailable: "Docker Hub 服务暂时不可用，请稍后重试。"
+ErrImageCheckRegistryUnreachable: "当前节点无法连接 Docker Hub。请检查网络，也可配置 Docker 镜像加速器或面板代理后重试。"
 
 ErrPHPExtensionsConflict: "同名 PHP 扩展模版已存在且内容不同，未覆盖"
 
@@ -874,6 +909,7 @@ ErrClusterInstallContainerInspect: "无法读取数据库容器 {{ .name }} 的�
 ErrClusterInstallDatabaseNotReady: "数据库未通过就绪检查。"
 ErrClusterInstallContainerStartup: "数据库容器 {{ .name }} 启动后未就绪。请查看容器日志。"
 ErrClusterAppOnly: "请在「应用高可用」中安装或升级此应用。"
+ErrPanelMCPAppOnly: "请在 MCP 管理中安装或升级 1Panel MCP。"
 ErrClusterUpgradeRequest: "集群升级请求无效。"
 ErrClusterUpgradeMember: "集群成员必须处于运行状态才能升级。"
 ErrClusterUpgradeMultipleContainers: "当前集群成员包含多个容器，暂不支持升级。"
@@ -884,10 +920,11 @@ ErrClusterUpgradeLayout: "升级配置与运行中的容器不一致。请检查
 ErrClusterUpgradePersistence: "Redis 主实例的数据持久化状态异常。请检查持久化设置和磁盘状态后重试。"
 ErrClusterUpgradeRecoveryRequired: "升级失败时，集群成员的数据可能已发生变化。请使用已校验的备份恢复为新集群后再恢复业务。"
 ErrClusterUpgradeTarget: "集群成员版本已变化，或目标版本不再符合升级条件。请刷新升级计划。"
+TaskClusterImageInUse: "当前镜像正在使用，跳过删除。"
 ErrClusterUpgradeImageCleanup: "升级成功，但无法删除旧镜像 {{ .name }}。"
 ErrClusterUpgradeImageProbe: "无法校验目标镜像 {{ .image }} 的 {{ .engine }} 版本。请检查镜像和应用模板。"
 ErrClusterUpgradeImageVersion: "目标 {{ .engine }} 镜像 {{ .image }} 的实际版本为 {{ .actual }}，与升级目标 {{ .expected }} 不一致。请检查应用模板。"
-ErrClusterUpgradeComposePullPolicy: "当前 Docker Compose 无法仅使用已校验的本地镜像启动应用。请更新 Docker Compose，或使用固定的镜像标签。"
+ErrClusterUpgradeComposePullPolicy: "当前 Docker Compose 无法仅使用已校验的本地镜像启动集群成员。请更新 Docker Compose，或使用固定的镜像标签。"
 ErrClusterArchivePassphraseRequired: "请输入备份密码。"
 ErrClusterArchiveFormat: "不支持此集群备份文件格式。"
 ErrClusterArchiveTruncated: "集群备份文件不完整。"
@@ -901,7 +938,7 @@ ErrClusterArchivePayload: "备份数据与集群备份元数据不匹配。"
 ErrClusterArchiveChecksum: "集群备份数据校验和不匹配。"
 ErrClusterArchiveImportHeader: "集群备份导入请求头无效。"
 ErrClusterBackupID: "集群备份 ID 无效。"
-ErrClusterBackupEngineMismatch: "备份文件的数据库类型与所选应用不匹配。"
+ErrClusterBackupEngineMismatch: "备份文件的数据库类型与所选数据库类型不匹配。"
 ErrClusterBackupSelectFile: "请选择 .tar.gz 格式的集群备份文件。"
 ErrClusterBackupFileInaccessible: "无法访问集群备份文件。"
 ErrClusterBackupRegularFile: "集群备份文件必须是普通文件。"
@@ -915,6 +952,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL 复制凭据不可�
 ErrClusterBackupRedisNotPrimary: "Redis 实例不是主实例。"
 ErrClusterBackupRedisVersion: "无法获取 Redis 版本。"
 ErrClusterBackupUnsupportedEngine: "此数据库引擎不支持集群备份。"
+ErrClusterBackupStorageAccount: "共享备份账号不可用或不支持集群备份。"
+ErrClusterBackupStorageLocation: "集群备份的存储位置无效或已变更。"
+ErrClusterBackupStorageUpload: "无法上传集群备份文件。"
+ErrClusterBackupStorageDownload: "无法从存储下载集群备份文件。"
+ErrClusterBackupStorageDelete: "无法从存储删除集群备份文件。"
 ErrClusterCommandFailed: "执行 {{ .name }} 失败"
 ErrClusterPasswordRequestInvalid: "集群改密请求无效。"
 ErrClusterPasswordMemberUnavailable: "数据库成员已变更，或其容器未运行。"
@@ -946,8 +988,7 @@ ErrClusterRestoreRedisCatalogPersistence: "恢复 Redis 需要使用应用目录
 ErrClusterRestoreRedisCatalogRDB: "恢复 Redis 快照需要使用应用目录模板中的 RDB 配置。"
 ErrClusterRestoreMySQLCredentials: "恢复后的 MySQL 管理员凭据验证失败，请使用备份时的凭据。"
 ErrClusterRestoreCredentialsInvalid: "恢复凭据配置无效。"
-ErrClusterRestoreCredentialsPending: "备份数据已恢复，凭据尚待更新。"
-ErrClusterRestoreCredentialsNotPending: "本次恢复没有待更新的凭据。"
+ErrClusterRestoreIncomplete: "集群恢复未完成。请查看恢复任务日志。"
 ErrClusterRestoreReplicationCredentials: "无法应用或验证复制凭据。"
 ErrClusterRestoreEngineVersion: "数据库引擎版本 {{ .current }} 与备份版本 {{ .expected }} 不一致。"
 ErrClusterRestoreDatabaseNotReady: "恢复后的数据库未就绪"
@@ -995,3 +1036,17 @@ ProxyCacheSummary: "已清空 {{ .cleared }} 个，无需清理 {{ .skipped }} �
 ProxyCacheReloadFailed: "缓存已清空，OpenResty 重载失败"
 
 PartedNotFound: '未检测到 parted 分区工具，请先安装'
+
+ErrDiagnosticTarget: "检测目标格式不正确"
+ErrDiagnosticBusy: "当前检测任务已满，请稍后重试"
+ErrDiagnosticNXDomain: "域名不存在"
+ErrDiagnosticNoRecord: "未找到指定类型的记录"
+ErrDiagnosticFailed: "检测失败: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '服务器语言操作失败。'
+ErrLocaleReview: '无法确认配置已恢复，请检查系统语言配置后再试。'
+ErrLocaleTransaction: '无法验证安装计划或涉及其他软件包，请检查软件包依赖。'
+ErrLocaleBusy: '其他语言操作正在进行，请稍后再试。'
+ErrLocaleConflict: '语言配置已变化或存在冲突，请检查系统配置并重新打开设置。'
+ErrLocaleInvalid: '语言无效或当前操作不支持该语言。'

@@ -163,7 +163,7 @@ func (b *BaseApi) SearchSecurityScans(c *gin.Context) {
 // @Summary Start AI security analysis
 // @Accept json
 // @Param request body dto.SecurityAnalyze true "request"
-// @Success 200
+// @Success 200 {object} dto.SecurityAnalyzeResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /toolbox/security/analyze [post]
@@ -173,11 +173,12 @@ func (b *BaseApi) AnalyzeSecurity(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	if err := runtimeSecurityService.Analyze(req); err != nil {
+	data, err := runtimeSecurityService.Analyze(req)
+	if err != nil {
 		helper.InternalServer(c, err)
 		return
 	}
-	helper.Success(c)
+	helper.SuccessWithData(c, data)
 }
 
 // @Tags Runtime Security

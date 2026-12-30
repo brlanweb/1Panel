@@ -44,7 +44,7 @@
                     <el-option
                         v-for="item in alertConfigs"
                         :key="item.id"
-                        :label="item.title || item.type"
+                        :label="alertConfigText(item)"
                         :value="String(item.id)"
                     />
                 </el-select>
@@ -69,6 +69,7 @@ import { pageAgentAccounts } from '@/api/modules/ai';
 import { ListAlertConfigs } from '@/api/modules/alert';
 import { getSecurityConfig, updateSecurityConfig } from '@/api/modules/toolbox';
 import { MsgSuccess } from '@/utils/message';
+import { getAlertConfigDisplayName } from '@/views/setting/alert/setting/drawer/secret-field';
 
 const autoActions = ['block_ip', 'stop_container', 'quarantine_file'];
 const visible = ref(false);
@@ -84,6 +85,18 @@ const form = reactive({
     scanInterval: 0,
     alertMethods: [] as string[],
 });
+
+// The stored title is a translation key, so the label is built like on the
+// alert pages: the channel's own name, if it has one, and its type.
+const alertConfigText = (item: Alert.AlertConfigInfo) => {
+    const type = i18n.global.t(`xpack.alert.${item.type === 'email' ? 'mail' : item.type}`);
+    try {
+        const name = getAlertConfigDisplayName(item.type, JSON.parse(item.config || '{}'));
+        return name ? `${name} (${type})` : type;
+    } catch {
+        return type;
+    }
+};
 
 const acceptParams = async () => {
     visible.value = true;

@@ -3222,6 +3222,8 @@ const message = {
             operateConfirm: '將對核心行為監控執行 [{0}] 操作，是否繼續？',
             scanNow: '入侵掃描',
             analyzeNow: 'AI 分析',
+            noEvidence:
+                '最近 24 小時沒有安全事件，也沒有可分析的掃描發現，本次未呼叫 AI。如尚未掃描，請先執行入侵掃描。',
             analyze: 'AI 分析',
             events: '安全事件',
             scans: '掃描記錄',

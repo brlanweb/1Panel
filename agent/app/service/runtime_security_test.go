@@ -224,6 +224,29 @@ func TestSecurityEventAggregation(t *testing.T) {
 	}
 }
 
+func TestAnalyzeWithoutEvidenceIsNotAnError(t *testing.T) {
+	setupRuntimeSecurityTest(t)
+	service := NewIRuntimeSecurityService()
+	if _, err := service.Analyze(dto.SecurityAnalyze{}); err == nil {
+		t.Fatal("a missing model must still be reported")
+	}
+	if err := settingRepo.UpdateOrCreate(runtimeSecurityConfigKey, `{"accountId":1}`); err != nil {
+		t.Fatal(err)
+	}
+	clean := model.SecurityScan{Status: constant.SecurityStatusSuccess, Findings: "[]", Warnings: "[]"}
+	if err := runtimeSecurityRepo.Create(&clean); err != nil {
+		t.Fatal(err)
+	}
+	for _, scanID := range []uint{0, clean.ID} {
+		if result, err := service.Analyze(dto.SecurityAnalyze{ScanID: scanID}); err != nil || result.Started {
+			t.Fatalf("scan %d: %+v %v", scanID, result, err)
+		}
+	}
+	if total, _, err := service.SearchAnalyses(dto.PageInfo{Page: 1, PageSize: 10}); err != nil || total != 0 {
+		t.Fatalf("no analysis may be recorded: %d %v", total, err)
+	}
+}
+
 func TestRuntimeSecurityConfigRequiresModel(t *testing.T) {
 	setupRuntimeSecurityTest(t)
 	service := NewIRuntimeSecurityService()

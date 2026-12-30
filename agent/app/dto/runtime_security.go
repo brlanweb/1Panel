@@ -54,6 +54,11 @@ type SecurityAnalyze struct {
 	Language string `json:"language" validate:"max=32"`
 }
 
+// SecurityAnalyzeResult has Started false when there is nothing to analyze.
+type SecurityAnalyzeResult struct {
+	Started bool `json:"started"`
+}
+
 type SecurityAnalysisInfo struct {
 	model.SecurityAnalysis
 	AttackChain []string `json:"attackChain"`

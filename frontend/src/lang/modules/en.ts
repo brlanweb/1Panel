@@ -4127,6 +4127,8 @@ const message = {
             operateConfirm: 'Run [{0}] on kernel monitoring. Continue?',
             scanNow: 'Intrusion Scan',
             analyzeNow: 'AI Analysis',
+            noEvidence:
+                'No security events in the last 24 hours and no scan findings to analyze, so the AI was not called. If you have not scanned yet, run an intrusion scan first.',
             analyze: 'AI Analysis',
             events: 'Events',
             scans: 'Scans',

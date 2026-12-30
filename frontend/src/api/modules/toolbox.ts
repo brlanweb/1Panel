@@ -181,7 +181,7 @@ export const searchSecurityScans = (param: ReqPage) => {
     return http.post<ResPage<Toolbox.SecurityScan>>(`/toolbox/security/scan/search`, param);
 };
 export const analyzeSecurity = (scanId: number, language: string) => {
-    return http.post(`/toolbox/security/analyze`, { scanId, language });
+    return http.post<Toolbox.SecurityAnalyzeResult>(`/toolbox/security/analyze`, { scanId, language });
 };
 export const searchSecurityAnalyses = (param: ReqPage) => {
     return http.post<ResPage<Toolbox.SecurityAnalysis>>(`/toolbox/security/analysis/search`, param);

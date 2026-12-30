@@ -24,7 +24,7 @@
                             :disabled="!status.isSupported"
                             @click="onInstall"
                         >
-                            {{ $t('commons.operate.install') }}
+                            {{ operationText('install') }}
                         </el-button>
                         <template v-else>
                             <el-button
@@ -38,7 +38,7 @@
                                 link
                                 @click="onOperate(item)"
                             >
-                                {{ $t('commons.operate.' + item) }}
+                                {{ operationText(item) }}
                             </el-button>
                         </template>
                         <el-divider direction="vertical" />
@@ -318,7 +318,7 @@ import TaskLog from '@/components/log/task/index.vue';
 import Setting from '@/views/toolbox/security/setting/index.vue';
 import { dateFormat } from '@/utils/date';
 import { newUUID } from '@/utils/id';
-import { MsgSuccess } from '@/utils/message';
+import { MsgInfo, MsgSuccess } from '@/utils/message';
 
 const severities = ['critical', 'high', 'medium', 'low'];
 const loading = ref(false);
@@ -345,6 +345,10 @@ const pagination = reactive({ currentPage: 1, pageSize: 20, total: 0 });
 let timer: ReturnType<typeof setTimeout> | undefined;
 let requestID = 0;
 
+const operationText = (value: string) => {
+    const group = value === 'install' || value === 'uninstall' ? 'button' : 'operate';
+    return i18n.global.t(`commons.${group}.${value}`);
+};
 const severityText = (value: string) => i18n.global.t('toolbox.security.' + value);
 const statusText = (value: string) => i18n.global.t('toolbox.security.status' + value);
 const severityType = (value: string) => {
@@ -416,11 +420,13 @@ const confirm = (message: string) =>
         () => false,
     );
 
+const showSuccess = () => MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+
 const run = async (request: () => Promise<unknown>) => {
     loading.value = true;
     try {
-        await request();
-        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+        // A request that reports its own result returns false.
+        if ((await request()) !== false) showSuccess();
     } catch {
         // The request layer has already shown the error.
     } finally {
@@ -437,8 +443,8 @@ const onInstall = async () => {
 };
 
 const onOperate = async (operation: string) => {
-    const name = i18n.global.t('commons.operate.' + operation);
-    if (!(await confirm(i18n.global.t('toolbox.security.operateConfirm', [name])))) return;
+    const message = i18n.global.t('toolbox.security.operateConfirm', [operationText(operation)]);
+    if (!(await confirm(message))) return;
     await run(() => operateSecurity(operation));
 };
 
@@ -451,7 +457,12 @@ const onScan = async () => {
 const onAnalyze = async (scanId: number) => {
     tab.value = 'analysis';
     pagination.currentPage = 1;
-    await run(() => analyzeSecurity(scanId, i18n.global.locale.value));
+    await run(async () => {
+        const { data } = await analyzeSecurity(scanId, i18n.global.locale.value);
+        // Having nothing to analyze is a normal result, not a failure.
+        if (!data.started) MsgInfo(i18n.global.t('toolbox.security.noEvidence'));
+        return data.started;
+    });
 };
 
 const onAction = async (row: Toolbox.SecurityAction, operation: 'execute' | 'rollback' | 'ignore') => {

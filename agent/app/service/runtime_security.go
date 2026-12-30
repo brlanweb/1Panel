@@ -47,7 +47,7 @@ type IRuntimeSecurityService interface {
 	SearchEvents(req dto.SecurityEventSearch) (int64, []model.SecurityEvent, error)
 	StartScan() error
 	SearchScans(req dto.PageInfo) (int64, []dto.SecurityScanInfo, error)
-	Analyze(req dto.SecurityAnalyze) error
+	Analyze(req dto.SecurityAnalyze) (dto.SecurityAnalyzeResult, error)
 	SearchAnalyses(req dto.PageInfo) (int64, []dto.SecurityAnalysisInfo, error)
 	SearchActions(req dto.SecurityActionSearch) (int64, []model.SecurityAction, error)
 	OperateAction(req dto.SecurityActionOperate, operator string, clientIPs []string) error
@@ -302,12 +302,18 @@ func (u *RuntimeSecurityService) SearchScans(req dto.PageInfo) (int64, []dto.Sec
 	return total, items, nil
 }
 
-func (u *RuntimeSecurityService) Analyze(req dto.SecurityAnalyze) error {
+// Analyze reports a host without anything to analyze as a normal result.
+func (u *RuntimeSecurityService) Analyze(req dto.SecurityAnalyze) (dto.SecurityAnalyzeResult, error) {
 	config, err := u.LoadConfig()
 	if err != nil {
-		return err
+		return dto.SecurityAnalyzeResult{}, err
 	}
-	return startSecurityAnalysis(config, req.ScanID, constant.SecurityTriggerManual, req.Language)
+	err = startSecurityAnalysis(config, req.ScanID, constant.SecurityTriggerManual, req.Language)
+	var reason buserr.BusinessError
+	if errors.As(err, &reason) && reason.Msg == "ErrSecurityNoEvidence" {
+		return dto.SecurityAnalyzeResult{}, nil
+	}
+	return dto.SecurityAnalyzeResult{Started: err == nil}, err
 }
 
 func startSecurityAnalysis(config dto.RuntimeSecurityConfig, scanID uint, trigger, language string) error {

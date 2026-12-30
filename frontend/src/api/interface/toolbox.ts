@@ -284,6 +284,9 @@ export namespace Toolbox {
         warnings: string[];
         createdAt: string;
     }
+    export interface SecurityAnalyzeResult {
+        started: boolean;
+    }
     export interface SecurityAnalysis {
         id: number;
         status: string;

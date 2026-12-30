@@ -3874,6 +3874,8 @@ const message = {
             operateConfirm: '将对内核行为监控执行 [{0}] 操作，是否继续？',
             scanNow: '入侵扫描',
             analyzeNow: 'AI 分析',
+            noEvidence:
+                '最近 24 小时没有安全事件，也没有可分析的扫描发现，本次未调用 AI。如尚未扫描，请先执行入侵扫描。',
             analyze: 'AI 分析',
             events: '安全事件',
             scans: '扫描记录',

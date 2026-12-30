@@ -1055,3 +1055,13 @@ ErrLocaleTransaction: '설치 계획을 확인할 수 없거나 다른 패키지
 ErrLocaleBusy: '다른 언어 작업이 진행 중입니다.'
 ErrLocaleConflict: '로캘 설정이 변경되었거나 충돌합니다. 확인 후 설정을 다시 여세요.'
 ErrLocaleInvalid: '로캘이 잘못되었거나 이 작업에 사용할 수 없습니다.'
+
+# runtime security
+ErrSecurityNoModel: "Select an AI model account first"
+ErrSecurityNoEvidence: "There are no security events or scan findings to analyze"
+ErrSecurityBusy: "A security task is already running, try again later"
+ErrSecurityActionState: "The action state has changed, refresh and try again"
+ErrSecurityTrustedIP: "This address is trusted, in use by this host, or your own address and cannot be blocked"
+ErrSecurityUnsupported: "The kernel does not support eBPF monitoring (BTF and tracefs are required)"
+ErrSecurityNoRollback: "A killed process cannot be restored"
+RuntimeSecurityAlert: "Panel {{ .node }}{{ .ip }}: runtime security detected a {{ .level }} risk: {{ .detail }}. Log in to view details."

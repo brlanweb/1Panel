@@ -1055,3 +1055,13 @@ ErrLocaleTransaction: '無法驗證安裝計畫或涉及其他套件，請檢查
 ErrLocaleBusy: '其他語言操作正在進行，請稍後再試。'
 ErrLocaleConflict: '語言設定已變更或有衝突，請檢查系統設定並重新開啟設定頁面。'
 ErrLocaleInvalid: '語言無效或目前操作不支援此語言。'
+
+# runtime security
+ErrSecurityNoModel: "請先選擇 AI 模型帳號"
+ErrSecurityNoEvidence: "暫無可分析的安全事件或掃描結果"
+ErrSecurityBusy: "已有安全任務正在執行，請稍後再試"
+ErrSecurityActionState: "處置狀態已變更，請重新整理後重試"
+ErrSecurityTrustedIP: "該位址為可信位址、本機正在使用的位址或您目前的位址，不能封鎖"
+ErrSecurityUnsupported: "目前核心不支援 eBPF 監控（需要 BTF 和 tracefs）"
+ErrSecurityNoRollback: "已結束的處理程序無法恢復"
+RuntimeSecurityAlert: "您的 {{ .node }}{{ .ip }} 面板，執行階段安全偵測到 {{ .level }} 級風險：{{ .detail }}，請登入面板查看詳情。"

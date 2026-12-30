@@ -155,6 +155,44 @@ export const handleClamScan = (id: number) => {
     return http.post(`/toolbox/clam/handle`, { id: id });
 };
 
+// runtime security
+export const getSecurityStatus = () => {
+    return http.get<Toolbox.SecurityStatus>(`/toolbox/security/status`);
+};
+export const getSecurityConfig = () => {
+    return http.get<Toolbox.SecurityConfig>(`/toolbox/security/config`);
+};
+export const updateSecurityConfig = (param: Toolbox.SecurityConfig) => {
+    return http.post(`/toolbox/security/config/update`, param);
+};
+export const installSecurity = (taskID: string) => {
+    return http.post(`/toolbox/security/install`, { taskID });
+};
+export const operateSecurity = (operation: string) => {
+    return http.post(`/toolbox/security/operate`, { operation }, TimeoutEnum.T_5M);
+};
+export const searchSecurityEvents = (param: Toolbox.SecurityEventSearch) => {
+    return http.post<ResPage<Toolbox.SecurityEvent>>(`/toolbox/security/event/search`, param);
+};
+export const scanSecurity = () => {
+    return http.post(`/toolbox/security/scan`);
+};
+export const searchSecurityScans = (param: ReqPage) => {
+    return http.post<ResPage<Toolbox.SecurityScan>>(`/toolbox/security/scan/search`, param);
+};
+export const analyzeSecurity = (scanId: number, language: string) => {
+    return http.post(`/toolbox/security/analyze`, { scanId, language });
+};
+export const searchSecurityAnalyses = (param: ReqPage) => {
+    return http.post<ResPage<Toolbox.SecurityAnalysis>>(`/toolbox/security/analysis/search`, param);
+};
+export const searchSecurityActions = (param: Toolbox.SecurityActionSearch) => {
+    return http.post<ResPage<Toolbox.SecurityAction>>(`/toolbox/security/action/search`, param);
+};
+export const operateSecurityAction = (id: number, operation: string) => {
+    return http.post(`/toolbox/security/action/operate`, { id, operation }, TimeoutEnum.T_5M);
+};
+
 export const checkNetwork = (params: Toolbox.NetworkCheck, signal: AbortSignal, onChunk: (text: string) => void) => {
     const stream = params.type === 'ping' || params.type === 'traceroute';
     const consume = networkStream(onChunk);

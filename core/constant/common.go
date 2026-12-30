@@ -184,6 +184,7 @@ var WebUrlMap = map[string]struct{}{
 	"/toolbox/clam/setting": {},
 	"/toolbox/ftp":          {},
 	"/toolbox/fail2ban":     {},
+	"/toolbox/security":     {},
 	"/toolbox/clean":        {},
 
 	"/websites":                  {},

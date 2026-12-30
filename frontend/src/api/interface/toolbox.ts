@@ -233,4 +233,80 @@ export namespace Toolbox {
         status: string;
         message: string;
     }
+
+    export interface SecurityStatus {
+        isSupported: boolean;
+        isExist: boolean;
+        isActive: boolean;
+        isReceiving: boolean;
+        version: string;
+        message: string;
+        lastEventAt: string | null;
+        pendingActions: number;
+    }
+    export interface SecurityConfig {
+        accountId: number;
+        autoAnalyze: boolean;
+        autoActions: string[];
+        trustedIps: string[];
+        scanInterval: number;
+        alertMethod: string;
+        language: string;
+    }
+    export interface SecurityEventSearch extends ReqPage {
+        info: string;
+        severity: string;
+    }
+    export interface SecurityEvent {
+        id: number;
+        rule: string;
+        severity: string;
+        output: string;
+        containerId: string;
+        containerName: string;
+        commandLine: string;
+        remoteIp: string;
+        count: number;
+        lastSeenAt: string;
+    }
+    export interface SecurityFinding {
+        category: string;
+        severity: string;
+        code: string;
+        target: string;
+        detail: string;
+    }
+    export interface SecurityScan {
+        id: number;
+        status: string;
+        message: string;
+        findings: SecurityFinding[];
+        warnings: string[];
+        createdAt: string;
+    }
+    export interface SecurityAnalysis {
+        id: number;
+        status: string;
+        message: string;
+        severity: string;
+        summary: string;
+        attackChain: string[];
+        model: string;
+        createdAt: string;
+    }
+    export interface SecurityActionSearch extends ReqPage {
+        status: string;
+    }
+    export interface SecurityAction {
+        id: number;
+        action: string;
+        target: string;
+        reason: string;
+        pid: number;
+        status: string;
+        message: string;
+        automatic: boolean;
+        operator: string;
+        createdAt: string;
+    }
 }

@@ -1055,3 +1055,13 @@ ErrLocaleTransaction: '无法验证安装计划或涉及其他软件包，请检
 ErrLocaleBusy: '其他语言操作正在进行，请稍后再试。'
 ErrLocaleConflict: '语言配置已变化或存在冲突，请检查系统配置并重新打开设置。'
 ErrLocaleInvalid: '语言无效或当前操作不支持该语言。'
+
+# runtime security
+ErrSecurityNoModel: "请先选择 AI 模型账号"
+ErrSecurityNoEvidence: "暂无可分析的安全事件或扫描结果"
+ErrSecurityBusy: "已有安全任务正在执行，请稍后再试"
+ErrSecurityActionState: "处置状态已变化，请刷新后重试"
+ErrSecurityTrustedIP: "该地址为可信地址、本机正在使用的地址或您当前的地址，不能封禁"
+ErrSecurityUnsupported: "当前内核不支持 eBPF 监控（需要 BTF 和 tracefs）"
+ErrSecurityNoRollback: "已结束的进程无法恢复"
+RuntimeSecurityAlert: "您的 {{ .node }}{{ .ip }} 面板，运行时安全检测到 {{ .level }} 级风险：{{ .detail }}，请登录面板查看详情。"

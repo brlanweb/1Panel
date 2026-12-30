@@ -20,6 +20,7 @@ func Init() {
 	go initAcmeAccount()
 	go checkDockerCompose()
 	go service.StartWebsiteGuard()
+	go service.StartRuntimeSecurity()
 }
 
 func syncApp() {

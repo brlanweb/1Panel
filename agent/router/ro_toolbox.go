@@ -59,5 +59,18 @@ func (s *ToolboxRouter) InitRouter(Router *gin.RouterGroup) {
 		toolboxRouter.POST("/clam/status/update", baseApi.UpdateClamStatus)
 		toolboxRouter.POST("/clam/del", baseApi.DeleteClam)
 		toolboxRouter.POST("/clam/handle", baseApi.HandleClamScan)
+
+		toolboxRouter.GET("/security/status", baseApi.LoadRuntimeSecurityStatus)
+		toolboxRouter.GET("/security/config", baseApi.LoadRuntimeSecurityConfig)
+		toolboxRouter.POST("/security/config/update", baseApi.UpdateRuntimeSecurityConfig)
+		toolboxRouter.POST("/security/install", baseApi.InstallRuntimeSecurity)
+		toolboxRouter.POST("/security/operate", baseApi.OperateRuntimeSecurity)
+		toolboxRouter.POST("/security/event/search", baseApi.SearchSecurityEvents)
+		toolboxRouter.POST("/security/scan", baseApi.StartSecurityScan)
+		toolboxRouter.POST("/security/scan/search", baseApi.SearchSecurityScans)
+		toolboxRouter.POST("/security/analyze", baseApi.AnalyzeSecurity)
+		toolboxRouter.POST("/security/analysis/search", baseApi.SearchSecurityAnalyses)
+		toolboxRouter.POST("/security/action/search", baseApi.SearchSecurityActions)
+		toolboxRouter.POST("/security/action/operate", baseApi.OperateSecurityAction)
 	}
 }

@@ -534,6 +534,8 @@ func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) str
 		return i18n.GetMsgWithMap("SSHAndPanelLoginAlert", map[string]interface{}{"name": getValueByIndex(params, "1"), "loginIp": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	case "nodeException":
 		return i18n.GetMsgWithMap("NodeExceptionAlert", map[string]interface{}{"num": getValueByIndex(params, "1"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
+	case constant.RuntimeSecurityAlertType:
+		return i18n.GetMsgWithMap("RuntimeSecurityAlert", map[string]interface{}{"level": getValueByIndex(params, "1"), "detail": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	case "clusterResource", "siteProbe", "modelApi":
 		key := "ClusterAlertFail"
 		if getValueByIndex(params, "1") == "recover" {

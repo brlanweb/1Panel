@@ -103,6 +103,18 @@ const toolboxRouter = {
                     },
                 },
                 {
+                    path: 'security',
+                    name: 'RuntimeSecurity',
+                    component: () => import('@/views/toolbox/security/index.vue'),
+                    hidden: true,
+                    meta: {
+                        parent: 'menu.toolbox',
+                        title: 'toolbox.security.title',
+                        activeMenu: '/toolbox',
+                        permission: 'toolbox_view',
+                    },
+                },
+                {
                     path: 'clean',
                     name: 'Clean',
                     component: () => import('@/views/toolbox/clean/index.vue'),

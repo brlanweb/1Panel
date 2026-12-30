@@ -1,0 +1,28 @@
+# Managed by 1Panel. Changes are overwritten when monitoring is reinstalled.
+engine:
+  kind: modern_ebpf
+
+json_output: true
+json_include_output_property: true
+json_include_tags_property: true
+
+stdout_output:
+  enabled: true
+
+webserver:
+  enabled: false
+
+# Fields the panel needs to identify a response target, whatever the rule.
+append_output:
+  - match:
+      source: syscall
+    extra_fields:
+      - container.id
+      - proc.pid
+      - proc.name
+      - proc.cmdline
+      - user.name
+      - fd.name
+      - evt.type
+      - fd.sip
+      - fd.cip

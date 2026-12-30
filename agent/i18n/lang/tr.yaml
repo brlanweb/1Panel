@@ -1055,3 +1055,13 @@ ErrLocaleTransaction: 'Kurulum planı doğrulanamadı veya başka paketleri etki
 ErrLocaleBusy: 'Başka bir dil işlemi sürüyor.'
 ErrLocaleConflict: 'Dil ayarları değişmiş veya çakışıyor. Kontrol edip ayarları yeniden açın.'
 ErrLocaleInvalid: 'Yerel ayar geçersiz veya bu işlem için kullanılamıyor.'
+
+# runtime security
+ErrSecurityNoModel: "Select an AI model account first"
+ErrSecurityNoEvidence: "There are no security events or scan findings to analyze"
+ErrSecurityBusy: "A security task is already running, try again later"
+ErrSecurityActionState: "The action state has changed, refresh and try again"
+ErrSecurityTrustedIP: "This address is trusted, in use by this host, or your own address and cannot be blocked"
+ErrSecurityUnsupported: "The kernel does not support eBPF monitoring (BTF and tracefs are required)"
+ErrSecurityNoRollback: "A killed process cannot be restored"
+RuntimeSecurityAlert: "Panel {{ .node }}{{ .ip }}: runtime security detected a {{ .level }} risk: {{ .detail }}. Log in to view details."

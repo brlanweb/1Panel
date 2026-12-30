@@ -1,0 +1,79 @@
+# Managed by 1Panel. Supplements the default Falco rules with common
+# post-exploitation behavior. A kernel exploit itself may issue no suspicious
+# system call; these rules look for what usually follows it.
+
+- list: panel_shell_binaries
+  items: [sh, bash, dash, ash, zsh, ksh, csh, tcsh, fish]
+
+- list: panel_module_loaders
+  items: [modprobe, kmod, insmod, systemd-modules, systemd-udevd, '"(udev-worker)"', dkms]
+
+- list: panel_package_tools
+  items: [dpkg, rpm, yum, dnf, apt, apt-get, zypper, pacman, systemctl, systemd, "1panel-agent", "1panel-core"]
+
+- macro: panel_open_write
+  condition: (evt.type in (open, openat, openat2, creat) and evt.is_open_write=true and fd.typechar='f' and fd.num>=0)
+
+- macro: panel_on_host
+  condition: (container.id=host)
+
+- rule: 1Panel kernel module loaded unexpectedly
+  desc: A kernel module was loaded from a container or by an unusual program.
+  condition: >
+    evt.type in (init_module, finit_module)
+    and (not panel_on_host or not proc.name in (panel_module_loaders))
+  output: Kernel module loaded unexpectedly | process=%proc.name parent=%proc.pname command=%proc.cmdline user=%user.name container_id=%container.id
+  priority: CRITICAL
+  tags: [host, container, mitre_persistence, T1547.006]
+
+- rule: 1Panel dynamic linker preload modified
+  desc: ld.so.preload injects a library into every process and is used by rootkits.
+  condition: panel_open_write and panel_on_host and fd.name=/etc/ld.so.preload
+  output: Dynamic linker preload file modified | file=%fd.name process=%proc.name command=%proc.cmdline user=%user.name
+  priority: CRITICAL
+  tags: [host, mitre_persistence, T1574.006]
+
+- rule: 1Panel kernel helper path modified
+  desc: These kernel settings run a program as root on the host and are used to escape containers.
+  condition: panel_open_write and fd.name in (/proc/sys/kernel/core_pattern, /proc/sys/kernel/modprobe)
+    and not proc.name in (systemd-sysctl, sysctl, systemd, apport)
+  output: Kernel helper path modified | file=%fd.name process=%proc.name command=%proc.cmdline user=%user.name container_id=%container.id
+  priority: CRITICAL
+  tags: [host, container, mitre_privilege_escalation, T1611]
+
+- rule: 1Panel shell opened network connection
+  desc: A shell connected directly to a remote address, which is typical for a reverse shell.
+  condition: >
+    evt.type=connect and fd.type in (ipv4, ipv6)
+    and proc.name in (panel_shell_binaries)
+    and not fd.snet in ("127.0.0.0/8")
+  output: Shell opened a network connection | connection=%fd.name process=%proc.name parent=%proc.pname command=%proc.cmdline user=%user.name container_id=%container.id
+  priority: ERROR
+  tags: [host, container, mitre_execution, T1059.004]
+
+- rule: 1Panel scheduled task or service modified
+  desc: Cron and systemd files are common places to keep access after an intrusion.
+  condition: >
+    panel_open_write and panel_on_host
+    and (fd.name startswith /etc/cron or fd.name startswith /var/spool/cron/
+      or (fd.name startswith /etc/systemd/system/ and (fd.name endswith .service or fd.name endswith .timer)))
+    and not proc.name in (panel_package_tools)
+  output: Scheduled task or service modified | file=%fd.name process=%proc.name parent=%proc.pname command=%proc.cmdline user=%user.name
+  priority: WARNING
+  tags: [host, mitre_persistence, T1053.003, T1543.002]
+
+- rule: 1Panel SSH authorized keys modified
+  desc: A new authorized key gives lasting remote access.
+  condition: panel_open_write and panel_on_host and fd.name contains "/.ssh/authorized_keys"
+  output: SSH authorized keys modified | file=%fd.name process=%proc.name parent=%proc.pname command=%proc.cmdline user=%user.name
+  priority: WARNING
+  tags: [host, mitre_persistence, T1098.004]
+
+- rule: 1Panel program executed from temporary directory
+  desc: Malware is often dropped into and started from a world-writable directory.
+  condition: >
+    evt.type in (execve, execveat) and evt.arg.res=0 and panel_on_host
+    and (proc.exepath startswith /tmp/ or proc.exepath startswith /var/tmp/ or proc.exepath startswith /dev/shm/)
+  output: Program executed from a temporary directory | path=%proc.exepath parent=%proc.pname command=%proc.cmdline user=%user.name
+  priority: WARNING
+  tags: [host, mitre_execution, T1059]

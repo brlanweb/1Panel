@@ -1,0 +1,33 @@
+# Managed by 1Panel. Falco observes the host kernel through eBPF, so it needs
+# elevated capabilities. It gets no network and no Docker socket: events leave
+# through the container log, and container names are resolved by the panel.
+services:
+  falco:
+    image: ${FALCO_IMAGE}
+    container_name: 1panel-falco
+    restart: unless-stopped
+    network_mode: none
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - SYS_PTRACE
+    security_opt:
+      - no-new-privileges:true
+      - apparmor:unconfined
+    mem_limit: 1g
+    command: ["falco", "-U"]
+    volumes:
+      - ${FALCO_TRACEFS}:/sys/kernel/tracing:ro
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+      - ./1panel-config.yaml:/etc/falco/config.d/1panel.yaml:ro
+      - ./1panel-rules.yaml:/etc/falco/rules.d/1panel.yaml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    labels:
+      createdBy: 1Panel

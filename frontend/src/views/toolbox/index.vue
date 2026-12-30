@@ -78,5 +78,9 @@ const buttons = [
         label: 'Fail2ban',
         path: '/toolbox/fail2ban',
     },
+    {
+        label: i18n.global.t('toolbox.security.title'),
+        path: '/toolbox/security',
+    },
 ];
 </script>

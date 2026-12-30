@@ -89,4 +89,6 @@ var (
 	alertService     = service.NewIAlertService()
 
 	diskService = service.NewIDiskService()
+
+	runtimeSecurityService = service.NewIRuntimeSecurityService()
 )

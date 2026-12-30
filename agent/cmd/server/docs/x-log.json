@@ -3635,6 +3635,65 @@
 		"formatZH": "修改 FTP 账户 [user][path]",
 		"formatEN": "update FTP [user][path]"
 	},
+	"/toolbox/security/action/operate": {
+		"bodyKeys": [
+			"id",
+			"operation"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [
+			{
+				"input_column": "id",
+				"input_value": "id",
+				"isList": false,
+				"db": "security_actions",
+				"output_column": "target",
+				"output_value": "target"
+			}
+		],
+		"formatZH": "[operation] 安全处置 [target]",
+		"formatEN": "[operation] security action [target]"
+	},
+	"/toolbox/security/analyze": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "执行 AI 安全分析",
+		"formatEN": "start AI security analysis"
+	},
+	"/toolbox/security/config/update": {
+		"bodyKeys": [
+			"autoAnalyze",
+			"autoActions"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "修改运行时安全配置 自动分析 [autoAnalyze] 自动处置 [autoActions]",
+		"formatEN": "update runtime security config, auto analysis [autoAnalyze], auto actions [autoActions]"
+	},
+	"/toolbox/security/install": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "安装内核行为监控",
+		"formatEN": "install kernel behavior monitoring"
+	},
+	"/toolbox/security/operate": {
+		"bodyKeys": [
+			"operation"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "[operation] 内核行为监控",
+		"formatEN": "[operation] kernel behavior monitoring"
+	},
+	"/toolbox/security/scan": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "执行入侵扫描",
+		"formatEN": "start intrusion scan"
+	},
 	"/toolbox/scan": {
 		"bodyKeys": [],
 		"paramKeys": [],

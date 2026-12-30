@@ -62,4 +62,6 @@ var (
 
 	groupRepo = repo.NewIGroupRepo()
 	alertRepo = repo.NewIAlertRepo()
+
+	runtimeSecurityRepo = repo.NewIRuntimeSecurityRepo()
 )

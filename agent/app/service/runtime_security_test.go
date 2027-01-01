@@ -247,6 +247,71 @@ func TestAnalyzeWithoutEvidenceIsNotAnError(t *testing.T) {
 	}
 }
 
+func TestAutomaticAnalysisRunsOncePerInterval(t *testing.T) {
+	setupRuntimeSecurityTest(t)
+	if err := settingRepo.UpdateOrCreate(runtimeSecurityConfigKey, `{"accountId":1,"autoAnalyze":true}`); err != nil {
+		t.Fatal(err)
+	}
+	record := func(trigger, status string, age time.Duration) {
+		t.Helper()
+		analysis := model.SecurityAnalysis{Trigger: trigger, Status: status}
+		analysis.CreatedAt = time.Now().Add(-age)
+		if err := runtimeSecurityRepo.Create(&analysis); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Without evidence an analysis that is allowed to start returns an error,
+	// while one held back by the limit returns nil.
+	check := func(name string, want bool) {
+		t.Helper()
+		if due, err := autoAnalysisDue(); err != nil || due != want {
+			t.Fatalf("%s: due=%v err=%v", name, due, err)
+		}
+		if err := startAutoAnalysis(0); (err != nil) != want {
+			t.Fatalf("%s: unexpected start result: %v", name, err)
+		}
+	}
+	check("first", true)
+	record(constant.SecurityTriggerManual, constant.SecurityStatusSuccess, 0)
+	check("manual analyses do not count", true)
+	record(constant.SecurityTriggerAuto, constant.SecurityStatusSuccess, 25*time.Hour)
+	check("interval has passed", true)
+	record(constant.SecurityTriggerAuto, constant.SecurityStatusFailed, 23*time.Hour)
+	check("within the interval", false)
+
+	monitor := &runtimeSecurityMonitor{}
+	monitor.scheduleAnalysis()
+	if !monitor.lastAnalysis.IsZero() {
+		t.Fatal("an event must not start a scan within the interval")
+	}
+}
+
+func TestUnanalyzedSeriousEvent(t *testing.T) {
+	setupRuntimeSecurityTest(t)
+	analysis := model.SecurityAnalysis{Trigger: constant.SecurityTriggerAuto, Status: constant.SecurityStatusSuccess}
+	analysis.CreatedAt = time.Now().Add(-24 * time.Hour)
+	if err := runtimeSecurityRepo.Create(&analysis); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range []struct {
+		severity string
+		age      time.Duration
+		want     bool
+	}{
+		{runtimesec.SeverityCritical, 24*time.Hour + time.Minute, false},
+		{runtimesec.SeverityMedium, time.Hour, false},
+		{runtimesec.SeverityHigh, 24*time.Hour - time.Minute, true},
+	} {
+		event := model.SecurityEvent{Fingerprint: "f", Rule: "r", Severity: item.severity, Count: 1, LastSeenAt: time.Now().Add(-item.age)}
+		if err := runtimeSecurityRepo.Create(&event); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := hasUnanalyzedSeriousEvent(); err != nil || got != item.want {
+			t.Fatalf("%s %v ago: got=%v err=%v", item.severity, item.age, got, err)
+		}
+	}
+}
+
 func TestRuntimeSecurityConfigRequiresModel(t *testing.T) {
 	setupRuntimeSecurityTest(t)
 	service := NewIRuntimeSecurityService()

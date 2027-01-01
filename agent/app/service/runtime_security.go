@@ -30,9 +30,13 @@ const (
 
 	securityScanTimeout     = 10 * time.Minute
 	securityAnalysisTimeout = 3 * time.Minute
-	securityEvidenceWindow  = 24 * time.Hour
 	securityMaxFindings     = 500
 	securityMaxEvidence     = 200
+
+	// Automatic analyses cost tokens, so they run at most once per interval.
+	// The evidence window is longer to leave no gap between two of them.
+	securityAutoAnalysisInterval = 24 * time.Hour
+	securityEvidenceWindow       = securityAutoAnalysisInterval + time.Hour
 )
 
 type RuntimeSecurityService struct{}
@@ -227,8 +231,8 @@ func (u *RuntimeSecurityService) StartScan() error {
 	return startSecurityScan(false)
 }
 
-// startSecurityScan runs one scan at a time. analyze forces an AI analysis
-// afterwards; otherwise it only follows when serious findings exist.
+// startSecurityScan runs one scan at a time. analyze requests an automatic AI
+// analysis afterwards; otherwise it only follows when serious findings exist.
 func startSecurityScan(analyze bool) error {
 	if !securityMonitor.scanMu.TryLock() {
 		return buserr.New("ErrSecurityBusy")
@@ -244,15 +248,32 @@ func startSecurityScan(analyze bool) error {
 		if !analyze && !serious {
 			return
 		}
-		config, err := NewIRuntimeSecurityService().LoadConfig()
-		if err != nil || !config.AutoAnalyze {
-			return
-		}
-		if err := startSecurityAnalysis(config, record.ID, constant.SecurityTriggerAuto, config.Language); err != nil {
+		if err := startAutoAnalysis(record.ID); err != nil {
 			global.LOG.Warnf("automatic security analysis was not started: %v", err)
 		}
 	}()
 	return nil
+}
+
+// autoAnalysisDue reads the saved records, so restarting the agent does not
+// reset the limit. Failed analyses count too: they may have used tokens.
+func autoAnalysisDue() (bool, error) {
+	last, err := runtimeSecurityRepo.LastAutoAnalysis()
+	if err != nil {
+		return false, err
+	}
+	return last.ID == 0 || time.Since(last.CreatedAt) >= securityAutoAnalysisInterval, nil
+}
+
+func startAutoAnalysis(scanID uint) error {
+	config, err := NewIRuntimeSecurityService().LoadConfig()
+	if err != nil || !config.AutoAnalyze {
+		return err
+	}
+	if due, err := autoAnalysisDue(); err != nil || !due {
+		return err
+	}
+	return startSecurityAnalysis(config, scanID, constant.SecurityTriggerAuto, config.Language)
 }
 
 func runSecurityScan(record *model.SecurityScan) bool {

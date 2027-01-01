@@ -4176,7 +4176,8 @@ const message = {
             modelAccountHelper:
                 'With an external model, events, command lines and file paths are sent to the provider. Common password and token formats are hidden, but not all can be recognized. Use a local model for sensitive hosts.',
             autoAnalyze: 'Automatic Analysis',
-            autoAnalyzeHelper: 'After a high-risk event or finding, scan the host and send the evidence to AI.',
+            autoAnalyzeHelper:
+                'After a high-risk event or finding, scan the host and send the evidence to AI, at most once every 24 hours. Manual analysis is not limited.',
             autoActions: 'Automatic Response',
             autoActionsHelper:
                 'Runs only when AI rates the risk high or critical, at most 10 times per hour. Unchecked actions and killing processes always need confirmation. A wrong verdict can interrupt services, so observe for a while first.',

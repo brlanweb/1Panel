@@ -71,6 +71,11 @@ func (m *runtimeSecurityMonitor) maintain() {
 		if err := startDueSecurityScan(); err != nil {
 			global.LOG.Warnf("scheduled security scan was not started: %v", err)
 		}
+		if missed, err := hasUnanalyzedSeriousEvent(); err != nil {
+			global.LOG.Errorf("check unanalyzed security events failed: %v", err)
+		} else if missed {
+			securityMonitor.scheduleAnalysis()
+		}
 		time.Sleep(10 * time.Minute)
 	}
 }
@@ -88,6 +93,22 @@ func startDueSecurityScan() error {
 		return nil
 	}
 	return startSecurityScan(false)
+}
+
+// hasUnanalyzedSeriousEvent finds serious events that arrived while the
+// automatic analysis was still waiting for its next interval.
+func hasUnanalyzedSeriousEvent() (bool, error) {
+	last, err := runtimeSecurityRepo.LastAutoAnalysis()
+	if err != nil {
+		return false, err
+	}
+	since := time.Now().Add(-securityEvidenceWindow)
+	if last.CreatedAt.After(since) {
+		since = last.CreatedAt
+	}
+	// The most severe event comes first.
+	events, err := runtimeSecurityRepo.ListEvents(since, 1)
+	return len(events) > 0 && isSerious(events[0].Severity), err
 }
 
 func (m *runtimeSecurityMonitor) collect() {
@@ -219,6 +240,10 @@ func (m *runtimeSecurityMonitor) scheduleAnalysis() {
 	if err != nil || !config.AutoAnalyze {
 		return
 	}
+	if due, err := autoAnalysisDue(); err != nil || !due {
+		return
+	}
+	// The analysis is only recorded after the scan, so also limit the scans.
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if time.Since(m.lastAnalysis) < securityAnalysisCooldown {

@@ -3923,7 +3923,8 @@ const message = {
             modelAccountHelper:
                 '使用外部模型时，事件、命令行和文件路径会发送给模型服务商。系统会隐藏常见格式的密码和令牌，但无法保证全部识别；敏感主机请使用本地模型。',
             autoAnalyze: '自动分析',
-            autoAnalyzeHelper: '出现高风险事件或扫描结果后，自动扫描并交给 AI 分析。',
+            autoAnalyzeHelper:
+                '出现高风险事件或扫描结果后，自动扫描并交给 AI 分析，每 24 小时最多一次；手动分析不受限制。',
             autoActions: '自动处置',
             autoActionsHelper:
                 '仅在 AI 判定为高或严重时自动执行，每小时最多 10 次。未勾选的动作和结束进程始终需要人工确认。误判可能影响业务，建议先观察一段时间。',

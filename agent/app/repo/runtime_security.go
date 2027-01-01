@@ -22,6 +22,7 @@ type IRuntimeSecurityRepo interface {
 	PageScans(page, size int, opts ...DBOption) (int64, []model.SecurityScan, error)
 	GetScan(opts ...DBOption) (model.SecurityScan, error)
 	PageAnalyses(page, size int, opts ...DBOption) (int64, []model.SecurityAnalysis, error)
+	LastAutoAnalysis() (model.SecurityAnalysis, error)
 	PageActions(page, size int, opts ...DBOption) (int64, []model.SecurityAction, error)
 	ListActions(opts ...DBOption) ([]model.SecurityAction, error)
 	GetAction(id uint) (model.SecurityAction, error)
@@ -126,6 +127,14 @@ func (r *RuntimeSecurityRepo) GetScan(opts ...DBOption) (model.SecurityScan, err
 
 func (r *RuntimeSecurityRepo) PageAnalyses(page, size int, opts ...DBOption) (int64, []model.SecurityAnalysis, error) {
 	return pageSecurityRecords[model.SecurityAnalysis](page, size, "id desc", opts...)
+}
+
+// LastAutoAnalysis returns an empty record when none exists.
+func (r *RuntimeSecurityRepo) LastAutoAnalysis() (model.SecurityAnalysis, error) {
+	var analysis model.SecurityAnalysis
+	err := global.DB.Where(&model.SecurityAnalysis{Trigger: constant.SecurityTriggerAuto}).
+		Order("id desc").Limit(1).Find(&analysis).Error
+	return analysis, err
 }
 
 func (r *RuntimeSecurityRepo) PageActions(page, size int, opts ...DBOption) (int64, []model.SecurityAction, error) {
